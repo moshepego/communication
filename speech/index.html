@@ -184,6 +184,7 @@ table.log{width:100%;border-collapse:collapse;font-size:.92rem}
 table.log th,table.log td{border-bottom:1px solid var(--line);padding:8px 6px;text-align:start}
 table.log td.n{text-align:end;font-variant-numeric:tabular-nums}
 .toast{position:fixed;bottom:20px;left:50%;transform:translateX(-50%) translateY(30px);background:var(--ink);color:var(--bg);padding:12px 18px;border-radius:14px;opacity:0;transition:.25s;z-index:50;font-weight:600;max-width:90vw;text-align:center;pointer-events:none}
+.ttsstop{position:fixed;bottom:18px;inset-inline-start:18px;z-index:60;background:var(--ink);color:var(--bg);border:0;border-radius:999px;padding:10px 16px;font:inherit;font-weight:700;cursor:pointer;box-shadow:0 4px 14px rgba(0,0,0,.2)}.ttsstop[hidden]{display:none}
 .toast.show{opacity:1;transform:translateX(-50%)}
 .modal{position:fixed;inset:0;background:rgba(10,14,30,.5);display:grid;place-items:center;z-index:40;padding:16px}
 .modal .card{max-width:460px;width:100%}
@@ -225,6 +226,7 @@ table.log td.n{text-align:end;font-variant-numeric:tabular-nums}
  <main id="main" tabindex="-1"><p class="muted">טוען…</p></main>
 </div>
 <div id="modalHost"></div>
+<button class="ttsstop" id="ttsStop" type="button" hidden>■ עצירת ההקראה</button>
 <div class="toast" id="toast" role="status" aria-live="polite"></div>
 <script>
 {
@@ -262,29 +264,83 @@ const plain=w=>w.replace(/[\[\]]/g,'');
 const tgtHTML=w=>esc(w).replace(/\[([^\]]+)\]/g,'<span class="tgt">$1</span>');
 const firstPart=w=>{const cs=clusters(plain(w));let t=cs[0]?cs[0].t:'';if(cs[1]&&cs[1].l==='ו'&&/[ֹּ]/.test(cs[1].m)&&!/[ְ-ֻ]/.test(cs[0].m))t+=cs[1].t;return t};
 
-/* ---------- speech ---------- */
-const TTS={voice:null,warned:false};
-function loadVoices(){try{const vs=speechSynthesis.getVoices();TTS.voice=vs.find(v=>/^(he|iw)/i.test(v.lang))||null}catch(e){}}
+/* ---------- speech ----------
+   Two narrators. Inside Claude, where the viewer is offered one, a Claude voice (tts capability).
+   Everywhere, the device's own Hebrew voice: the best one is picked (natural/online voices first),
+   long texts go sentence by sentence (some browsers cut off a long utterance), and the adult can choose. */
+const TTS={voice:null,voices:[],warned:false,c:null,cOK:false,cVoices:[],state:'idle',cFails:0};
+const GOODV=/natural|online|neural|premium|enhanced|google/i,MALEV=/avri|asaf|אבר|אסף|\bmale/i;
+const CVN={buttery:'קול Claude א׳',airy:'קול Claude ב׳',glassy:'קול Claude ג׳',rounded:'קול Claude ד׳'};
+function rankV(v){return (GOODV.test(v.name)?4:0)+(MALEV.test(v.name)?2:0)+(/^he/i.test(v.lang)?1:0)}
+function loadVoices(){
+  try{TTS.voices=speechSynthesis.getVoices().filter(v=>/^(he|iw)/i.test(v.lang)).sort((a,b)=>rankV(b)-rankV(a))}catch(e){TTS.voices=[]}
+  let w='auto';try{w=(S&&S.set.voice)||'auto'}catch(e){}
+  TTS.for=w;TTS.voice=(w.startsWith('dev:')&&TTS.voices.find(v=>v.voiceURI===w.slice(4)))||TTS.voices[0]||null;
+}
 if('speechSynthesis' in window){loadVoices();try{speechSynthesis.onvoiceschanged=loadVoices}catch(e){}}
-function speak(text,o={}){
+/* which narrator speaks now */
+function engine(){
+  const w=(S&&S.set.voice)||'auto';if(TTS.for!==w)loadVoices();
+  if(w.startsWith('claude:'))return TTS.cOK?'claude':'dev';
+  if(w.startsWith('dev:'))return 'dev';
+  if(TTS.voice&&GOODV.test(TTS.voice.name))return 'dev';   /* a natural device voice is already good */
+  return TTS.cOK?'claude':'dev';
+}
+const vName=n=>String(n).replace(/^(Microsoft|Google|Apple)\s+/i,'').replace(/\s*[-–]\s*(Hebrew|עברית).*$/i,'').replace(/\s*Online\s*\(Natural\)/i,' (טבעי)').trim()||String(n);
+function voiceLabel(){
+  if(engine()==='claude'){const w=S.set.voice||'';const n=w.startsWith('claude:')?w.slice(7):(TTS.cVoices[0]||'buttery');return CVN[n]||'קול Claude'}
+  return TTS.voice?vName(TTS.voice.name):'אין קול עברי במכשיר';
+}
+async function initTTS(){
+  if(!IN_CLAUDE)return;
+  try{
+    const t=await window.claude.use('tts');if(!t)return;
+    let langs;try{langs=t.languages?await t.languages():undefined}catch(e){}
+    TTS.c=t;TTS.cOK=!langs||langs.some(l=>/^(he|iw)/i.test(l));
+    try{TTS.cVoices=await t.voices()}catch(e){TTS.cVoices=Object.keys(CVN)}
+    t.onState(e=>{TTS.state=e.state;const b=$('#ttsStop');if(b)b.hidden=e.state==='idle';
+      if(e.reason==='not_granted'||e.reason==='unavailable')TTS.cOK=false});
+    if(location.hash==='#kids')route();
+  }catch(e){}
+}
+function devSpeak(text,o){
   if(!('speechSynthesis' in window)){warnVoice();return Promise.resolve()}
   if(!TTS.voice)loadVoices();if(!TTS.voice)warnVoice();
   return new Promise(res=>{try{
     if(!o.queue)speechSynthesis.cancel();
-    const u=new SpeechSynthesisUtterance(plain(String(text)));u.lang='he-IL';if(TTS.voice)u.voice=TTS.voice;
-    u.rate=o.rate||(S?S.set.rate:.85);let done=false;const fin=()=>{if(!done){done=true;res()}};
-    u.onend=fin;u.onerror=fin;setTimeout(fin,3500+String(text).length*230);speechSynthesis.speak(u);
+    const parts=text.length>140?text.split(/(?<=[.!?:;])\s+/).filter(Boolean):[text];
+    let left=parts.length,done=false;const fin=()=>{if(!done){done=true;res()}};
+    parts.forEach(p=>{const u=new SpeechSynthesisUtterance(p);u.lang=TTS.voice?TTS.voice.lang:'he-IL';if(TTS.voice)u.voice=TTS.voice;
+      u.rate=o.rate||(S?S.set.rate:.85);u.onend=u.onerror=()=>{if(--left<=0)fin()};speechSynthesis.speak(u)});
+    setTimeout(fin,3500+text.length*230/u_rate(o));
   }catch(e){res()}});
 }
-const hush=()=>{try{speechSynthesis.cancel()}catch(e){}};
-function warnVoice(){if(TTS.warned)return;TTS.warned=true;toast('לא נמצא קול עברי במכשיר. המבוגר יכול להקריא במקום, או להתקין קול עברי בהגדרות המכשיר.',5000)}
+const u_rate=o=>o.rate||(S?S.set.rate:.85);
+async function claudeSpeak(text,o){
+  const w=S.set.voice||'',voice=w.startsWith('claude:')?w.slice(7):undefined;
+  const rate=Math.max(.7,Math.min(1.5,u_rate(o)/.85));   /* the device's .85 is the Claude voice's normal pace */
+  try{await TTS.c.speak(text.slice(0,2000),{voice,rate,language:'he'});TTS.cFails=0}
+  catch(e){const c=e&&e.code;
+    if(c==='stopped')return;
+    if(c==='not_granted'||c==='unavailable'){TTS.cOK=false;if(c==='unavailable')return devSpeak(text,o);toast('ההקראה בקול Claude כבויה. אפשר להפעיל אותה בתפריט ההרשאות של הדף, או לבחור קול אחר בהגדרות.',5000);return}
+    /* a passing hitch (too many starts, a network hiccup, no click yet): say it in the device voice this time */
+    if(++TTS.cFails>=3&&c==='rate_limited')toast('הרבה הקראות ברצף. בינתיים מקריא הקול של המכשיר.',4000);
+    return devSpeak(text,o)}
+}
+function speak(text,o={}){
+  const t=plain(String(text)).trim();if(!t)return Promise.resolve();
+  if(engine()==='claude'){try{speechSynthesis.cancel()}catch(e){}return claudeSpeak(t,o)}
+  return devSpeak(t,o);
+}
+const hush=()=>{try{speechSynthesis.cancel()}catch(e){}if(TTS.c&&TTS.state!=='idle')TTS.c.stop().catch(()=>{})};
+function warnVoice(){if(TTS.warned)return;TTS.warned=true;toast('לא נמצא קול עברי במכשיר. המבוגר יכול להקריא במקום, לבחור קול אחר בהגדרות, או להתקין קול עברי במכשיר.',5000)}
 
 /* ---------- data ----------
    Each child: profile + st (state). With the Claude viewer signed in, the list is kept in the person's
    private area (data/users/<id>/...), so a parent or therapist sees it on every device; otherwise on this device. */
 const AVATARS=['🦁','🐢','🦊','🐻','🐘','🦉','🐝','🐬','🦒','🐧','🦋','🐳','🐞','🦜','🐼','🐿️'];
 const STICKERS=['🦁','🐢','🦊','🐻','🐘','🦉','🐝','🐬','🦒','🐧','🦋','🐳','🐞','🦜','🐼','🐙','🦔','🐿️','🦓','🐪','🌟','🚀','🎈','🌈','🍉','🍓','⚽','🚂','⛵','🎁','🌻','🍎','🎺','🪁','🧸','🏆'];
-const DEF={stickers:[],sess:[],stats:{},artic:{},hw:{items:[],log:[],notes:[]},set:{rate:.85,n:10}};
+const DEF={stickers:[],sess:[],stats:{},artic:{},hw:{items:[],log:[],notes:[]},set:{rate:.85,n:10,voice:'auto'}};
 const fresh=()=>JSON.parse(JSON.stringify(DEF));
 const fill=st=>{const o=Object.assign(fresh(),st||{});o.set=Object.assign({},DEF.set,(st&&st.set)||{});o.hw=Object.assign({items:[],log:[],notes:[]},(st&&st.hw)||{});return o};
 const newId=p=>(p||'k')+Date.now().toString(36)+Math.random().toString(36).slice(2,6);
@@ -1150,6 +1206,7 @@ VIEWS.report=m=>{
 };
 
 /* ---------- children and settings ---------- */
+const TEST_LINE='שָׁלוֹם! כָּךְ אֲנִי מַקְרִיא: סֵפֶר, שֶׁמֶשׁ, רַכֶּבֶת, זְאֵב, לִימוֹן. בּוֹאוּ נְדַבֵּר יַחַד.';
 VIEWS.kids=m=>adultGate(m,()=>{
   let edit=null,del=null;draw();
   function draw(){
@@ -1163,9 +1220,11 @@ VIEWS.kids=m=>adultGate(m,()=>{
         <div class="chips" id="kAv">${AVATARS.map(a=>`<button class="chip" type="button" data-a="${a}" style="font-size:22px">${a}</button>`).join('')}</div>
         <div class="row"><button class="btn pri" type="submit">${edit&&edit!=='new'?'שמירה':'הוספה'}</button>${edit&&edit!=='new'?'<button class="btn" type="button" id="kC">ביטול</button>':''}</div></form>
       <div class="card stack"><h3>הגדרות של ${esc(kid().name)}</h3>
-        <label class="field"><span class="label">מהירות הקול: <span id="rv">${S.set.rate}</span></span><input type="range" id="rt" min="0.5" max="1.1" step="0.05" value="${S.set.rate}"></label>
+        <div class="field"><span class="label">קול המקריא</span><div class="stack" id="vl" style="gap:8px"></div>
+          <span class="small muted" id="vh"></span></div>
+        <label class="field"><span class="label">קצב ההקראה: <b id="rv"></b></span><input type="range" id="rt" min="0.55" max="1.15" step="0.05" value="${S.set.rate}"></label>
         <label class="field"><span class="label">פריטים בסבב, כברירת מחדל</span><select id="dn" style="max-width:200px">${[5,10,15,20].map(x=>`<option ${x===S.set.n?'selected':''}>${x}</option>`).join('')}</select></label>
-        <div class="row"><button class="btn" id="tv" type="button">🔊 בדיקת קול</button><span class="small muted" id="vi"></span></div></div></div>`;
+        </div></div></div>`;
     $$('.kn',m).forEach(b=>b.textContent=STORE.kids[b.dataset.id].name);
     const k=edit&&edit!=='new'?STORE.kids[edit]:null;let ava=k?k.ava:AVATARS[STORE.order.length%AVATARS.length];
     $('#kN').value=k?k.name:'';$('#kA').value=k?k.age:'';
@@ -1182,10 +1241,25 @@ VIEWS.kids=m=>adultGate(m,()=>{
     $$('[data-del2]',m).forEach(b=>b.onclick=()=>{const id=b.dataset.del2;delete STORE.kids[id];STORE.order=STORE.order.filter(x=>x!==id);
       if(!STORE.order.length)makeKid('ילד 1',AVATARS[0],'');if(!STORE.kids[STORE.cur]){STORE.cur=STORE.order[0];S=kid().st}
       if(SYNC.mode==='cloud')SYNC.dirty.add(id);save();renderWho();del=null;toast('נמחק');draw()});
-    $('#rt').oninput=e=>{S.set.rate=Number(e.target.value);$('#rv').textContent=S.set.rate;save()};
+    const rateName=r=>r<=.65?'איטי מאוד':r<=.8?'איטי':r<=.95?'רגיל לילדים':'מהיר';
+    const showRate=()=>$('#rv').textContent=rateName(S.set.rate);showRate();
+    $('#rt').oninput=e=>{S.set.rate=Number(e.target.value);showRate();save()};
+    $('#rt').onchange=()=>speak(TEST_LINE);
     $('#dn').onchange=e=>{S.set.n=Number(e.target.value);save()};
-    loadVoices();$('#vi').textContent=TTS.voice?'קול: '+TTS.voice.name:'לא נמצא קול עברי במכשיר הזה';
-    $('#tv').onclick=()=>speak('שָׁלוֹם! בּוֹאוּ נְדַבֵּר יַחַד.');
+    voiceList();
+  }
+  function voiceList(){
+    loadVoices();const cur=S.set.voice||'auto';
+    const opts=[['auto','אוטומטי','הקול הטוב ביותר שנמצא. עכשיו: '+voiceLabel()]];
+    if(TTS.cOK)(TTS.cVoices.length?TTS.cVoices:Object.keys(CVN)).forEach(v=>opts.push(['claude:'+v,CVN[v]||('קול Claude '+v),'קול איכותי שמגיע מ־Claude. דורש חיבור לרשת.']));
+    TTS.voices.forEach(v=>opts.push(['dev:'+v.voiceURI,vName(v.name),(GOODV.test(v.name)?'קול טבעי של המכשיר':'קול של המכשיר')+(v.localService?', עובד גם בלי רשת':'')]));
+    $('#vl').innerHTML=opts.map(([k],i)=>`<div class="hwi" style="padding:10px 14px"><label class="row" style="gap:10px;cursor:pointer;flex:1"><input type="radio" name="vv" value="${i}" ${k===cur?'checked':''} style="width:20px;height:20px"><span><b class="vn"></b><br><span class="small muted vd"></span></span></label>
+      <button class="btn sm" type="button" data-t="${i}" aria-label="השמעה">🔊</button></div>`).join('');
+    $$('#vl .vn').forEach((x,i)=>x.textContent=opts[i][1]);$$('#vl .vd').forEach((x,i)=>x.textContent=opts[i][2]);
+    $$('#vl input').forEach(r=>r.onchange=()=>{S.set.voice=opts[Number(r.value)][0];save();loadVoices();speak(TEST_LINE);voiceList()});
+    $$('#vl [data-t]').forEach(b=>b.onclick=()=>{const keep=S.set.voice;S.set.voice=opts[Number(b.dataset.t)][0];loadVoices();speak(TEST_LINE);S.set.voice=keep;loadVoices()});
+    $('#vh').textContent=TTS.voices.length?(TTS.voices.some(v=>GOODV.test(v.name))?'':'הקולות העבריים הטבעיים ביותר נמצאים בדרך כלל בדפדפן Edge, ובטלפונים עם "המרת טקסט לדיבור" של Google.')
+      :'לא נמצא קול עברי במכשיר הזה. אפשר להתקין קול עברי בהגדרות המכשיר (שפה ודיבור), או לפתוח את התוכנה בדפדפן Edge.';
   }
 });
 
@@ -1211,12 +1285,13 @@ VIEWS.about=m=>{
    <ul><li>התוכנה לא מאבחנת ולא מחליפה קלינאי תקשורת. מה לתרגל, באיזה שלב ובאיזה קצב, קובע איש המקצוע.</li>
     <li>ילד שמגמגם: מתרגלים שטף רק לפי הנחיה מקצועית, בלי לחץ ובלי לתקן אותו באמצע דיבור.</li>
     <li>המראה וההקלטה עובדות כשפותחים את התוכנה בדפדפן רגיל. בתוך Claude הן חסומות, ואפשר להיעזר במראה אמיתית.</li>
-    <li>הקול של התוכנה הוא הקול העברי של המכשיר. אם אין קול עברי, המבוגר מקריא.</li></ul>
+    <li>את הקול של המקריא בוחרים ב<a href="#kids">ילדים והגדרות</a>. בתוך Claude אפשר לבחור קול איכותי של Claude, ובכל מקום אחר אפשר לבחור את הקולות העבריים של המכשיר: התוכנה בוחרת לבד את הטבעי ביותר. אם אין קול עברי, המבוגר מקריא.</li></ul>
   </div>`;
 };
 
 /* ---------- start ---------- */
-loadLocal();renderWho();route();initCloud();
+loadLocal();loadVoices();renderWho();route();initCloud();initTTS();
+document.getElementById('ttsStop').onclick=()=>hush();
 
 }
 </script>
