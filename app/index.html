@@ -8,6 +8,10 @@
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Alef:wght@400;700&family=Assistant:wght@400;600;700&family=Noto+Sans+Hebrew:wght@400;500;600&family=Noto+Serif+Hebrew:wght@400;600&family=Rubik:wght@500;700&display=swap">
 <style>
 .in-hub #who,.in-hub #whoMenu,.in-hub .nl[data-v="students"]{display:none!important}
+.rangrid{display:grid;grid-template-columns:repeat(8,1fr);gap:6px 4px;text-align:center;font-size:clamp(26px,4.4vw,44px);line-height:1.5;padding:12px;background:var(--paper);border:1px solid var(--line);border-radius:var(--r-md);transition:filter .2s}
+.rangrid.hid{filter:blur(14px);user-select:none}
+.rangrid:not(.read){font-size:clamp(24px,4vw,38px)}
+.hardw{display:grid;gap:6px;margin:0;padding:0;list-style:none}.hardw li{background:var(--bg);border-radius:12px;padding:8px 12px}
 /* Layout: an app shell — navigation sidebar on the start side (a glass top bar with a pill rail on phones),
    beside one working column of soft "desk" cards. Teal for action, saffron for rewards. */
 :root{
@@ -458,6 +462,7 @@ select{border:1px solid var(--line);border-radius:10px;padding:8px;background:va
       <a class="nl" data-v="teach" href="#teach"><span class="ni" aria-hidden="true">אַ</span>לימוד קריאה<span class="nn">★</span></a>
       <a class="nl" data-v="sounds" href="#sounds"><span class="ni" aria-hidden="true">צְ</span>צלילים<span class="nn">1</span></a>
       <a class="nl" data-v="language" href="#language"><span class="ni" aria-hidden="true">שָׂ</span>שפה והבנה<span class="nn">+</span></a>
+      <a class="nl" data-v="ran" href="#ran"><span class="ni" aria-hidden="true">⏱</span>שיום מהיר<span class="nn">+</span></a>
       <a class="nl" data-v="letters" href="#letters"><span class="ni" aria-hidden="true">אָ</span>אותיות<span class="nn">2</span></a>
       <a class="nl" data-v="syllables" href="#syllables"><span class="ni" aria-hidden="true">בָּ</span>צירופים<span class="nn">3</span></a>
       <a class="nl" data-v="words" href="#words"><span class="ni" aria-hidden="true">מִ</span>מילים<span class="nn">4</span></a>
@@ -503,7 +508,7 @@ const RETRY=['כמעט! נסו שוב','לאט ובזהירות, נסו שוב',
    list is saved in the signed-in person's private area (data/users/<id>/…), so a therapist
    sees the same students on every device and nobody else sees them. Elsewhere it is kept
    on this device. */
-const DEFAULTS={stars:0,days:{},box:{},stats:{},flu:{},rap:{},sprint:0,custom:'',goal:15,
+const DEFAULTS={stars:0,days:{},box:{},stats:{},flu:{},rap:{},sprint:0,custom:'',goal:15,errs:[],ran:[],
   settings:{font:'noto',size:34,ls:4,ws:35,lh:20,tint:'cream',syl:true,rate:0.85,measure:'medium',art:false}};
 const LKEY='kk-v2';
 const AVATARS=['🦁','🐢','🦊','🐻','🐘','🦉','🐝','🐬','🦒','🐧','🐿️','🦋','🐳','🐞','🦜','🐼'];
@@ -633,7 +638,7 @@ function readSummary(id){
   const weak=Object.entries(s.box||{}).filter(([key,v])=>v===1).map(([key])=>key).filter(key=>/^(syl|w|let|sp):/.test(key)).map(key=>key.split(':')[1]).slice(0,20);
   return {world:'קוראים בקלות',stars:s.stars,practiceDays:Object.keys(s.days).length,daysThisWeek:wk.filter(x=>s.days[x]).length,streak:streakOf(s),dailyGoalStars:s.goal||15,accuracy:acc,fluency:flu,needsPractice:weak};
 }
-const READ_VIEWS={teach:'לימוד קריאה',sounds:'צלילים',language:'שפה והבנה',letters:'אותיות',syllables:'צירופים',words:'מילים',spelling:'כתיבה',fluency:'שטף',roots:'שורשים',grammar:'דקדוק',aramaic:'ארמית לגמרא'};
+const READ_VIEWS={teach:'לימוד קריאה',sounds:'צלילים',language:'שפה והבנה',letters:'אותיות',syllables:'צירופים',words:'מילים',spelling:'כתיבה',fluency:'שטף',roots:'שורשים',grammar:'דקדוק',aramaic:'ארמית לגמרא',ran:'שיום מהיר'};
 loadLocal();hubSync();
 
 /* ---------- Hebrew text ---------- */
@@ -911,10 +916,12 @@ function alignWords(exp,heard){
 
 /* ---------- progress ---------- */
 function award(n){S.stars+=n;const d=today();S.days[d]=(S.days[d]||0)+n;save();renderStars(true);
+  if(HUB&&HUB.event)setTimeout(()=>{try{HUB.event('award',{world:'read',n,view:(location.hash||'#home').slice(1)})}catch(e){}},0);
   const s=$('#stars'),b=document.createElement('span');b.className='burst';b.textContent='+'+n;s.appendChild(b);setTimeout(()=>b.remove(),950)}
 function stat(k,ok){const s=S.stats[k]||(S.stats[k]={c:0,t:0});s.t++;if(ok)s.c++;save()}
 const boxOf=k=>S.box[k]||0;
-function grade(k,ok){S.box[k]=ok?Math.min(5,Math.max(1,boxOf(k))+1):1;save()}
+function grade(k,ok){S.box[k]=ok?Math.min(5,Math.max(1,boxOf(k))+1):1;
+  if(!ok){S.errs.push({d:today(),k,v:(location.hash||'#home').slice(1)});if(S.errs.length>400)S.errs=S.errs.slice(-400)}save()}
 /* Leitner-style choice: items read wrong (box 1) or never seen come back most often */
 function choose(keys,last){
   const pool=keys.length>1?keys.filter(k=>k!==last):keys;
@@ -996,7 +1003,7 @@ function every(fn,ms){const id=setInterval(fn,ms);timers.add(id);return id}
 function later(fn,ms){const id=setTimeout(fn,ms);timers.add(id);return id}
 function stopAll(){timers.forEach(id=>{clearInterval(id);clearTimeout(id)});timers.clear();try{speechSynthesis.cancel()}catch(e){};document.onkeydown=null;
   try{if(VOICE.api&&VOICE.api.active())VOICE.api.stop().catch(()=>{})}catch(e){}}
-const VIEWS={home:viewHome,teach:viewTeach,sounds:viewSounds,letters:viewLetters,syllables:viewSyll,words:viewWords,spelling:viewSpell,fluency:viewFluency,roots:viewRoots,language:viewLanguage,guide:viewGuide,grammar:viewGrammar,aramaic:viewAramaic,progress:viewProgress,students:viewStudents,about:viewAbout};
+const VIEWS={home:viewHome,teach:viewTeach,sounds:viewSounds,letters:viewLetters,syllables:viewSyll,words:viewWords,spelling:viewSpell,fluency:viewFluency,roots:viewRoots,language:viewLanguage,guide:viewGuide,grammar:viewGrammar,aramaic:viewAramaic,progress:viewProgress,students:viewStudents,about:viewAbout,ran:viewRan};
 let routed=false;
 function route(){
   const h=(location.hash||'').slice(1);const v=VIEWS[h]?h:'home';
@@ -1490,7 +1497,7 @@ function viewTeach(m){
 /* ---------- 1. sounds (phonological awareness) ---------- */
 function viewSounds(m){
   m.innerHTML=`<header class="vh"><h2>צלילים</h2><p>תרגול שמיעה: הילד מקשיב למילה ולא רואה אותה כתובה. אם במכשיר אין קול עברי, המבוגר מקריא את המילה.</p></header>
-   <div class="seg" id="seg"><button type="button" data-m="first">צליל פותח</button><button type="button" data-m="count">כמה הברות?</button><button type="button" data-m="blend">חיבור הברות</button><button type="button" data-m="rhyme">חרוזים</button></div>
+   <div class="seg" id="seg"><button type="button" data-m="first">צליל פותח</button><button type="button" data-m="count">כמה הברות?</button><button type="button" data-m="blend">חיבור הברות</button><button type="button" data-m="rhyme">חרוזים</button><button type="button" data-m="swap">החלפת צליל</button><button type="button" data-m="del">השמטת הברה</button></div>
    <section class="desk stack" id="stage"></section>`;
   const seg=$('#seg'),stage=$('#stage');let mode='first',last=null;
   seg.onclick=e=>{const b=e.target.closest('button');if(!b)return;mode=b.dataset.m;setSeg(seg,mode);round()};
@@ -1526,6 +1533,8 @@ function viewSounds(m){
   }
   function round(){
     if(mode==='rhyme'){rhyme();return}
+    if(mode==='swap'){swapR(stage,round);return}
+    if(mode==='del'){delR(stage,round);return}
     const keys=WORDS.map(w=>w[0]);
     const word=choose(keys.map(k=>mode+':'+k),last?mode+':'+last:null).split(':')[1];last=word;
     const emo=WORDS.find(w=>w[0]===word)[1], syl=syllables(word);
@@ -1754,11 +1763,13 @@ function viewFluency(m){
       ${FLU_GROUPS.map(([gid,gname,gnote])=>`<h3 class="sec-t" style="margin-top:18px">${gname}</h3>${gnote?`<p class="muted small" style="margin:-6px 0 12px">${gnote}</p>`:''}<div class="plist">${PASSAGES.filter(p=>(p.grp||'')===gid).sort((a,b)=>gid==='tehillim'?Number(a.id.slice(1))-Number(b.id.slice(1)):0).map(p=>{const at=S.flu[p.id]||[];const b=at.length?Math.max(...at.map(a=>a.w)):0;const n=p.text.split(/\s+/).length;
         return `<button type="button" class="pcard" data-p="${p.id}"><span class="lvl" aria-label="רמה ${p.lvl}">${[1,2,3,4,5].map(i=>`<i class="${i<=p.lvl?'on':''}"></i>`).join('')}</span><h3>${p.title}</h3>
         <span class="muted small">${n} מילים · ${at.length?`${at.length} קריאות · שיא ${b} מילים לדקה`:'עוד לא נקרא'}</span></button>`}).join('')}</div>`).join('')}
+      ${HUB?`<section class="desk stack" style="margin-top:18px"><h3>✨ קטע חדש מה-AI</h3><p class="muted small">קטע מנוקד חדש, בנושא שתבחרו, בנוי רק מהאותיות והתנועות שהילד כבר למד בלימוד הקריאה. עם שאלות הבנה בסוף.</p><div class="row"><button class="btn primary" id="aiPass" type="button">ליצירת קטע</button></div></section>`:''}
       <section class="desk stack" style="margin-top:18px"><h3>טקסט משלכם</h3><p class="muted small">אפשר להדביק כאן טקסט מנוקד מספר הלימוד, ולתרגל אותו באותה צורה.</p>
       <label for="ctext" class="label">הטקסט</label><textarea id="ctext" placeholder="הדביקו כאן טקסט מנוקד">${S.custom?S.custom.replace(/</g,'&lt;'):''}</textarea>
       <div class="row"><button class="btn primary" id="cgo" type="button">לקריאה</button></div></section>`;
     $$('.pcard',m).forEach(b=>b.onclick=()=>reader(PASSAGES.find(p=>p.id===b.dataset.p)));
     $('#ctext').oninput=e=>{S.custom=e.target.value;save()};
+    if($('#aiPass'))$('#aiPass').onclick=()=>HUB.open('ai/gen/learned');
     $('#cgo').onclick=()=>{const t=$('#ctext').value.trim();if(!t)return toast('הדביקו קודם טקסט');reader({id:'custom',title:'טקסט משלכם',lvl:0,text:t})};
   };
   list();
@@ -1788,8 +1799,19 @@ function viewFluency(m){
        <div class="paper read ptext" id="ptext"><div class="measure">${html}</div></div>
        <div class="row" id="rulNav" hidden><button class="btn" id="prevL" type="button">שורה קודמת</button><button class="btn primary" id="nextL" type="button">שורה הבאה</button><span class="muted small">אפשר גם עם החצים במקלדת</span></div>
        <div id="result"></div>
+       <div id="aiHelp"></div>
       </section>`;
     $('#back').onclick=list;
+    /* hard words, and questions when the passage has none: from the AI */
+    const helpBox=$('#aiHelp');
+    const drawHelp=()=>{if(p.hard&&p.hard.length){helpBox.innerHTML='<details class="adult" open><summary>מילים שכדאי להסביר לפני הקריאה</summary><ul class="hardw"></ul></details>';
+        p.hard.forEach(h=>{const li=document.createElement('li');li.innerHTML='<b class="read" style="letter-spacing:0;font-size:1.1em"></b> – <span></span>';li.firstChild.textContent=h.w;li.lastChild.textContent=h.m;$('.hardw',helpBox).appendChild(li)})}
+      else if(HUB&&HUB.ai&&HUB.ai.ok()){helpBox.innerHTML='<div class="row"><button class="btn" id="aiH" type="button">✨ מילים קשות'+(p.q&&p.q.length?'':' ושאלות הבנה')+'</button><span class="small muted" id="aiHs"></span></div>';
+        $('#aiH').onclick=async()=>{$('#aiH').disabled=true;$('#aiHs').textContent='רגע…';
+          try{const r=await HUB.ai.passageHelp({title:p.title,text:p.text});p.hard=r.hard||[];if(!(p.q&&p.q.length)&&r.q&&r.q.length)p.q=r.q;drawHelp()}
+          catch(e){$('#aiHs').textContent=HUB.ai.errText(e);$('#aiH').disabled=false}}}
+      else helpBox.innerHTML=''};
+    drawHelp();
     voiceUI();
     $('#lis').onclick=e=>{if(running)return;S.listen=S.listen===false;save();e.currentTarget.setAttribute('aria-pressed',S.listen!==false)};
     const box=$('#ptext'),words=$$('.wd',box);
@@ -2121,7 +2143,7 @@ function viewSpell(m){
         fb.className='feedback center ok';fb.innerHTML=`${pick(PRAISE)} <span class="read" style="font-size:1.4em">${sylHTML(word)}</span>`;
         nextBtn(fb,'מילה הבאה',round);
       } else {
-        wrongShown=slots.map((t,i)=>wrong[i]?t:null);draw();
+        wrongShown=slots.map((t,i)=>wrong[i]?t:null);if(tries===1)spellErr(word,slots);draw();
         fb.className='feedback center bad';
         fb.textContent=typing?'האותיות באדום לא במקומן. הקישו על אות אדומה והקלידו במקומה את האות הנכונה.':'האותיות באדום לא במקומן. הקישו עליהן כדי להחליף.';
         if(kb){const i=wrong.indexOf(true);kb.focus();kb.setSelectionRange(i,i+1);draw()}
@@ -2131,6 +2153,106 @@ function viewSpell(m){
   }
 }
 
+/* a spelling mistake, letter by letter: the same sound, a look-alike, a final form, the order, or a missing letter */
+const SPERR={sound:'אות עם אותו צליל (כמו כ/ח, ת/ט, ס/שׂ)',look:'אות שנראית דומה (כמו ב/כ, ד/ר)',final:'אות סופית או רגילה במקום הלא נכון',order:'סדר האותיות',missing:'אות חסרה',other:'אות אחרת'};
+function spellType(t,g){
+  if(!g)return 'missing';const R=x=>FIN[x]||x;
+  if(R(t)===R(g))return 'final';
+  if(SAMESOUND.some(gr=>gr.includes(R(t))&&gr.includes(R(g))))return 'sound';
+  if((CONFUSE[t]||'').includes(g)||(CONFUSE[g]||'').includes(t))return 'look';
+  return 'other';
+}
+function spellErr(word,slots){
+  const L=[...base(word)],e=[];
+  L.forEach((t,i)=>{const g=slots[i];if(g===t)return;let ty=spellType(t,g);if(ty==='other'&&(L[i+1]===g||L[i-1]===g))ty='order';e.push([t,g||'',ty])});
+  if(!e.length)return;S.errs.push({d:today(),k:'spw',w:word,g:slots.map(x=>x||'_').join(''),e});if(S.errs.length>400)S.errs=S.errs.slice(-400);save();
+}
+function spellStats(st){const c={},ex={};(st.errs||[]).filter(x=>x.k==='spw').forEach(x=>x.e.forEach(([t,g,ty])=>{c[ty]=(c[ty]||0)+1;(ex[ty]||(ex[ty]=[])).length<4&&ex[ty].push(x.w+' ('+(g||'_')+' במקום '+t+')')}));
+  return Object.keys(c).sort((a,b)=>c[b]-c[a]).map(k=>({type:SPERR[k],count:c[k],examples:ex[k]}))}
+
+/* ---------- sound games: swap the first sound, take away a syllable ---------- */
+const SWAPS=[['תּוֹף','🥁','תּוֹ','קוֹ','קוֹף','🐒'],['קוֹף','🐒','קוֹ','תּוֹ','תּוֹף','🥁'],
+ ['דָּג','🐟','דָּ','גַּ','גַּג','🏠'],['גַּג','🏠','גַּ','דָּ','דָּג','🐟'],['בַּיִת','🏠','בַּ','זַ','זַיִת','🫒'],['זַיִת','🫒','זַ','בַּ','בַּיִת','🏠'],
+ ['סַל','🧺','סַ','גַּ','גַּל','🌊'],['גַּל','🌊','גַּ','סַ','סַל','🧺'],['שִׁיר','🎵','שִׁי','סִי','סִיר','🍲'],['סִיר','🍲','סִי','שִׁי','שִׁיר','🎵']];
+const DELS=[['כַּדּוּר','כַּ','דּוּר'],['תַּפּוּחַ','תַּ','פּוּחַ'],['עִפָּרוֹן','עִ','פָּרוֹן'],['חָתוּל','חָ','תּוּל'],['שֻׁלְחָן','שֻׁל','חָן'],['מַחְבֶּרֶת','מַח','בֶּרֶת'],
+ ['בַּקְבּוּק','בַּק','בּוּק'],['מִטְרִיָּה','מִט','רִיָּה'],['שַׁבָּת','שַׁ','בָּת'],['פַּרְפַּר','פַּר','פַּר'],['אַרְנָב','אַר','נָב']];
+let swLast=null;
+function swapR(stage,again){
+  stopAll();const keys=SWAPS.map(x=>'sw:'+x[0]);const k=choose(keys,swLast);swLast=k;const X=SWAPS.find(x=>'sw:'+x[0]===k);
+  const other=pick(SWAPS.filter(y=>y[4]!==X[4]&&y[0]!==X[0]));const opts=shuffle([[X[4],X[5]],[X[0],X[1]],[other[4],other[5]]]);let tries=0;
+  const line=`${X[0]}. מַחְלִיפִים אֶת ${X[2]} בְּ־${X[3]}. מָה יוֹצֵא?`;
+  stage.innerHTML=`<div class="center pic" aria-hidden="true">${X[1]}</div>
+    <div class="row" style="justify-content:center"><button class="btn primary lg" id="say" type="button">שמיעה</button></div>
+    <p class="center">מחליפים את הצליל הראשון במילה. איזו מילה יוצאת?</p>
+    <div class="opts" style="max-width:420px;margin-inline:auto;width:100%">${opts.map(o=>`<button type="button" class="opt emo" data-a="${o[0]}" aria-label="${o[0]}">${o[1]}</button>`).join('')}</div>
+    <p class="feedback center" id="fb"></p><details class="adult"><summary>למבוגר: מה אומרים</summary><span class="read" style="letter-spacing:0;font-size:1.2em">${line}</span></details>`;
+  $('#say').onclick=()=>speak(line);speak(line);
+  $$('.opt',stage).forEach(b=>b.onclick=()=>{tries++;const fb=$('#fb');
+    if(b.dataset.a===X[4]){b.classList.add('right');$$('.opt',stage).forEach(x=>x.disabled=true);stat('swap',tries===1);grade(k,tries===1);award(tries===1?2:1);
+      fb.className='feedback center ok';fb.innerHTML=`${pick(PRAISE)} <span class="read" style="font-size:1.3em;letter-spacing:0">${X[0]} ← ${X[4]}</span>`;speak(X[4]);nextBtn(fb,'הבא',again)}
+    else{b.classList.add('wrong','shake');b.disabled=true;fb.className='feedback center bad';fb.textContent=pick(RETRY)}});
+}
+let dlLast=null;
+function delR(stage,again){
+  stopAll();const k=choose(DELS.map(x=>'dl:'+x[0]),dlLast);dlLast=k;const X=DELS.find(x=>'dl:'+x[0]===k);
+  const line=`אִמְרוּ ${X[0]}. וְעַכְשָׁו בְּלִי ${X[1]}.`;
+  stage.innerHTML=`<p class="center" style="font-size:1.2rem">הילד שומע מילה, ואומר אותה בלי ההברה הראשונה. התשובה לא חייבת להיות מילה אמיתית.</p>
+    <div class="row" style="justify-content:center"><button class="btn primary lg" id="say" type="button">שמיעה</button></div>
+    <details class="adult"><summary>למבוגר: התשובה</summary><span class="read" style="letter-spacing:0">${X[0]} בלי ${X[1]} ← <b>${X[2]}</b></span></details>
+    <div class="row" style="justify-content:center" id="mk"><button class="btn good lg" type="button" data-ok="1">✓ אמר נכון</button><button class="btn lg" type="button" data-ok="0">עוד לא</button></div><p class="feedback center" id="fb"></p>`;
+  $('#say').onclick=()=>speak(line);speak(line);
+  $$('#mk button',stage).forEach(b=>b.onclick=()=>{const ok=b.dataset.ok==='1',fb=$('#fb');$$('#mk button',stage).forEach(x=>x.disabled=true);
+    stat('del',ok);grade(k,ok);if(ok)award(2);fb.className='feedback center '+(ok?'ok':'bad');fb.textContent=ok?pick(PRAISE):'אומרים יחד: '+X[2];speak(ok?X[2]:'אוֹמְרִים יַחַד: '+X[2]);nextBtn(fb,'הבא',again)});
+}
+
+/* ---------- rapid naming: a grid named as fast as possible ---------- */
+const RAN_SETS={letters:['אותיות',null],things:['חפצים',[['🍎','תַּפּוּחַ'],['🐟','דָּג'],['⭐','כּוֹכָב'],['🏠','בַּיִת'],['🌳','עֵץ']]],colors:['צבעים',[['🔴','אָדֹם'],['🔵','כָּחֹל'],['🟢','יָרֹק'],['🟡','צָהֹב'],['⚫','שָׁחֹר']]]};
+function ranLetters(){const d=tState().done,L=[];TLESSONS.forEach(x=>{if(d[x.id]>=80)x.L.forEach(l=>{if(!/[ךםןףץ]/.test(l)&&!L.includes(l))L.push(l)})});
+  return (L.length>=5?shuffle(L).slice(0,5):['א','בּ','מ','ל','שׁ']).map(l=>[l,l])}
+function viewRan(m){
+  let set=S.ranset||'letters';
+  m.innerHTML=`<header class="vh"><h2>שיום מהיר</h2><p>הילד אומר בקול, כמה שיותר מהר ונכון, את כל הפריטים בטבלה, שורה אחרי שורה מימין לשמאל. המבוגר מפעיל את השעון ומסיים כשהילד גומר. מתרגלים פעם או פעמיים ביום, ורואים איך הזמן יורד.</p></header>
+    <div class="seg" id="seg">${Object.entries(RAN_SETS).map(([k,v])=>`<button type="button" data-m="${k}">${v[0]}</button>`).join('')}</div><section class="desk stack" id="stage"></section>`;
+  const seg=$('#seg'),stage=$('#stage');
+  seg.onclick=e=>{const b=e.target.closest('button');if(!b)return;set=b.dataset.m;S.ranset=set;save();setSeg(seg,set);draw()};
+  setSeg(seg,set);draw();
+  function draw(){
+    stopAll();const items=set==='letters'?ranLetters():RAN_SETS[set][1],grid=[];let prev=null;
+    for(let i=0;i<40;i++){let x;do{x=pick(items)}while(x===prev);grid.push(x);prev=x}
+    const hist=(S.ran||[]).filter(r=>r.set===set),best=hist.length?Math.min(...hist.map(r=>r.s)):null;
+    stage.innerHTML=`<p class="muted">${set==='letters'?'אומרים את הצליל או את שם האות, כמו שלמדתם.':'אומרים את השם של כל תמונה.'} לפני שמתחילים, עוברים יחד על חמשת הפריטים: <span class="read" style="letter-spacing:.3em">${items.map(x=>x[0]).join(' ')}</span></p>
+      <div class="rangrid${set==='letters'?' read':''}" id="rg" aria-hidden="true">${grid.map(x=>`<span>${x[0]}</span>`).join('')}</div>
+      <div class="row" style="justify-content:center"><button class="btn primary lg" id="rs" type="button">▶ התחלה</button><span class="timer" id="rc">0.0</span></div>
+      <div id="rres"></div>
+      ${hist.length?`<div class="stack" style="gap:6px"><h3>התוצאות הקודמות${best?` · השיא: ${best} שניות`:''}</h3>${ranChart(hist.slice(-12))}</div>`:''}`;
+    let t0=0,on=false;const rg=$('#rg');rg.classList.add('hid');
+    $('#rs').onclick=()=>{if(!on){on=true;rg.classList.remove('hid');t0=performance.now();$('#rs').textContent='■ סיום';
+        const tick=()=>{if(!on)return;$('#rc').textContent=((performance.now()-t0)/1000).toFixed(1);requestAnimationFrame(tick)};tick();return}
+      on=false;const sec=Math.round((performance.now()-t0)/100)/10;$('#rs').hidden=true;let e=0;
+      const r=$('#rres');r.innerHTML=`<div class="stack" style="gap:10px;border-top:1px solid var(--line);padding-top:14px"><div class="res"><div class="tile"><b>${sec}</b><span>שניות</span></div><div class="tile"><b>${(40/sec).toFixed(1)}</b><span>פריטים לשנייה</span></div></div>
+        <div class="row"><span>כמה טעויות?</span><button class="btn" id="em" type="button">−</button><b id="en" style="min-width:2ch;text-align:center">0</b><button class="btn" id="ep" type="button">+</button><button class="btn primary" id="rsave" type="button">שמירה</button></div></div>`;
+      $('#em').onclick=()=>{e=Math.max(0,e-1);$('#en').textContent=e};$('#ep').onclick=()=>{e=Math.min(40,e+1);$('#en').textContent=e};
+      $('#rsave').onclick=()=>{(S.ran||(S.ran=[])).push({d:today(),set,s:sec,e});if(S.ran.length>200)S.ran=S.ran.slice(-200);award(e<=2?3:2);
+        toast(best&&sec<best?'שיא חדש!':'נשמר');draw()}};
+  }
+}
+function ranChart(h){const mx=Math.max(...h.map(x=>x.s));return `<div class="bars">${h.map(x=>`<div class="barrow"><span>${x.d.slice(8)}.${x.d.slice(5,7)}</span><span class="track"><i style="width:${Math.round(100*x.s/mx)}%"></i></span><span class="v">${x.s} ש׳${x.e?' · '+x.e+' טעויות':''}</span></div>`).join('')}</div>`}
+
+/* ---------- what the shell reads ---------- */
+function readLearned(){
+  const d=tState().done;let last=-1;TLESSONS.forEach((x,i)=>{if(d[x.id]>=80)last=i});
+  if(last<0)return {started:false,lessons:TLESSONS.length};
+  if(last===TLESSONS.length-1)return {started:true,all:true,lessons:TLESSONS.length};
+  const u=tUpTo(last);return {started:true,all:false,lesson:last+1,lessons:TLESSONS.length,letters:[...new Set(u.L)],vowels:[...new Set(u.V)],vowelNames:[...new Set(u.V.map(v=>{try{return tVname(v)}catch(e){return v}}))],words:u.W.slice(-30)};
+}
+function readSeries(id){
+  const k=STORE.kids[id||STORE.cur];if(!k)return null;const s=k.st;
+  return JSON.parse(JSON.stringify({days:s.days,stars:s.stars,
+    flu:Object.keys(s.flu||{}).map(p=>{const P=PASSAGES.find(x=>x.id===p);return {title:P?P.title:'טקסט משלכם',lvl:P?P.lvl:0,recs:s.flu[p]}}),
+    ran:s.ran||[],errs:(s.errs||[]).slice(-200),spelling:spellStats(s),
+    weak:Object.entries(s.box||{}).filter(([key,v])=>v===1).map(([key])=>key).slice(0,40),
+    teach:{done:Object.values((s.teach||{}).done||{}).filter(v=>v>=80).length,of:TLESSONS.length}}));
+}
 /* ---------- 7. roots (morphology) ---------- */
 function viewRoots(m){
   let mode='family',lastR=null;
@@ -2901,7 +3023,9 @@ if(HUB)HUB.register('read',{
   onHide(){stopAll()},
   summary:readSummary,
   views:READ_VIEWS,
-  openText(t){FLU_OPEN={id:'custom',title:String(t.title||'טקסט'),lvl:0,text:String(t.text||'')};S.custom=FLU_OPEN.text;save();
+  learned:readLearned,
+  series:readSeries,
+  openText(t){FLU_OPEN={id:'custom',title:String(t.title||'טקסט'),lvl:0,text:String(t.text||''),q:Array.isArray(t.q)?JSON.parse(JSON.stringify(t.q)):undefined,hard:Array.isArray(t.hard)?JSON.parse(JSON.stringify(t.hard)):undefined};S.custom=FLU_OPEN.text;save();
     if(location.hash==='#fluency')route();else location.hash='#fluency'},
   open(v){if(!VIEWS[v])v='home';if(location.hash==='#'+v)route();else location.hash='#'+v}
 });

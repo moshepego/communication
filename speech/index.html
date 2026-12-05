@@ -186,6 +186,21 @@ table.log th,table.log td{border-bottom:1px solid var(--line);padding:8px 6px;te
 table.log td.n{text-align:end;font-variant-numeric:tabular-nums}
 .toast{position:fixed;bottom:20px;left:50%;transform:translateX(-50%) translateY(30px);background:var(--ink);color:var(--bg);padding:12px 18px;border-radius:14px;opacity:0;transition:.25s;z-index:50;font-weight:600;max-width:90vw;text-align:center;pointer-events:none}
 .ttsstop{position:fixed;bottom:18px;inset-inline-start:18px;z-index:60;background:var(--ink);color:var(--bg);border:0;border-radius:999px;padding:10px 16px;font:inherit;font-weight:700;cursor:pointer;box-shadow:0 4px 14px rgba(0,0,0,.2)}.ttsstop[hidden]{display:none}
+/* new exercises */
+.tline{min-height:64px;display:flex;flex-wrap:wrap;gap:8px;justify-content:center;align-items:center;padding:12px;border:2px dashed var(--line);border-radius:18px;max-width:640px;margin-inline:auto;width:100%}
+.tiles2{display:flex;flex-wrap:wrap;gap:10px;justify-content:center;max-width:640px;margin-inline:auto}
+.tl{font-family:var(--hw);font-size:1.4rem;font-weight:600;padding:10px 16px;border-radius:14px;border:2px solid var(--line);background:var(--card);cursor:pointer;min-height:52px}
+.tl.on{background:var(--blue);border-color:var(--blue);color:#fff;cursor:default}
+.tl:disabled:not(.on){opacity:.3}
+.scene{position:relative;width:220px;height:200px;margin:0 auto;font-size:64px;line-height:1}
+.scene span{position:absolute;left:50%;transform:translateX(-50%)}
+.scene .b{bottom:30px;font-size:96px}
+.sc-on .a{bottom:122px}.sc-under .a{bottom:0;font-size:44px}.sc-in .a{bottom:52px;font-size:38px;z-index:2}.sc-by .a{bottom:34px;left:auto;right:0;transform:none}
+.sc-by .b{left:30%}
+.vm{position:relative;height:34px;border-radius:99px;background:var(--card2);overflow:hidden;width:min(520px,90%);margin:8px auto;border:1px solid var(--line)}
+.vm .zone{position:absolute;top:0;bottom:0;background:var(--ok-soft);border-inline:2px dashed var(--ok)}
+.vm .lvl{position:absolute;top:6px;bottom:6px;inset-inline-start:0;width:0;border-radius:99px;background:var(--blue);transition:width .08s linear}
+.vm .lvl.in{background:var(--ok)}
 .in-hub #who{display:none!important}
 .in-hub .kidlist,.in-hub #kf{display:none!important}
 .toast.show{opacity:1;transform:translateX(-50%)}
@@ -346,7 +361,7 @@ function warnVoice(){if(TTS.warned)return;TTS.warned=true;toast('לא נמצא �
    private area (data/users/<id>/...), so a parent or therapist sees it on every device; otherwise on this device. */
 const AVATARS=['🦁','🐢','🦊','🐻','🐘','🦉','🐝','🐬','🦒','🐧','🦋','🐳','🐞','🦜','🐼','🐿️'];
 const STICKERS=['🦁','🐢','🦊','🐻','🐘','🦉','🐝','🐬','🦒','🐧','🦋','🐳','🐞','🦜','🐼','🐙','🦔','🐿️','🦓','🐪','🌟','🚀','🎈','🌈','🍉','🍓','⚽','🚂','⛵','🎁','🌻','🍎','🎺','🪁','🧸','🏆'];
-const DEF={stickers:[],sess:[],stats:{},artic:{},hw:{items:[],log:[],notes:[]},set:{rate:.85,n:10,voice:'auto'}};
+const DEF={stickers:[],sess:[],stats:{},artic:{},errs:[],x:{},hw:{items:[],log:[],notes:[]},set:{rate:.85,n:10,voice:'auto'}};
 const fresh=()=>JSON.parse(JSON.stringify(DEF));
 const fill=st=>{const o=Object.assign(fresh(),st||{});o.set=Object.assign({},DEF.set,(st&&st.set)||{});o.hw=Object.assign({items:[],log:[],notes:[]},(st&&st.hw)||{});return o};
 const newId=p=>(p||'k')+Date.now().toString(36)+Math.random().toString(36).slice(2,6);
@@ -424,12 +439,17 @@ function renderWho(){const k=kid();$('#whoAva').textContent=k.ava;$('#whoName').
 function stat(key,c,t){const s=S.stats[key]||(S.stats[key]={c:0,t:0});s.c+=c;s.t+=t}
 const acc=key=>{const s=S.stats[key];return s&&s.t?Math.round(100*s.c/s.t):null};
 /* a finished session: log it, mark homework, give a sticker */
+/* what the child mixed up: kept for the error-pattern check */
+let CUR={act:'',opt:{}};
+function logMiss(want,got){try{const L=x=>String((x&&(x.label||x.text))||'').replace(/<[^>]+>/g,'').slice(0,60);
+  S.errs.push({d:today(),a:CUR.act,m:(CUR.opt&&CUR.opt.mode)||(CUR.opt&&CUR.opt.kind)||'',t:L(want),g:L(got)});if(S.errs.length>300)S.errs=S.errs.slice(-300);save()}catch(e){}}
 function logSession(act,tgtKey,label,c,t,hwId){
   const pct=t?Math.round(100*c/t):100;
   S.sess.push({d:today(),ts:Date.now(),a:act,k:tgtKey||'',l:label||'',c:Math.round(c*10)/10,t,p:pct,hw:hwId||''});
   if(S.sess.length>600)S.sess=S.sess.slice(-600);
   stat(act,c,t);if(tgtKey)stat(act+':'+tgtKey,c,t);
   if(hwId)S.hw.log.push({d:today(),id:hwId,p:pct});
+  if(HUB&&HUB.event)later(()=>{try{HUB.event('session',{world:'speak',act,key:tgtKey||'',label:label||'',pct,t,hw:hwId||''})}catch(e){}},0);
   const st=pick(STICKERS);S.stickers.push(st);save();return {pct,st};
 }
 const weekStart=(d=new Date())=>{const x=new Date(d);x.setDate(x.getDate()-x.getDay());x.setHours(0,0,0,0);return x};
@@ -461,7 +481,7 @@ function seg(host,items,cur,on){
    An exercise is run(stage, opt, api). It calls api.round(i, n) to show progress, api.score(points)
    for each item (1 right, 0.5 close or with help, 0 not yet), and api.end() when the items are over. */
 function startSession(act,opt,hwId){
-  stopAll();const A=ACTS[act];const m=$('#main');const me=RUN.tok;
+  stopAll();const A=ACTS[act];const m=$('#main');const me=RUN.tok;CUR={act,opt:opt||{}};
   opt=Object.assign({n:S.set.n},opt||{});
   const label=A.label?A.label(opt):'';
   m.innerHTML=`<div class="row noprint" style="margin-bottom:14px;justify-content:space-between"><button class="btn sm" id="sBack" type="button">→ חזרה</button>
@@ -501,7 +521,7 @@ function choice(stage,{q,say,opts,cls,after,showLabels},cb){
   $$('.opt',stage).forEach(b=>b.onclick=()=>{const o=opts[Number(b.dataset.j)],fb=$('#cFb',stage);
     if(o.ok){b.classList.add('right');$$('.opt',stage).forEach(x=>x.disabled=true);fb.className='fb ok';fb.textContent=pick(PRAISE);
       if(after)after(o);later(()=>cb(first),1300)}
-    else{first=false;b.classList.add('wrong','shake');b.disabled=true;fb.className='fb no';fb.textContent=pick(RETRY)}});
+    else{if(first)logMiss(opts.find(x=>x.ok),o);first=false;b.classList.add('wrong','shake');b.disabled=true;fb.className='fb no';fb.textContent=pick(RETRY)}});
 }
 /* the adult marks how the child said it */
 function marker(host,cb,labels){
@@ -1427,6 +1447,291 @@ VIEWS.about=m=>{
 loadLocal();hubSync();loadVoices();renderWho();route();initCloud();initTTS();
 if(HUB){const n=$('.nl[data-v="kids"]');if(n)n.lastChild.textContent='הגדרות';HUB.register('speak',HUB_API)}
 document.getElementById('ttsStop').onclick=()=>hush();
+
+/* ============================================================
+   More practice: added after the views, so each area gains new modes.
+   Every new mode works with the content below, without the AI;
+   inside the shared program the AI can also listen and check.
+   ============================================================ */
+function addModes(act,modes,runners){
+  MODES[act].push(...modes);
+  const A=ACTS[act],run0=A.run,lab0=A.label;
+  A.run=function(stage,o,api){const f=runners[o.mode];return f?f(stage,o,api):run0.call(this,stage,o,api)};
+  A.label=o=>{const m=modes.find(x=>x[0]===o.mode);return m?m[1]:lab0(o)};
+}
+const hasMic=()=>!!(HUB&&HUB.listen&&HUB.listen.ok());
+const aiOn=()=>!!(HUB&&HUB.ai&&HUB.ai.ok());
+/* record what the child says, and (if the AI is there) let it check */
+function voiceBox(host,{kind,ctx,onAI}){
+  if(!hasMic()){host.innerHTML='';return}
+  host.innerHTML=`<div class="card stack" style="gap:10px"><div class="row"><button class="btn sun" type="button" data-r>🎙️ להקליט את התשובה</button><span class="small muted" data-st role="status"></span></div>
+    <p class="hw" data-tx style="font-size:1.2rem;min-height:1.4em;margin:0"></p>
+    <div class="row"><button class="btn pri" type="button" data-ai hidden>✨ בדיקה</button></div><div data-fb class="stack" style="gap:6px"></div></div>`;
+  const rec=$('[data-r]',host),st=$('[data-st]',host),tx=$('[data-tx]',host),ai=$('[data-ai]',host),fb=$('[data-fb]',host);let on=false,said='';
+  const stop=()=>{on=false;rec.textContent='🎙️ הקלטה מחדש';st.textContent='';
+    return HUB.listen.stop().then(t=>{said=(t||said||'').trim();tx.textContent=said||'לא נשמע דיבור. אפשר לנסות שוב.';ai.hidden=!(said&&aiOn())})};
+  rec.onclick=()=>{if(on){stop();return}hush();said='';tx.textContent='';fb.innerHTML='';ai.hidden=true;
+    const ok=HUB.listen.start({onText:t=>{said=t;tx.textContent=t},onEnd:()=>{if(on)stop()}});
+    if(!ok){toast('המיקרופון לא זמין כאן.',3000);return}on=true;rec.textContent='⏹ סיום';st.textContent='מקשיב…'};
+  ai.onclick=async()=>{ai.disabled=true;fb.innerHTML='<p class="muted">✨ בודק…</p>';
+    try{const r=await HUB.ai.check(kind,Object.assign({said},ctx));fb.innerHTML='<div class="note"><p data-a></p><p data-b></p><p data-c></p></div>';
+      $('[data-a]',fb).textContent=r.praise||'';$('[data-b]',fb).textContent=r.tip?'הצעה: '+r.tip:'';$('[data-c]',fb).textContent=r.better?'אפשר גם לומר: '+r.better:'';
+      if(onAI)onAI(r)}
+    catch(e){fb.innerHTML='<p class="fb no"></p>';$('p',fb).textContent=HUB.ai.errText(e)}
+    finally{ai.disabled=false}};
+  return {stop:()=>{if(on)HUB.listen.stop()}};
+}
+const timerTxt=(left,c)=>{const p=$('#pTxt');if(p)p.textContent=`⏱️ ${left} שניות · ${c} נכונות`};
+
+/* ---------- words: "מה אני?" riddles ---------- */
+const RIDDLES=[
+ ['🐘','פִּיל',['אֲנִי חַיָּה גְּדוֹלָה מְאֹד.','יֵשׁ לִי אָזְנַיִם גְּדוֹלוֹת.','יֵשׁ לִי חֶדֶק אָרֹךְ.']],
+ ['🍌','בַּנָּנָה',['אֲנִי פְּרִי.','אֲנִי צָהֹב וְאָרֹךְ.','מְקַלְּפִים אוֹתִי לִפְנֵי שֶׁאוֹכְלִים.']],
+ ['☂️','מִטְרִיָּה',['פּוֹתְחִים אוֹתִי בַּחוּץ.','צְרִיכִים אוֹתִי בַּחֹרֶף.','אֲנִי שׁוֹמֶרֶת עָלֶיךָ מִן הַגֶּשֶׁם.']],
+ ['🕯️','נֵר',['אֲנִי דּוֹלֵק וּמֵאִיר.','יֵשׁ לִי פְּתִיל.','מַדְלִיקִים אוֹתִי בַּחֲנֻכָּה.']],
+ ['🐄','פָּרָה',['אֲנִי חַיָּה שֶׁגָּרָה בָּרֶפֶת.','אֲנִי אוֹמֶרֶת מוּ.','אֲנִי נוֹתֶנֶת חָלָב.']],
+ ['🚒','כַּבָּאִית',['אֲנִי מְכוֹנִית גְּדוֹלָה וַאֲדֻמָּה.','יֵשׁ לִי סֻלָּם אָרֹךְ.','אֲנִי מְכַבָּה שְׂרֵפוֹת.']],
+ ['✏️','עִפָּרוֹן',['אֲנִי אָרֹךְ וְדַק.','מְחַדְּדִים אוֹתִי.','כּוֹתְבִים וּמְצַיְּרִים בִּי.']],
+ ['🔑','מַפְתֵּחַ',['אֲנִי קָטָן וְעָשׂוּי מִמַּתֶּכֶת.','שׁוֹמְרִים אוֹתִי בַּכִּיס.','פּוֹתְחִים בִּי אֶת הַדֶּלֶת.']],
+ ['🐢','צָב',['אֲנִי הוֹלֵךְ לְאַט לְאַט.','יֵשׁ לִי שִׁרְיוֹן עַל הַגַּב.','אֲנִי מַכְנִיס אֶת הָרֹאשׁ פְּנִימָה.']],
+ ['🌙','יָרֵחַ',['רוֹאִים אוֹתִי בַּשָּׁמַיִם.','אֲנִי מֵאִיר בַּלַּיְלָה.','לִפְעָמִים אֲנִי עָגֹל, וְלִפְעָמִים דַּק.']],
+ ['🍎','תַּפּוּחַ',['אֲנִי פְּרִי עָגֹל.','אֲנִי אָדֹם אוֹ יָרֹק.','בְּרֹאשׁ הַשָּׁנָה טוֹבְלִים אוֹתִי בִּדְבַשׁ.']],
+ ['🐝','דְּבוֹרָה',['אֲנִי קְטַנָּה וְעָפָה.','אֲנִי מְזַמְזֶמֶת.','אֲנִי עוֹשָׂה דְּבַשׁ.']],
+ ['🚂','רַכֶּבֶת',['יֵשׁ לִי הַרְבֵּה קְרוֹנוֹת.','אֲנִי נוֹסַעַת עַל פַּסִּים.','אֲנִי עוֹצֶרֶת בַּתַּחֲנָה.']],
+ ['🪑','כִּסֵּא',['יֵשׁ לִי אַרְבַּע רַגְלַיִם, אֲבָל אֲנִי לֹא הוֹלֵךְ.','אֲנִי עוֹמֵד לְיַד הַשֻּׁלְחָן.','יוֹשְׁבִים עָלַי.']],
+ ['📖','סֵפֶר',['יֵשׁ לִי הַרְבֵּה דַּפִּים.','יֵשׁ בִּי אוֹתִיּוֹת וּמִלִּים.','קוֹרְאִים בִּי וְלוֹמְדִים.']],
+ ['🦁','אַרְיֵה',['אֲנִי חַיָּה חֲזָקָה.','יֵשׁ לִי רַעְמָה.','קוֹרְאִים לִי מֶלֶךְ הַחַיּוֹת.']]
+];
+function riddleRun(stage,o,api){
+  const N=Math.min(o.n,10),order=shuffle(RIDDLES);let i=0;next();
+  function next(){
+    if(i>=N)return api.end();api.round(i,N);const R=order[i%order.length];let shown=1;
+    const opts=shuffle([R,...shuffle(RIDDLES.filter(x=>x!==R)).slice(0,3)]);
+    stage.innerHTML=`<div class="pcard"><div class="pic" style="font-size:64px">❓</div><p class="q">מָה אֲנִי?</p><div class="stack" id="rC" style="gap:6px;text-align:center"></div>
+      <div class="row center"><button class="btn" id="rMore" type="button">💡 עוד רמז</button><button class="btn" id="rSay" type="button">🔊 שמיעה שוב</button></div></div><div id="rQ"></div>`;
+    const draw=()=>{$('#rC').innerHTML=R[2].slice(0,shown).map(c=>`<p class="hw" style="font-size:1.3rem;margin:0">${esc(c)}</p>`).join('');$('#rMore').hidden=shown>=3};
+    const say=()=>speak(R[2].slice(0,shown).join(' '),slow());
+    $('#rMore').onclick=()=>{shown++;draw();speak(R[2][shown-1],slow())};$('#rSay').onclick=say;draw();later(say,300);
+    let first=true;
+    $('#rQ').innerHTML=`<div class="opts">${opts.map((x,j)=>`<button type="button" class="opt" data-j="${j}" aria-label="${esc(x[1])}"><span class="e">${x[0]}</span></button>`).join('')}</div><p class="fb" id="rFb" aria-live="polite"></p>`;
+    $$('#rQ .opt').forEach(b=>b.onclick=()=>{const x=opts[Number(b.dataset.j)],fb=$('#rFb');
+      if(x===R){b.classList.add('right');$$('#rQ .opt').forEach(y=>y.disabled=true);fb.className='fb ok';fb.textContent=pick(PRAISE)+' זֶה '+R[1]+'!';speak('נָכוֹן! זֶה '+R[1]);
+        api.score(first?(shown<=2?1:.5):0);i++;later(next,1800)}
+      else{first=false;logMiss({label:R[1]},{label:x[1]});b.classList.add('wrong','shake');b.disabled=true;fb.className='fb no';fb.textContent=shown<3?'לֹא בְּדִיּוּק. הִנֵּה עוֹד רֶמֶז.':pick(RETRY);
+        if(shown<3){shown++;draw();speak(R[2][shown-1],slow())}}});
+  }
+}
+
+/* ---------- words: describe a thing ---------- */
+const DESC_F=[['צֶבַע','אֵיזֶה צֶבַע הוּא?'],['צוּרָה וְגֹדֶל','מָה הַצּוּרָה וְהַגֹּדֶל שֶׁלּוֹ?'],['מָה עוֹשִׂים בּוֹ','מָה עוֹשִׂים בּוֹ, אוֹ מָה הוּא עוֹשֶׂה?'],['אֵיפֹה מוֹצְאִים','אֵיפֹה מוֹצְאִים אוֹתוֹ?'],['קְבוּצָה','לְאֵיזוֹ קְבוּצָה הוּא שַׁיָּךְ?']];
+function describeRun(stage,o,api){
+  const pool=shuffle([...RIDDLES.map(r=>[r[1],r[0]]),...VOCAB.map(v=>[v[0],v[1]])]),N=Math.min(o.n,6);let i=0,vb=null;next();
+  function next(){
+    if(vb)vb.stop();if(i>=N)return api.end();api.round(i,N);const T=pool[i];
+    stage.innerHTML=`<div class="pcard"><div class="pic">${T[1]}</div><div class="word">${esc(T[0])}</div><p class="q">סַפְּרוּ לִי עַל זֶה</p></div>
+      <p class="center muted small">הילד מתאר במילים שלו. אם הוא נתקע, מקישים על שאלה כדי לעזור. המבוגר מסמן כל דבר שהילד אמר.</p>
+      <div class="stack" style="gap:8px;max-width:560px;margin-inline:auto;width:100%">${DESC_F.map((f,j)=>`<div class="row" style="justify-content:space-between;gap:8px"><label class="row" style="gap:10px;cursor:pointer"><input type="checkbox" data-j="${j}" style="width:22px;height:22px"> <b class="hw">${f[0]}</b></label><button class="btn sm" type="button" data-q="${j}">🔊 לשאול</button></div>`).join('')}</div>
+      <div id="dV"></div><div class="row center"><button class="btn good lg" id="dDone" type="button">הבא</button></div>`;
+    const boxes=$$('input[type=checkbox]',stage);
+    $$('[data-q]',stage).forEach(b=>b.onclick=()=>speak(DESC_F[Number(b.dataset.q)][1]));
+    later(()=>speak('סַפְּרוּ לִי עַל '+T[0]),300);
+    vb=voiceBox($('#dV'),{kind:'describe',ctx:{thing:T[0]},onAI:r=>{const f=r.features||{};['color','shape','use','place','group'].forEach((k,j)=>{if(f[k])boxes[j].checked=true})}});
+    $('#dDone').onclick=()=>{const c=boxes.filter(b=>b.checked).length;api.score(Math.min(1,c/4));i++;next()};
+  }
+}
+
+/* ---------- words: opposites and alike words, against the clock ---------- */
+const OPP=[['גָּדוֹל','קָטָן'],['חַם','קַר'],['אָרֹךְ','קָצָר'],['מָלֵא','רֵיק'],['פָּתוּחַ','סָגוּר'],['לְמַעְלָה','לְמַטָּה'],['יוֹם','לַיְלָה'],['שָׂמֵחַ','עָצוּב'],
+ ['מָהִיר','אִטִּי'],['כָּבֵד','קַל'],['רָטֹב','יָבֵשׁ'],['נָקִי','מְלֻכְלָךְ'],['חָדָשׁ','יָשָׁן'],['רָחוֹק','קָרוֹב'],['גָּבוֹהַּ','נָמוּךְ'],['בַּחוּץ','בִּפְנִים'],['רַךְ','קָשֶׁה'],['חָזָק','חַלָּשׁ'],['רָעֵב','שָׂבֵעַ'],['עָבֶה','דַּק']];
+const SYN=[['שָׂמֵחַ','עַלִּיז'],['מָהִיר','זָרִיז'],['יָפֶה','נָאֶה'],['קָטָן','זָעִיר'],['חָכָם','נָבוֹן'],['הִסְתַּכֵּל','הִבִּיט'],['עָצוּב','עָגוּם'],['אָמִיץ','גִּבּוֹר'],['מַתָּנָה','שַׁי'],['חָבֵר','רֵעַ'],['כָּעַס','רָגַז'],['שֶׁקֶט','דְּמָמָה']];
+function timedRun(kind){
+  return (stage,o,api)=>{
+    const L=kind==='opp'?OPP:SYN,T=60;let left=T,c=0,n=0,last=null,over=false;
+    const tick=()=>{if(!api.alive())return;left--;timerTxt(left,c);if(left<=0){over=true;return api.end()}later(tick,1000)};
+    stage.innerHTML=`<div class="card center stack" style="justify-items:center"><div class="pic" style="font-size:64px">⏱️</div><h3>${kind==='opp'?'הֲפָכִים':'מִלִּים דּוֹמוֹת'}: דַּקָּה אַחַת</h3>
+      <p class="muted">${kind==='opp'?'שומעים מילה ובוחרים את ההפך שלה.':'שומעים מילה ובוחרים מילה שאומרת כמעט אותו דבר.'} כמה תספיקו בדקה?</p><button class="btn pri lg" id="tGo" type="button">▶ מתחילים</button></div>`;
+    $('#tGo').onclick=()=>{timerTxt(left,c);later(tick,1000);next()};
+    function next(){
+      if(over||!api.alive())return;const P=pick(L.filter(x=>x!==last));last=P;const flip=kind==='opp'&&Math.random()<.5,w=flip?P[1]:P[0],ans=flip?P[0]:P[1];
+      const wrong=shuffle(L.filter(x=>x!==P)).slice(0,2).map(x=>x[Math.random()<.5?0:1]);
+      const q=kind==='opp'?`מָה הַהֵפֶךְ שֶׁל ${w}?`:`מָה דּוֹמֶה לְ${w}?`;
+      choice(stage,{q,say:()=>speak(q),cls:'txt',opts:shuffle([{text:ans,label:ans,ok:true},...wrong.map(x=>({text:x,label:x,ok:false}))])},f=>{if(over)return;n++;if(f)c++;api.score(f?1:0);timerTxt(left,c);next()});
+    }
+  };
+}
+
+/* ---------- listen: hearing memory, longer and shorter by itself ---------- */
+function memoryRun(stage,o,api){
+  const X=S.x||(S.x={});let L=Math.max(2,Math.min(6,X.memL||2)),ok2=0;const N=Math.min(o.n,8);let i=0;next();
+  function next(){
+    if(i>=N){X.memL=L;save();return api.end()}api.round(i,N);
+    const items=shuffle(VOCAB).slice(0,Math.min(8,L+3)),seq=items.slice(0,L),grid=shuffle(items);let pos=0,bad=false;
+    stage.innerHTML=`<div class="card center stack" style="justify-items:center"><p class="q">מַקְשִׁיבִים טוֹב: ${L} מִלִּים</p><p class="muted">אחר כך מקישים על התמונות לפי הסדר ששמעתם.</p>
+      <div class="row center"><button class="btn pri lg" id="mGo" type="button">🔊 שמיעה</button></div></div><div class="opts" id="mG" hidden>${grid.map((x,j)=>`<button type="button" class="opt" data-j="${j}" aria-label="${esc(x[0])}" style="position:relative"><span class="e">${x[1]}</span></button>`).join('')}</div><p class="fb" id="mFb" aria-live="polite"></p>`;
+    $('#mGo').onclick=async e=>{e.currentTarget.disabled=true;const me=RUN.tok;hush();
+      for(const w of seq){if(RUN.tok!==me)return;await speak(w[0],{queue:true,rate:slow().rate});await sleep(550)}
+      if(RUN.tok!==me)return;$('#mG').hidden=false};
+    $$('#mG .opt').forEach(b=>b.onclick=()=>{if(bad)return;const x=grid[Number(b.dataset.j)],fb=$('#mFb');
+      if(x===seq[pos]){b.classList.add('right');b.disabled=true;const s=document.createElement('span');s.className='ord';s.textContent=String(pos+1);b.appendChild(s);pos++;
+        if(pos===seq.length){fb.className='fb ok';fb.textContent=pick(PRAISE);api.score(1);ok2++;if(ok2>=2&&L<6){L++;ok2=0;fb.textContent+=' עכשיו ננסה עוד מילה אחת.'}i++;later(next,1500)}}
+      else{bad=true;b.classList.add('wrong','shake');logMiss({label:seq[pos][0]},{label:x[0]});fb.className='fb no';fb.textContent='הַסֵּדֶר הָיָה: '+seq.map(w=>w[0]).join(', ');
+        api.score(0);ok2=0;if(L>2)L--;i++;later(next,2600)}});
+  }
+}
+
+/* ---------- understand: who, what, where, why ---------- */
+const WH=[
+ ['👦🍎🌳','יוֹסִי אוֹכֵל תַּפּוּחַ בַּגִּנָּה, כִּי הוּא רָעֵב.',[['מִי אוֹכֵל?','יוֹסִי','אַבָּא','הֶחָתוּל'],['מָה הוּא אוֹכֵל?','תַּפּוּחַ','בַּנָּנָה','לֶחֶם'],['אֵיפֹה הוּא אוֹכֵל?','בַּגִּנָּה','בַּמִּטְבָּח','בַּחֶדֶר'],['לָמָּה הוּא אוֹכֵל?','כִּי הוּא רָעֵב','כִּי הוּא עָיֵף','כִּי יוֹרֵד גֶּשֶׁם']]],
+ ['👴📖🪑','סַבָּא קוֹרֵא סֵפֶר עַל הַכִּסֵּא, כִּי הוּא אוֹהֵב לִלְמֹד.',[['מִי קוֹרֵא?','סַבָּא','הַיֶּלֶד','הַמְּלַמֵּד'],['מָה סַבָּא קוֹרֵא?','סֵפֶר','מִכְתָּב','שֶׁלֶט'],['אֵיפֹה סַבָּא יוֹשֵׁב?','עַל הַכִּסֵּא','עַל הַמִּטָּה','עַל הָרִצְפָּה'],['לָמָּה סַבָּא קוֹרֵא?','כִּי הוּא אוֹהֵב לִלְמֹד','כִּי הוּא רָעֵב','כִּי הוּא כּוֹעֵס']]],
+ ['🐕🦴🏠','הַכֶּלֶב מְחַפֵּשׂ עֶצֶם לְיַד הַבַּיִת, כִּי הוּא רוֹצֶה לֶאֱכֹל.',[['מִי מְחַפֵּשׂ?','הַכֶּלֶב','הֶחָתוּל','הַצִּפּוֹר'],['מָה הַכֶּלֶב מְחַפֵּשׂ?','עֶצֶם','כַּדּוּר','נַעַל'],['אֵיפֹה הוּא מְחַפֵּשׂ?','לְיַד הַבַּיִת','בַּיָּם','עַל הָעֵץ'],['לָמָּה הוּא מְחַפֵּשׂ?','כִּי הוּא רוֹצֶה לֶאֱכֹל','כִּי הוּא רוֹצֶה לִישֹׁן','כִּי קַר לוֹ']]],
+ ['👦☂️🌧️','דָּוִד פּוֹתֵחַ מִטְרִיָּה בָּרְחוֹב, כִּי יוֹרֵד גֶּשֶׁם.',[['מִי פּוֹתֵחַ מִטְרִיָּה?','דָּוִד','סַבָּא','הַשָּׁכֵן'],['מָה דָּוִד פּוֹתֵחַ?','מִטְרִיָּה','דֶּלֶת','סֵפֶר'],['אֵיפֹה הוּא?','בָּרְחוֹב','בַּבַּיִת','בַּחֶדֶר'],['לָמָּה הוּא פּוֹתֵחַ מִטְרִיָּה?','כִּי יוֹרֵד גֶּשֶׁם','כִּי חַם','כִּי הוּא עָיֵף']]],
+ ['👨🍞🏪','אַבָּא קוֹנֶה חַלּוֹת בַּמַּכֹּלֶת, כִּי מָחָר שַׁבָּת.',[['מִי קוֹנֶה?','אַבָּא','סַבָּא','הַמּוֹכֵר'],['מָה אַבָּא קוֹנֶה?','חַלּוֹת','חָלָב','תַּפּוּחִים'],['אֵיפֹה הוּא קוֹנֶה?','בַּמַּכֹּלֶת','בַּגַּן','בַּחֶדֶר'],['לָמָּה הוּא קוֹנֶה חַלּוֹת?','כִּי מָחָר שַׁבָּת','כִּי קַר','כִּי הוּא עָיֵף']]],
+ ['🐦🪺🌳','הַצִּפּוֹר בּוֹנָה קֵן עַל הָעֵץ, כְּדֵי שֶׁיִּהְיֶה לָהּ בַּיִת.',[['מִי בּוֹנָה?','הַצִּפּוֹר','הֶחָתוּל','הַדָּג'],['מָה הַצִּפּוֹר בּוֹנָה?','קֵן','סֻכָּה','גֶּשֶׁר'],['אֵיפֹה הִיא בּוֹנָה?','עַל הָעֵץ','בַּמַּיִם','בַּמִּטְבָּח'],['לָמָּה הִיא בּוֹנָה קֵן?','כְּדֵי שֶׁיִּהְיֶה לָהּ בַּיִת','כִּי הִיא רְעֵבָה','כִּי הִיא עֲצוּבָה']]],
+ ['👦🧥🥶','הַיֶּלֶד לוֹבֵשׁ מְעִיל בַּבֹּקֶר, כִּי קַר בַּחוּץ.',[['מִי לוֹבֵשׁ מְעִיל?','הַיֶּלֶד','אַבָּא','סַבָּא'],['מָה הוּא לוֹבֵשׁ?','מְעִיל','כּוֹבַע','נַעֲלַיִם'],['מָתַי הוּא לוֹבֵשׁ מְעִיל?','בַּבֹּקֶר','בַּלַּיְלָה','בַּצָּהֳרַיִם'],['לָמָּה הוּא לוֹבֵשׁ מְעִיל?','כִּי קַר בַּחוּץ','כִּי חַם','כִּי הוּא רָעֵב']]],
+ ['👨‍🏫📖👦','הַמְּלַמֵּד מְסַפֵּר סִפּוּר בַּחֶדֶר, כִּי הַיְּלָדִים אוֹהֲבִים לִשְׁמֹעַ.',[['מִי מְסַפֵּר?','הַמְּלַמֵּד','אַבָּא','הַנַּהָג'],['מָה הַמְּלַמֵּד עוֹשֶׂה?','מְסַפֵּר סִפּוּר','שָׁר שִׁיר','אוֹכֵל'],['אֵיפֹה הוּא מְסַפֵּר?','בַּחֶדֶר','בַּגִּנָּה','בָּאוֹטוֹבּוּס'],['לָמָּה הוּא מְסַפֵּר?','כִּי הַיְּלָדִים אוֹהֲבִים לִשְׁמֹעַ','כִּי יוֹרֵד גֶּשֶׁם','כִּי הוּא עָיֵף']]]
+];
+function whRun(stage,o,api){
+  const sc=shuffle(WH),items=[];sc.forEach(s=>s[2].forEach(q=>items.push([s,q])));
+  const N=Math.min(o.n,items.length);let i=0,cur=null;next();
+  function next(){
+    if(i>=N)return api.end();api.round(i,N);const [s,q]=items[i];const fresh=cur!==s;cur=s;
+    const opts=shuffle([{text:q[1],label:q[1],ok:true},{text:q[2],label:q[2],ok:false},{text:q[3],label:q[3],ok:false}]);
+    const sayQ=()=>{const me=RUN.tok;(async()=>{if(fresh){await speak(s[1],{queue:true,rate:slow().rate});await sleep(500)}if(RUN.tok===me)speak(q[0])})()};
+    choice(stage,{q:'',cls:'txt',opts,say:sayQ},f=>{api.score(f?1:0);i++;later(next,300)});
+    const top=document.createElement('div');top.className='pcard';top.innerHTML=`<div class="pic" style="font-size:clamp(56px,12vw,90px)">${s[0]}</div><p class="hw" style="font-size:1.3rem;text-align:center;margin:0"></p><p class="q"></p>`;
+    $('.hw',top).textContent=s[1];$('.q',top).textContent=q[0];stage.prepend(top);
+  }
+}
+
+/* ---------- grammar: building sentences ---------- */
+const ORDER=['אַבָּא קוֹרֵא סֵפֶר','הַכֶּלֶב רָץ בַּגַּן','אֲנִי אוֹכֵל תַּפּוּחַ אָדֹם','הַיֶּלֶד הוֹלֵךְ לַחֶדֶר','סַבָּא נוֹתֵן לִי סֻכָּרִיָּה','הֶחָתוּל יָשֵׁן עַל הַכִּסֵּא','אֲנַחְנוּ מַדְלִיקִים נֵרוֹת חֲנֻכָּה','הַצִּפּוֹר עָפָה לַשָּׁמַיִם','הַדָּג שׂוֹחֶה בַּיָּם הַגָּדוֹל','אַבָּא בּוֹנֶה סֻכָּה יָפָה'];
+const TENSE=[['אֶתְמוֹל אֲנִי ___ תַּפּוּחַ.','אָכַלְתִּי','אוֹכֵל','אֹכַל'],['מָחָר אֲנִי ___ לַחֶדֶר.','אֵלֵךְ','הָלַכְתִּי','הוֹלֵךְ'],['עַכְשָׁיו אֲנִי ___ מַיִם.','שׁוֹתֶה','שָׁתִיתִי','אֶשְׁתֶּה'],
+ ['אֶתְמוֹל הַיֶּלֶד ___ בַּגַּן.','שִׂחֵק','מְשַׂחֵק','יְשַׂחֵק'],['מָחָר אַבָּא ___ סֵפֶר חָדָשׁ.','יִקְנֶה','קָנָה','קוֹנֶה'],['עַכְשָׁיו הַתִּינוֹק ___.','בּוֹכֶה','בָּכָה','יִבְכֶּה'],
+ ['אֶתְמוֹל אֲנַחְנוּ ___ סֻכָּה.','בָּנִינוּ','בּוֹנִים','נִבְנֶה'],['מָחָר אֲנִי ___ מִכְתָּב לְסַבָּא.','אֶכְתֹּב','כָּתַבְתִּי','כּוֹתֵב']];
+const PREP=[['ball','⚽','📦','הַכַּדּוּר','הַקֻּפְסָה',[['on','עַל הַקֻּפְסָה'],['under','מִתַּחַת לַקֻּפְסָה'],['in','בְּתוֹךְ הַקֻּפְסָה'],['by','לְיַד הַקֻּפְסָה']]],
+ ['cat','🐈','🪑','הֶחָתוּל','הַכִּסֵּא',[['on','עַל הַכִּסֵּא'],['under','מִתַּחַת לַכִּסֵּא'],['by','לְיַד הַכִּסֵּא']]],
+ ['bird','🐦','🌳','הַצִּפּוֹר','הָעֵץ',[['on','עַל הָעֵץ'],['under','מִתַּחַת לָעֵץ'],['by','לְיַד הָעֵץ']]]];
+const POSS=[['הַסֵּפֶר שֶׁלִּי','סִפְרִי','סִפְרוֹ','סִפְרְךָ'],['הַבַּיִת שֶׁלָּנוּ','בֵּיתֵנוּ','בֵּיתִי','בֵּיתוֹ'],['הַיָּד שֶׁלּוֹ','יָדוֹ','יָדִי','יָדְךָ'],
+ ['הָאָח שֶׁלִּי','אָחִי','אָחִיו','אָחִינוּ'],['הַשֵּׁם שֶׁלְּךָ','שִׁמְךָ','שְׁמִי','שְׁמוֹ'],['הַכֶּלֶב שֶׁלּוֹ','כַּלְבּוֹ','כַּלְבִּי','כַּלְבְּךָ']];
+function orderRun(stage,o,api){
+  const list=shuffle(ORDER),N=Math.min(o.n,8);let i=0;next();
+  function next(){
+    if(i>=N)return api.end();api.round(i,N);const s=list[i%list.length],ws=s.split(' ');let tiles=shuffle(ws.map((w,j)=>({w,j})));
+    while(ws.length>1&&tiles.every((t,j)=>t.j===j))tiles=shuffle(tiles);
+    const put=[];
+    stage.innerHTML=`<p class="q">סַדְּרוּ אֶת הַמִּלִּים לְמִשְׁפָּט</p><div class="row center"><button class="btn" id="oSay" type="button">🔊 שמיעת המשפט</button><button class="btn" id="oUndo" type="button">↩ מחיקה</button></div>
+      <div class="tline" id="oLine"></div><div class="tiles2" id="oT"></div><p class="fb" id="oFb" aria-live="polite"></p>`;
+    $('#oSay').onclick=()=>speak(s,slow());
+    const draw=()=>{$('#oLine').innerHTML=put.map(t=>`<span class="tl on">${esc(t.w)}</span>`).join('')||'<span class="muted small">מקישים על המילים לפי הסדר</span>';
+      $('#oT').innerHTML=tiles.map((t,k)=>`<button type="button" class="tl" data-k="${k}" ${put.includes(t)?'disabled':''}>${esc(t.w)}</button>`).join('');
+      $$('#oT .tl').forEach(b=>b.onclick=()=>{put.push(tiles[Number(b.dataset.k)]);draw();if(put.length===ws.length)check()})};
+    $('#oUndo').onclick=()=>{put.pop();draw()};draw();
+    function check(){const ok=put.map(t=>t.w).join(' ')===s,fb=$('#oFb');$('#oUndo').disabled=true;$$('#oT .tl').forEach(b=>b.disabled=true);
+      if(ok){fb.className='fb ok';fb.textContent=pick(PRAISE);speak(s)}else{fb.className='fb no';fb.textContent='הַמִּשְׁפָּט הוּא: '+s;speak(s,slow());logMiss({label:s},{label:put.map(t=>t.w).join(' ')})}
+      api.score(ok?1:0);i++;later(next,ok?1400:2800)}
+  }
+}
+function pickRun(list,make){
+  return (stage,o,api)=>{const L=shuffle(list),N=Math.min(o.n,L.length*2);let i=0;next();
+    function next(){if(i>=N)return api.end();api.round(i,N);const it=L[i%L.length],c=make(it);
+      choice(stage,{q:c.q,say:()=>speak(c.say||c.q.replace('___','…'),slow()),cls:'txt',opts:shuffle(c.opts),after:()=>{if(c.done)speak(c.done)}},f=>{api.score(f?1:0);i++;later(next,400)});
+      if(c.scene){const d=document.createElement('div');d.innerHTML=c.scene;stage.prepend(d.firstChild)}}};
+}
+const tenseRun=pickRun(TENSE,t=>({q:t[0],opts:[{text:t[1],label:t[1],ok:true},{text:t[2],label:t[2],ok:false},{text:t[3],label:t[3],ok:false}],done:t[0].replace('___',t[1])}));
+const possRun=pickRun(POSS,t=>({q:t[0]+' – זֶה…',say:t[0]+'. אֵיךְ אוֹמְרִים אֶת זֶה בְּמִלָּה אַחַת?',opts:[{text:t[1],label:t[1],ok:true},{text:t[2],label:t[2],ok:false},{text:t[3],label:t[3],ok:false}],done:t[0]+': '+t[1]}));
+const prepRun=pickRun(PREP.flatMap(p=>p[5].map(x=>[p,x])),([p,x])=>({
+  q:`אֵיפֹה ${p[3]}?`,scene:`<div class="scene sc-${x[0]}" aria-hidden="true"><span class="b">${p[2]}</span><span class="a">${p[1]}</span></div>`,
+  opts:p[5].map(y=>({text:y[1],label:y[1],ok:y===x})),done:`${p[3]} ${x[1]}`}));
+
+/* ---------- social: role play ---------- */
+const ROLES=[
+ ['🏪','בַּמַּכֹּלֶת',[['הַמּוֹכֵר','שָׁלוֹם! מָה תִּרְצֶה לִקְנוֹת?','מְבַקְּשִׁים בְּנִימוּס: אֲנִי רוֹצֶה… בְּבַקָּשָׁה'],['הַמּוֹכֵר','הִנֵּה. זֶה עוֹלֶה עֶשֶׂר שְׁקָלִים.','נוֹתְנִים אֶת הַכֶּסֶף וְאוֹמְרִים תּוֹדָה'],['הַמּוֹכֵר','תּוֹדָה רַבָּה, שַׁבָּת שָׁלוֹם!','עוֹנִים לַבְּרָכָה']]],
+ ['👨‍🏫','בַּחֶדֶר: לְבַקֵּשׁ עֶזְרָה',[['הַמְּלַמֵּד','מָה קָרָה? אַתָּה צָרִיךְ עֶזְרָה?','אוֹמְרִים מָה לֹא מְבִינִים: לֹא הֵבַנְתִּי אֶת…'],['הַמְּלַמֵּד','בְּוַדַּאי. מָה בְּדִיּוּק לֹא בָּרוּר?','מַסְבִּירִים בְּמִשְׁפָּט אֶחָד'],['הַמְּלַמֵּד','עַכְשָׁיו זֶה בָּרוּר?','עוֹנִים, וְאוֹמְרִים תּוֹדָה']]],
+ ['🤝','לְבַקֵּשׁ סְלִיחָה',[['הֶחָבֵר','אַי! דָּרַכְתָּ לִי עַל הָרֶגֶל!','מְבַקְּשִׁים סְלִיחָה'],['הֶחָבֵר','זֶה בְּסֵדֶר. זֶה כְּבָר לֹא כּוֹאֵב.','שׁוֹאֲלִים אִם אֶפְשָׁר לַעֲזֹר']]],
+ ['🧩','לְהִצְטָרֵף לַמִּשְׂחָק',[['הֶחָבֵר','אֲנִי בּוֹנֶה מִגְדָּל מִקֻּבִּיּוֹת.','שׁוֹאֲלִים: אֶפְשָׁר לְשַׂחֵק אִתְּךָ?'],['הֶחָבֵר','בְּטַח! מָה נִבְנֶה עַכְשָׁיו?','מַצִּיעִים רַעְיוֹן']]],
+ ['☎️','בַּטֶּלֶפוֹן עִם סַבָּא',[['סַבָּא','הַלּוֹ? מִי מְדַבֵּר?','אוֹמְרִים שָׁלוֹם, וּמִי מְדַבֵּר'],['סַבָּא','אֵיךְ הָיָה הַיּוֹם בַּחֶדֶר?','מְסַפְּרִים דָּבָר אֶחָד שֶׁהָיָה'],['סַבָּא','אֵיזֶה יֹפִי! מָתַי תָּבוֹא לְבַקֵּר?','עוֹנִים, וְאוֹמְרִים לְהִתְרָאוֹת']]]
+];
+function roleRun(stage,o,api){
+  const turns=[];shuffle(ROLES).forEach(r=>r[2].forEach(t=>turns.push([r,t])));const N=Math.min(o.n,turns.length);let i=0,vb=null;next();
+  function next(){
+    if(vb)vb.stop();if(i>=N)return api.end();api.round(i,N);const [r,t]=turns[i];
+    stage.innerHTML=`<div class="pcard"><div class="pic" style="font-size:clamp(56px,12vw,88px)">${r[0]}</div><p class="small muted" style="margin:0">${esc(r[1])}</p>
+      <p class="q"><span class="muted"></span> <span class="ln"></span></p><div class="row center"><button class="btn" id="roS" type="button">🔊 שמיעה שוב</button><button class="btn" id="roH" type="button">💡 רמז</button></div><p class="cue" id="roC" hidden></p></div>
+      <p class="center muted small">הילד עונה במילים שלו, כאילו זה קורה באמת. המבוגר מסמן.</p><div id="roV"></div><div id="roM"></div>`;
+    $('.q .muted',stage).textContent=t[0]+':';$('.q .ln',stage).textContent=t[1];
+    $('#roS').onclick=()=>speak(t[1],slow());later(()=>speak(t[1],slow()),300);
+    $('#roH').onclick=()=>{const c=$('#roC');c.hidden=false;c.textContent=t[2];speak(t[2])};
+    vb=voiceBox($('#roV'),{kind:'role',ctx:{scene:r[1],other:t[0]+': '+t[1],goal:t[2]}});
+    marker($('#roM'),p=>{api.score(p);i++;later(next,500)},['ענה יפה','עם עזרה','עוד לא']);
+  }
+}
+
+/* ---------- fluency: a meter for the voice and for long breaths ---------- */
+function meterRun(stage,o,api){
+  const X=S.x||(S.x={}),tasks=[['quiet','דַּבְּרוּ בְּקוֹל שָׁקֵט, כְּמוֹ בַּלַּיְלָה.',.12,.38],['normal','דַּבְּרוּ בְּקוֹל רָגִיל.',.38,.66],['loud','דַּבְּרוּ בְּקוֹל חָזָק, אֲבָל בְּלִי לִצְעֹק.',.66,.92],['long','אִמְרוּ "סססס" אָרֹךְ, כַּמָּה שֶׁאֶפְשָׁר.',.15,1]];
+  const N=Math.min(o.n,8);let i=0,an=null,ctx=null;
+  stage.innerHTML=`<div class="card center stack" style="justify-items:center"><div class="pic" style="font-size:64px">🎚️</div><h3>מד הקול</h3><p class="muted">הפס מראה כמה חזק הקול. משחקים עם הקול: שקט, רגיל, חזק, וצליל ארוך אחד.</p><button class="btn pri lg" id="mtGo" type="button">🎙️ להפעיל מיקרופון</button><p class="fb no" id="mtE"></p></div>`;
+  $('#mtGo').onclick=async()=>{
+    try{const st=await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:false,noiseSuppression:false,autoGainControl:false}});MEDIA=st;
+      ctx=new (window.AudioContext||window.webkitAudioContext)();const src=ctx.createMediaStreamSource(st);an=ctx.createAnalyser();an.fftSize=1024;src.connect(an);next()}
+    catch(e){$('#mtE').textContent='המיקרופון לא נפתח כאן. אפשר לתרגל בלי המד: המבוגר מקשיב ומסמן.';later(()=>{an=null;next()},1500)}};
+  const buf=new Float32Array(1024);
+  const level=()=>{if(!an)return 0;an.getFloatTimeDomainData(buf);let s=0;for(const v of buf)s+=v*v;const db=20*Math.log10(Math.sqrt(s/buf.length)+1e-9);return Math.max(0,Math.min(1,(db+60)/50))};
+  function next(){
+    if(i>=N){try{ctx&&ctx.close()}catch(e){}return api.end()}api.round(i,N);const T=tasks[i%tasks.length],long=T[0]==='long';
+    const goal=long?Math.min(20,Math.max(4,Math.round((X.sus||4)+1))):2;
+    stage.innerHTML=`<div class="pcard"><p class="q">${T[1]}</p>${long?`<p class="muted">המטרה: ${goal} שניות${X.sus?` (השיא שלך: ${X.sus} שניות)`:''}</p>`:''}
+      <div class="vm"><i class="zone" style="inset-inline-start:${T[2]*100}%;width:${(T[3]-T[2])*100}%"></i><i class="lvl" id="vmL"></i></div>
+      <p class="hw" id="vmT" style="font-size:1.6rem;margin:0">${long?'0.0 שניות':''}</p></div>
+      <div class="row center"><button class="btn" id="vmS" type="button">🔊 ההוראה</button></div>${an?'':'<div id="vmM"></div>'}<p class="fb" id="vmF" aria-live="polite"></p>
+      <div class="row center"><button class="btn" id="vmSkip" type="button">דילוג</button></div>`;
+    $('#vmS').onclick=()=>speak(T[1]);later(()=>speak(T[1]),200);
+    let inZone=0,run=0,best=0,last=performance.now(),done=false;const me=RUN.tok;
+    const finish=p=>{if(done)return;done=true;if(long&&best>0){const b=Math.round(best*10)/10;if(b>(X.sus||0)){X.sus=b;save()}}api.score(p);i++;later(next,1300)};
+    $('#vmSkip').onclick=()=>finish(0);
+    if(!an){marker($('#vmM'),p=>finish(p),['הצליח','בערך','עוד לא']);return}
+    (function loop(){if(RUN.tok!==me||done)return;const now=performance.now(),dt=(now-last)/1000;last=now;const v=level();
+      $('#vmL').style.width=(v*100)+'%';const z=v>=T[2]&&v<=T[3];$('#vmL').classList.toggle('in',z);
+      if(long){run=v>=T[2]?run+dt:0;best=Math.max(best,run);$('#vmT').textContent=run.toFixed(1)+' שניות';if(best>=goal){$('#vmF').className='fb ok';$('#vmF').textContent=pick(PRAISE)+' '+best.toFixed(1)+' שניות!';finish(1);return}}
+      else{if(z)inZone+=dt;if(inZone>=2){$('#vmF').className='fb ok';$('#vmF').textContent=pick(PRAISE);finish(1);return}}
+      requestAnimationFrame(loop)})();
+  }
+}
+
+/* ---------- AI-made pairs for a confusion the adult chose ---------- */
+function customPairs(stage,o,api){
+  const P=(o.pairs||[]).filter(p=>p&&p.a&&p.b&&p.a.w&&p.b.w).slice(0,20),N=Math.min(o.n||10,P.length*2);let i=0;next();
+  function next(){
+    if(i>=N)return api.end();api.round(i,N);const p=P[i%P.length],tg=Math.random()<.5?p.a:p.b;
+    if(i%2===0)choice(stage,{q:'מקשיבים טוב: איזו תמונה?',say:()=>speak(tg.w,slow()),opts:shuffle([p.a,p.b]).map(x=>({e:x.e,label:x.w,ok:x===tg}))},f=>{api.score(f?1:0);i++;next()});
+    else{stage.innerHTML=`<div class="pcard"><div class="pic">${esc(tg.e)}</div><div class="word">${esc(tg.w)}</div><p class="q">אִמְרוּ אֶת הַמִּלָּה</p>
+        <div class="row center"><button class="btn" id="cpS" type="button">🔊 איך אומרים</button></div></div><p class="center muted small">שימו לב לצליל: ${esc(o.c||'')}</p><div id="cpM"></div>`;
+      $('#cpS').onclick=()=>speak(tg.w,slow());marker($('#cpM'),x=>{api.score(x);if(x<1)logMiss({label:tg.w},{label:'(הגייה)'});i++;later(next,500)})}
+  }
+}
+const run0c=ACTS.custom.run;ACTS.custom.run=function(stage,o,api){if(o.kind==='pairs')return customPairs(stage,o,api);return run0c.call(this,stage,o,api)};
+
+/* ---------- the new modes in their areas ---------- */
+addModes('words',[['riddle','מה אני?','שומעים רמזים ומנחשים: חידות על חיות, פירות וחפצים.'],['describe','תאר לי','הילד מתאר דבר: צבע, צורה, מה עושים בו, איפה הוא ולאיזו קבוצה שייך.'],
+  ['opp','הפכים בדקה','גדול והפך שלו: כמה הפכים תמצאו בדקה?'],['syn','מילים דומות בדקה','שמח ועליז: מילים שאומרות כמעט אותו דבר.']],{riddle:riddleRun,describe:describeRun,opp:timedRun('opp'),syn:timedRun('syn')});
+addModes('listen',[['memory','זיכרון שמיעתי','שומעים כמה מילים ומקישים על התמונות לפי הסדר. האורך משתנה לבד.']],{memory:memoryRun});
+addModes('understand',[['wh','מי? מה? איפה? למה?','שומעים משפט על תמונה, ועונים על שאלות.']],{wh:whRun});
+addModes('grammar',[['order','סדר המילים','מסדרים מילים למשפט נכון.'],['tense','עבר, הווה ועתיד','אתמול, עכשיו ומחר: משלימים את המילה הנכונה.'],
+  ['prep','איפה זה?','על, מתחת, בתוך וליד.'],['poss','שלי, שלך, שלו','הספר שלי הוא ספרי: אומרים במילה אחת.']],{order:orderRun,tense:tenseRun,prep:prepRun,poss:possRun});
+addModes('social',[['role','משחק תפקידים','במכולת, בחדר, בטלפון עם סבא: הילד עונה במילים שלו.']],{role:roleRun});
+addModes('fluency',[['meter','מד קול ונשיפה','פס על המסך מראה כמה חזק הקול, וכמה זמן מחזיקים צליל ארוך.']],{meter:meterRun});
+INTRO.words+=' יש כאן גם חידות, תיאור דברים, ומשחקי הפכים ומילים דומות נגד השעון.';
+
+/* ---------- what the shell can read and ask ---------- */
+HUB_API.start=(act,opt,hw)=>{if(!ACTS[act])return;PENDING={act,opt:Object.assign({},opt),hw:hw||''};if(location.hash==='#play')route();else location.hash='#play'};
+HUB_API.homeworkDue=id=>{const k=STORE.kids[id||STORE.cur];if(!k)return [];const s=k.st,w=weekDays(),td=today();
+  return s.hw.items.map(it=>{const days=new Set(s.hw.log.filter(l=>l.id===it.id&&w.includes(l.d)).map(l=>l.d));
+    return {id:it.id,act:it.act,opt:JSON.parse(JSON.stringify(it.opt)),label:hwLabel(it),freq:it.freq||3,doneThisWeek:days.size,doneToday:days.has(td)}})};
+HUB_API.series=id=>{const k=STORE.kids[id||STORE.cur];if(!k)return null;const s=k.st;
+  return JSON.parse(JSON.stringify({sessions:s.sess.map(x=>({d:x.d,a:x.a,area:(ACTS[x.a]||{}).t||x.a,l:x.l,p:x.p,t:x.t,hw:!!x.hw})),
+    artic:Object.keys(s.artic).map(id=>({sound:SND[id]?SND[id].name:id,lvl:s.artic[id].lvl,h:s.artic[id].h})),
+    probe:s.probe||null,errs:(s.errs||[]).slice(-200),best:{sustain:(s.x||{}).sus||0,memory:(s.x||{}).memL||0}}))};
+if(location.hash&&location.hash!=='#home')route();
 
 }
 </script>
