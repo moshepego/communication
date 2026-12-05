@@ -1,10 +1,12 @@
-# Builds the desktop program for Windows, Mac and Linux.
-# A tag like v1.0.0 (the version in desktop/package.json) also publishes a release,
-# which the program uses for its automatic updates.
+# Builds the desktop program for Windows, Mac and Linux, and publishes it as a release.
+# A push to main that changes the program publishes the version in desktop/package.json
+# (v1.0.2 and so on). The program checks those releases for its automatic updates.
 name: Desktop program
 
 on:
   push:
+    branches: [main]
+    paths: ['desktop/**', '.github/workflows/desktop.yml']
     tags: ['v*']
   workflow_dispatch:
 
@@ -46,17 +48,22 @@ jobs:
           if-no-files-found: error
 
   release:
-    if: startsWith(github.ref, 'refs/tags/v')
+    if: startsWith(github.ref, 'refs/tags/v') || github.ref == 'refs/heads/main'
     needs: build
     runs-on: ubuntu-latest
     steps:
+      - uses: actions/checkout@v4
+      - id: v
+        run: echo "tag=v$(node -p "require('./desktop/package.json').version")" >> "$GITHUB_OUTPUT"
       - uses: actions/download-artifact@v4
         with:
           path: out
           merge-multiple: true
       - uses: softprops/action-gh-release@v2
         with:
-          name: מדברים וקוראים בקלות ${{ github.ref_name }}
+          tag_name: ${{ startsWith(github.ref, 'refs/tags/') && github.ref_name || steps.v.outputs.tag }}
+          target_commitish: ${{ github.sha }}
+          name: מדברים וקוראים בקלות ${{ startsWith(github.ref, 'refs/tags/') && github.ref_name || steps.v.outputs.tag }}
           body: |
             ## להורדה
             - **Windows:** הקובץ שמסתיים ב־`win-x64.exe`
@@ -64,4 +71,5 @@ jobs:
             - **Linux:** הקובץ שמסתיים ב־`.AppImage` (או `.deb`)
 
             ההוראות המלאות להתקנה נמצאות בדף הראשי של המאגר.
+          make_latest: true
           files: out/*
