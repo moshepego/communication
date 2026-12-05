@@ -201,6 +201,8 @@ table.log td.n{text-align:end;font-variant-numeric:tabular-nums}
 .vm .zone{position:absolute;top:0;bottom:0;background:var(--ok-soft);border-inline:2px dashed var(--ok)}
 .vm .lvl{position:absolute;top:6px;bottom:6px;inset-inline-start:0;width:0;border-radius:99px;background:var(--blue);transition:width .08s linear}
 .vm .lvl.in{background:var(--ok)}
+.phimg{width:min(260px,60vw);height:min(260px,60vw);object-fit:cover;border-radius:22px;box-shadow:var(--sh);display:block;margin-inline:auto}
+.phimg.sm{width:min(150px,26vw);height:min(150px,26vw);border-radius:16px}
 .in-hub #who{display:none!important}
 .in-hub .kidlist,.in-hub #kf{display:none!important}
 .toast.show{opacity:1;transform:translateX(-50%)}
@@ -1050,10 +1052,25 @@ function customWords(stage,o,api){
   const W=(o.words||[]).filter(x=>x&&typeof x.w==='string'&&x.w.trim()).slice(0,30),L=sndLetters(o.snd);let i=0;next();
   function next(){
     if(i>=W.length)return api.end();api.round(i,W.length);const x=W[i];
-    stage.innerHTML=`<div class="pcard"><div class="pic">${esc(x.e||'🗣️')}</div><div class="word">${markTarget(x.w,L)}</div>
+    stage.innerHTML=`<div class="pcard"><div class="pic">${photo(x.img)?`<img class="phimg" src="${x.img}" alt="">`:esc(x.e||'🗣️')}</div><div class="word">${markTarget(x.w,L)}</div>
       <div class="row center"><button class="btn" id="cSay" type="button">🔊 איך אומרים</button></div></div><div id="cMk"></div>`;
     $('#cSay').onclick=()=>speak(x.w,slow());
     marker($('#cMk'),p=>{api.score(p);i++;next()});
+  }
+}
+/* a photo taken by the family: only pictures made inside the program */
+function photo(s){return typeof s==='string'&&/^data:image\/(jpeg|png|webp);base64,[A-Za-z0-9+\/=]+$/.test(s)}
+/* hear a word, find its photo among three */
+function customFind(stage,o,api){
+  const W=(o.words||[]).filter(x=>x&&typeof x.w==='string'&&x.w.trim()&&photo(x.img)).slice(0,30);
+  if(W.length<2)return api.end();const N=Math.min(o.n||10,W.length*2);let i=0,last=null;next();
+  function next(){
+    if(i>=N)return api.end();api.round(i,N);
+    let x;do{x=pick(W)}while(W.length>1&&x===last);last=x;
+    const others=shuffle(W.filter(y=>y!==x)).slice(0,2);
+    choice(stage,{q:'אֵיפֹה '+esc(x.w)+'?',say:()=>speak('אֵיפֹה '+x.w+'?'),
+      opts:shuffle([x,...others].map(y=>({e:`<img class="phimg sm" src="${y.img}" alt="">`,label:y.w,ok:y===x})))},
+      f=>{api.score(f?1:0);i++;next()});
   }
 }
 function customStory(stage,o,api){
@@ -1072,6 +1089,7 @@ function customStory(stage,o,api){
 ACTS.custom={t:'תרגול מותאם',label:o=>String(o.title||''),key:()=>'custom',
   run(stage,o,api){
     if(o.kind==='words')return customWords(stage,o,api);
+    if(o.kind==='find')return customFind(stage,o,api);
     if(o.kind==='story')return customStory(stage,o,api);
     if(o.kind==='retell')return retellRun(stage,api,{t:String(o.title||''),x:String(o.text||'')});
     api.end();

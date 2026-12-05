@@ -3025,6 +3025,24 @@ if(HUB)HUB.register('read',{
   views:READ_VIEWS,
   learned:readLearned,
   series:readSeries,
+  passages(){return PASSAGES.map(p=>({id:p.id,title:p.title,lvl:p.lvl,grp:p.grp||'',text:p.text}))},
+  addReading(pid,r){
+    const id=PASSAGES.some(p=>p.id===pid)?pid:'custom';const arr=S.flu[id]||(S.flu[id]=[]);
+    const w=Math.max(0,Math.round(Number(r&&r.w)||0)),a=Math.max(0,Math.min(100,Math.round(Number(r&&r.a)||0))),sec=Math.max(1,Math.round(Number(r&&r.s)||0));
+    arr.push({d:today(),w,a,s:sec,v:1});if(id==='custom'&&r&&r.text){S.custom=String(r.text).slice(0,4000)}
+    award(a>=95?3:a>=90?2:1);save();return true},
+  addSpell(list){let n=0;(Array.isArray(list)?list:[]).slice(0,40).forEach(x=>{
+      const w=base(String(x&&x.w||'').trim()),g=base(String(x&&x.g||'').trim());if(!w||!g||w===g)return;
+      const A=[...w],B=[...g];
+      if(A.length===B.length){spellErr(w,B);n++;return}
+      /* a letter more or less: line the letters up first */
+      const m=A.length,k=B.length,D=Array.from({length:m+1},(_,i)=>Array.from({length:k+1},(_,j)=>i?j?0:i:j));
+      for(let i=1;i<=m;i++)for(let j=1;j<=k;j++)D[i][j]=Math.min(D[i-1][j]+1,D[i][j-1]+1,D[i-1][j-1]+(A[i-1]===B[j-1]?0:1));
+      const e=[];let i=m,j=k;
+      while(i>0||j>0){if(i>0&&j>0&&D[i][j]===D[i-1][j-1]+(A[i-1]===B[j-1]?0:1)){if(A[i-1]!==B[j-1])e.unshift([A[i-1],B[j-1],spellType(A[i-1],B[j-1])]);i--;j--}
+        else if(i>0&&D[i][j]===D[i-1][j]+1){e.unshift([A[i-1],'','missing']);i--}else{e.unshift(['',B[j-1],'other']);j--}}
+      if(!e.length)return;S.errs.push({d:today(),k:'spw',w,g,e});if(S.errs.length>400)S.errs=S.errs.slice(-400);n++});
+    if(n)save();return n},
   openText(t){FLU_OPEN={id:'custom',title:String(t.title||'טקסט'),lvl:0,text:String(t.text||''),q:Array.isArray(t.q)?JSON.parse(JSON.stringify(t.q)):undefined,hard:Array.isArray(t.hard)?JSON.parse(JSON.stringify(t.hard)):undefined};S.custom=FLU_OPEN.text;save();
     if(location.hash==='#fluency')route();else location.hash='#fluency'},
   open(v){if(!VIEWS[v])v='home';if(location.hash==='#'+v)route();else location.hash='#'+v}
