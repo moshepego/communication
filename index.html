@@ -321,6 +321,8 @@ const WORLDS={"speak": "\u003c!DOCTYPE html>\n\u003chtml lang=\"he\" dir=\"rtl\"
 const $=(s,r=document)=>r.querySelector(s),$$=(s,r=document)=>[...r.querySelectorAll(s)];
 const esc=s=>String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const IN_CLAUDE=!!(window.claude&&typeof window.claude.use==='function');
+/* the desktop program (Electron) says so through its preload script */
+const DESK=window.DESKTOP||null;
 const later=(f,ms)=>setTimeout(f,ms||0);
 function toast(t,ms){const el=$('#toast');el.textContent=t;el.classList.add('show');clearTimeout(toast.t);toast.t=setTimeout(()=>el.classList.remove('show'),ms||2600)}
 const newId=()=>'k'+Date.now().toString(36)+Math.random().toString(36).slice(2,6);
@@ -464,7 +466,8 @@ async function initListen(){
   }
 }
 const heard=s=>(s.fin+' '+s.part).trim();
-const SRC=window.SpeechRecognition||window.webkitSpeechRecognition;
+/* in the desktop program the browser's speech recognition has no service behind it */
+const SRC=DESK?null:(window.SpeechRecognition||window.webkitSpeechRecognition);
 const listen={
   ok:()=>!!(LISTEN.d||(!IN_CLAUDE&&SRC)),
   start(o){
@@ -500,7 +503,7 @@ const aiOk=()=>AI.mode!=='none';
 async function client(){
   if(AI.client)return AI.client;
   const key=getKey();if(!key)throw {code:'no_key'};
-  let mod;try{mod=await import('https://esm.sh/@anthropic-ai/sdk')}catch(e){throw {code:'network'}}
+  let mod;try{mod=await import(DESK?'app://app/sdk.mjs':'https://esm.sh/@anthropic-ai/sdk')}catch(e){throw {code:'network'}}
   const Anthropic=mod.default||mod.Anthropic;
   AI.client=new Anthropic({apiKey:key,dangerouslyAllowBrowser:true});return AI.client;
 }
@@ -680,7 +683,7 @@ function viewHome(v){
   <footer class="foot">
     <span>התוכנה מיועדת לתרגול בבית ובחדר, ואינה מחליפה אבחון או טיפול של קלינאי תקשורת.</span>
     <span>תוכן שנוצר בכלים החכמים כדאי לקרוא לפני שנותנים לילד.</span>
-    <span>${IN_CLAUDE?'ההתקדמות נשמרת בחשבון שלכם, והיא פרטית לכם.':'ההתקדמות נשמרת במכשיר הזה בלבד.'}</span>
+    <span>${IN_CLAUDE?'ההתקדמות נשמרת בחשבון שלכם, והיא פרטית לכם.':DESK?'ההתקדמות נשמרת בתוכנה, במחשב הזה. כדאי לשמור גיבוי מדי פעם (בדף "הילדים").':'ההתקדמות נשמרת במכשיר הזה בלבד.'}</span>${DESK&&DESK.version?`<span>גרסה ${esc(DESK.version)}</span>`:''}
   </footer>`;
   if(k){$('#hAva').textContent=k.ava;$('#hName').textContent=k.name}
   const st=$('#kStrip');
@@ -696,7 +699,11 @@ function viewHome(v){
 function viewKids(v){
   const editing=ROUTE.sub==='new'?'new':(ROUTE.sub&&R.kids[ROUTE.sub]?ROUTE.sub:'');
   v.innerHTML=`<header class="vh"><h1>👥 הילדים</h1><p class="muted">רשימה אחת לשני העולמות. מה שמשנים כאן משתנה גם במדברים בקלות וגם בקוראים בקלות.</p></header>
-    <div id="kForm"></div><div class="kgrid" id="kGrid"></div>`;
+    <div id="kForm"></div><div class="kgrid" id="kGrid"></div>
+    ${IN_CLAUDE?'':`<section class="card stack" style="margin-top:22px"><h2>💾 גיבוי ושחזור</h2>
+      <p class="muted" style="margin:0">כל הילדים וכל ההתקדמות שמורים ${DESK?'בתוכנה, במחשב הזה':'בדפדפן, במכשיר הזה'}. כדאי לשמור גיבוי בקובץ מדי פעם: כך אפשר לשחזר אחרי פרמוט, או להעביר למחשב אחר.</p>
+      <div class="row"><button class="btn pri" id="bkSave" type="button">💾 שמירת גיבוי לקובץ</button><button class="btn" id="bkLoad" type="button">📂 שחזור מקובץ גיבוי</button><input type="file" id="bkFile" accept=".json,application/json" hidden></div>
+      <p class="small muted" style="margin:0">הגיבוי לא כולל את מפתח ה-AI.</p></section>`}`;
   const g=$('#kGrid');
   R.order.forEach(id=>{
     const k=R.kids[id],sp=sumOf('speak',id),rd=sumOf('read',id),c=document.createElement('div');c.className='card kc';
@@ -712,6 +719,24 @@ function viewKids(v){
   });
   const add=document.createElement('a');add.className='card kc';add.href='#/kids/new';add.style.cssText='place-items:center;text-decoration:none;min-height:180px;border-style:dashed;color:var(--muted);font-weight:700;font-size:1.1rem';add.textContent='+ הוספת ילד';g.appendChild(add);
   if(editing)kidForm($('#kForm'),editing==='new'?null:editing);
+  if($('#bkSave')){$('#bkSave').onclick=backupSave;$('#bkLoad').onclick=()=>$('#bkFile').click();$('#bkFile').onchange=e=>{const f=e.target.files[0];if(f)backupLoad(f);e.target.value=''}}
+}
+/* backup: every saved key except the AI key, in one file */
+function backupSave(){
+  const data={};for(let i=0;i<localStorage.length;i++){const k=localStorage.key(i);if(k&&k!==KEYK)data[k]=localStorage.getItem(k)}
+  const d=new Date(),stamp=d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');
+  const blob=new Blob([JSON.stringify({app:'medabrim-korim',v:1,date:stamp,data},null,1)],{type:'application/json'});
+  const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download='גיבוי מדברים וקוראים '+stamp+'.json';document.body.appendChild(a);a.click();
+  later(()=>{URL.revokeObjectURL(a.href);a.remove()},2000);toast('הגיבוי נשמר');
+}
+function backupLoad(file){
+  const rd=new FileReader();
+  rd.onload=()=>{let b;try{b=JSON.parse(rd.result)}catch(e){toast('הקובץ הזה אינו גיבוי תקין.',3500);return}
+    if(!b||b.app!=='medabrim-korim'||!b.data||typeof b.data!=='object'){toast('הקובץ הזה אינו גיבוי של התוכנה.',3500);return}
+    if(!confirm(`לשחזר את הגיבוי מ־${b.date||'?'}? כל מה ששמור עכשיו יוחלף במה שבגיבוי.`))return;
+    const keep=getKey();try{localStorage.clear();Object.entries(b.data).forEach(([k,v])=>{if(typeof v==='string'&&k!==KEYK)localStorage.setItem(k,v)});if(keep)localStorage.setItem(KEYK,keep)}catch(e){toast('השחזור נכשל.',3500);return}
+    location.hash='#/';location.reload()};
+  rd.readAsText(file);
 }
 function kidForm(box,id){
   const k=id?R.kids[id]:{name:'',ava:AVAS[R.order.length%AVAS.length],age:'',grade:''};let ava=k.ava;

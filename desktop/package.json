@@ -1,0 +1,103 @@
+{
+  "name": "medabrim-korim",
+  "productName": "מדברים וקוראים בקלות",
+  "version": "1.0.0",
+  "description": "תרגול דיבור, שפה וקריאה בעברית לילדים",
+  "homepage": "https://github.com/moshepego/communication",
+  "author": {
+    "name": "medabrim-korim"
+  },
+  "main": "main.js",
+  "private": true,
+  "scripts": {
+    "prepare-app": "node prepare.js",
+    "start": "node prepare.js && electron .",
+    "dist": "node prepare.js && electron-builder",
+    "dist:win": "node prepare.js && electron-builder --win",
+    "dist:linux": "node prepare.js && electron-builder --linux"
+  },
+  "dependencies": {
+    "electron-updater": "^6.8.11"
+  },
+  "devDependencies": {
+    "@anthropic-ai/sdk": "^1.17.0",
+    "@fontsource-variable/assistant": "^5.2.6",
+    "@fontsource-variable/noto-sans-hebrew": "^5.2.6",
+    "@fontsource-variable/noto-serif-hebrew": "^5.2.6",
+    "@fontsource-variable/rubik": "^5.2.6",
+    "@fontsource/alef": "^5.2.6",
+    "electron": "^45.6.1",
+    "electron-builder": "^26.18.0",
+    "esbuild": "^0.25.0"
+  },
+  "build": {
+    "appId": "io.github.moshepego.medabrimkorim",
+    "productName": "מדברים וקוראים בקלות",
+    "artifactName": "medabrim-korim-${version}-${os}-${arch}.${ext}",
+    "directories": {
+      "output": "release",
+      "buildResources": "assets"
+    },
+    "files": [
+      "main.js",
+      "preload.js",
+      "app/**/*",
+      "assets/icon.png",
+      "package.json"
+    ],
+    "publish": [
+      {
+        "provider": "github",
+        "owner": "moshepego",
+        "repo": "communication",
+        "releaseType": "release"
+      }
+    ],
+    "win": {
+      "target": [
+        {
+          "target": "nsis",
+          "arch": [
+            "x64"
+          ]
+        }
+      ],
+      "executableName": "medabrim-korim"
+    },
+    "nsis": {
+      "oneClick": false,
+      "perMachine": false,
+      "allowToChangeInstallationDirectory": true,
+      "createDesktopShortcut": "always",
+      "createStartMenuShortcut": true,
+      "shortcutName": "מדברים וקוראים בקלות",
+      "uninstallDisplayName": "מדברים וקוראים בקלות",
+      "language": "1037",
+      "installerLanguages": [
+        "he_IL"
+      ]
+    },
+    "mac": {
+      "target": [
+        {
+          "target": "dmg",
+          "arch": [
+            "universal"
+          ]
+        }
+      ],
+      "category": "public.app-category.education",
+      "identity": "-",
+      "hardenedRuntime": false
+    },
+    "linux": {
+      "target": [
+        "AppImage",
+        "deb"
+      ],
+      "category": "Education",
+      "executableName": "medabrim-korim",
+      "maintainer": "medabrim-korim"
+    }
+  }
+}

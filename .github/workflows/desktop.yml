@@ -1,0 +1,67 @@
+# Builds the desktop program for Windows, Mac and Linux.
+# A tag like v1.0.0 (the version in desktop/package.json) also publishes a release,
+# which the program uses for its automatic updates.
+name: Desktop program
+
+on:
+  push:
+    tags: ['v*']
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [windows-latest, macos-latest, ubuntu-latest]
+    runs-on: ${{ matrix.os }}
+    defaults:
+      run:
+        working-directory: desktop
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: desktop/package-lock.json
+      - run: npm ci
+      - run: npm run prepare-app
+      - run: npx electron-builder --publish never
+        env:
+          CSC_IDENTITY_AUTO_DISCOVERY: false
+      - uses: actions/upload-artifact@v4
+        with:
+          name: program-${{ matrix.os }}
+          path: |
+            desktop/release/*.exe
+            desktop/release/*.dmg
+            desktop/release/*.AppImage
+            desktop/release/*.deb
+            desktop/release/*.blockmap
+            desktop/release/latest*.yml
+          if-no-files-found: error
+
+  release:
+    if: startsWith(github.ref, 'refs/tags/v')
+    needs: build
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          path: out
+          merge-multiple: true
+      - uses: softprops/action-gh-release@v2
+        with:
+          name: מדברים וקוראים בקלות ${{ github.ref_name }}
+          body: |
+            ## להורדה
+            - **Windows:** הקובץ שמסתיים ב־`win-x64.exe`
+            - **Mac:** הקובץ שמסתיים ב־`.dmg`
+            - **Linux:** הקובץ שמסתיים ב־`.AppImage` (או `.deb`)
+
+            ההוראות המלאות להתקנה נמצאות בדף הראשי של המאגר.
+          files: out/*
