@@ -1,11 +1,13 @@
-<!doctype html><html><head><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style></head><body>
+<!DOCTYPE html>
+<html lang="he" dir="rtl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<script>/* inside the shared program: reach Claude through the shell */try{if(window.parent!==window&&!window.claude&&window.parent.__bridgeClaude){const c=window.parent.__bridgeClaude();if(c)window.claude=c}}catch(e){}</script>
 <title>קוראים בקלות</title>
-<link rel="artifact-thumbnail" href="thumb.png">
 <meta name="claude:viewport-fit-sides" content="cover">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Alef:wght@400;700&family=Assistant:wght@400;600;700&family=Noto+Sans+Hebrew:wght@400;500;600&family=Noto+Serif+Hebrew:wght@400;600&family=Rubik:wght@500;700&display=swap">
 <style>
+.in-hub #who,.in-hub #whoMenu,.in-hub .nl[data-v="students"]{display:none!important}
 /* Layout: an app shell — navigation sidebar on the start side (a glass top bar with a pill rail on phones),
    beside one working column of soft "desk" cards. Teal for action, saffron for rewards. */
 :root{
@@ -481,6 +483,9 @@ select{border:1px solid var(--line);border-radius:10px;padding:8px;background:va
 (function(){
 "use strict";
 document.documentElement.lang='he';
+/* inside "מדברים בקלות · קוראים בקלות" the shell owns the list of children, the AI and the microphone */
+const HUB=(()=>{try{return window.parent!==window&&window.parent.HUB||null}catch(e){return null}})();
+if(HUB)document.documentElement.classList.add('in-hub');
 
 /* ---------- helpers ---------- */
 const $=(s,r=document)=>r.querySelector(s), $$=(s,r=document)=>[...r.querySelectorAll(s)];
@@ -583,6 +588,7 @@ async function initCloud(){
       const kids={};order.forEach(id=>{const k=docs[id];kids[id]={id,name:k.name,ava:k.ava||AVATARS[0],grade:k.grade||'',created:k.created||0,upd:k.upd||0,st:fill(k.st)}});
       STORE={cur:(meta&&kids[meta.cur])?meta.cur:order[0],order,kids};
       SYNC.lastMeta=JSON.stringify({cur:STORE.cur,order:STORE.order});
+      hubSync();
       saveLocal();
       if(JSON.stringify(STORE)!==before){S=curKid().st;applySettings();renderWho();renderStars();route()}
     } else {
@@ -600,7 +606,35 @@ function switchKid(id){
   if((location.hash||'#home')==='#home')route();else location.hash='#home';
   toast(`עכשיו מתרגל: ${curKid().name}`);
 }
-loadLocal();
+const hasData=st=>!!(st&&(st.stars||Object.keys(st.days||{}).length));
+function hubSync(){
+  if(!HUB)return;
+  const mine=STORE.order.map(id=>{const k=STORE.kids[id];return {id,name:k.name,ava:k.ava,grade:k.grade||'',data:hasData(k.st)}});
+  const map=HUB.claim('read',mine),dirty=new Set();
+  Object.keys(map).forEach(wid=>{const rid=map[wid];if(rid===wid)return;const k=STORE.kids[wid];delete STORE.kids[wid];dirty.add(wid);
+    if(rid&&k&&!STORE.kids[rid]){k.id=rid;STORE.kids[rid]=k;dirty.add(rid)}});
+  const r=HUB.roster();
+  r.order.forEach(id=>{const p=r.kids[id];let k=STORE.kids[id];
+    if(!k){k=STORE.kids[id]={id,name:p.name,ava:p.ava,grade:p.grade||'',created:Date.now(),upd:Date.now(),st:fill(null)};dirty.add(id)}
+    if(k.name!==p.name||k.ava!==p.ava||(k.grade||'')!==(p.grade||'')){k.name=p.name;k.ava=p.ava;k.grade=p.grade||'';dirty.add(id)}});
+  Object.keys(STORE.kids).forEach(id=>{if(!r.kids[id]){delete STORE.kids[id];dirty.add(id)}});
+  STORE.order=r.order.filter(id=>STORE.kids[id]);
+  STORE.cur=STORE.kids[r.cur]?r.cur:STORE.order[0];S=curKid().st;
+  saveLocal();if(SYNC.mode==='cloud'){dirty.forEach(id=>SYNC.dirty.add(id));queueCloud()}
+}
+/* what the shell's report and AI read: a short summary of one child's reading */
+const SUM_ROWS=[['teach','שיעורי קריאה'],['first','צליל פותח'],['count','ספירת הברות'],['blend','חיבור הברות'],['rhyme','חרוזים'],['lstory','הבנת הנשמע'],['ldir','ביצוע הוראות'],['lcat','קבוצות מילים'],['lseq','סדר וסיפור'],['find','מציאת אותיות'],['syll','צירופים'],['words','קריאת מילים'],['spell','כתיבת מילים'],['voice','מילים בקול'],['vread','קטעים בציון 95 ומעלה'],['compr','שאלות הבנה'],['gram','דקדוק'],['aram','מילים בארמית'],['aramr','כללי הארמית'],['roots','שורשים']];
+function readSummary(id){
+  const k=STORE.kids[id];if(!k)return null;const s=k.st,d=new Date(),wk=[];
+  for(let i=0;i<7;i++){const x=new Date(d);x.setDate(d.getDate()-i);wk.push(dkey(x))}
+  const acc=SUM_ROWS.filter(([key])=>s.stats[key]&&s.stats[key].t).map(([key,n])=>({area:n,pct:Math.round(100*s.stats[key].c/s.stats[key].t),items:s.stats[key].t}));
+  const flu=Object.keys(s.flu||{}).filter(p=>(s.flu[p]||[]).length).map(p=>{const a=s.flu[p],l=a[a.length-1],P=PASSAGES.find(x=>x.id===p);
+    return {text:P?P.title:'טקסט משלכם',reads:a.length,wordsPerMin:l.w,accuracy:l.a,firstWordsPerMin:a[0].w}});
+  const weak=Object.entries(s.box||{}).filter(([key,v])=>v===1).map(([key])=>key).filter(key=>/^(syl|w|let|sp):/.test(key)).map(key=>key.split(':')[1]).slice(0,20);
+  return {world:'קוראים בקלות',stars:s.stars,practiceDays:Object.keys(s.days).length,daysThisWeek:wk.filter(x=>s.days[x]).length,streak:streakOf(s),dailyGoalStars:s.goal||15,accuracy:acc,fluency:flu,needsPractice:weak};
+}
+const READ_VIEWS={teach:'לימוד קריאה',sounds:'צלילים',language:'שפה והבנה',letters:'אותיות',syllables:'צירופים',words:'מילים',spelling:'כתיבה',fluency:'שטף',roots:'שורשים',grammar:'דקדוק',aramaic:'ארמית לגמרא'};
+loadLocal();hubSync();
 
 /* ---------- Hebrew text ---------- */
 const MARKS=/[֑-ׇ]/g;
@@ -966,6 +1000,7 @@ const VIEWS={home:viewHome,teach:viewTeach,sounds:viewSounds,letters:viewLetters
 let routed=false;
 function route(){
   const h=(location.hash||'').slice(1);const v=VIEWS[h]?h:'home';
+  if(HUB&&v==='students'){HUB.open('kids');location.hash='#home';return}
   stopAll();
   closeWho();
   $$('.nl').forEach(t=>t.setAttribute('aria-current',t.dataset.v===v?'page':'false'));
@@ -1727,7 +1762,7 @@ function viewFluency(m){
     $('#cgo').onclick=()=>{const t=$('#ctext').value.trim();if(!t)return toast('הדביקו קודם טקסט');reader({id:'custom',title:'טקסט משלכם',lvl:0,text:t})};
   };
   list();
-  if(FLU_OPEN){const p=PASSAGES.find(x=>x.id===FLU_OPEN);FLU_OPEN=null;if(p)reader(p)}
+  if(FLU_OPEN){const p=typeof FLU_OPEN==='object'?FLU_OPEN:PASSAGES.find(x=>x.id===FLU_OPEN);FLU_OPEN=null;if(p)reader(p)}
 
   function reader(p){
     stopAll();
@@ -2860,6 +2895,16 @@ function viewAbout(m){
 
 /* ---------- boot ---------- */
 applySettings();renderWho();renderStars();route();initVoice();initCloud();
+if(HUB)HUB.register('read',{
+  onRoster(){hubSync();applySettings();renderWho();renderStars();route()},
+  onShow(){},
+  onHide(){stopAll()},
+  summary:readSummary,
+  views:READ_VIEWS,
+  openText(t){FLU_OPEN={id:'custom',title:String(t.title||'טקסט'),lvl:0,text:String(t.text||'')};S.custom=FLU_OPEN.text;save();
+    if(location.hash==='#fluency')route();else location.hash='#fluency'},
+  open(v){if(!VIEWS[v])v='home';if(location.hash==='#'+v)route();else location.hash='#'+v}
+});
 })();
 </script>
 

@@ -2,6 +2,7 @@
 <html lang="he" dir="rtl">
 <head>
 <meta charset="utf-8">
+<script>/* inside the shared program: reach Claude through the shell */try{if(window.parent!==window&&!window.claude&&window.parent.__bridgeClaude){const c=window.parent.__bridgeClaude();if(c)window.claude=c}}catch(e){}</script>
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>מדברים בקלות</title>
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -185,6 +186,8 @@ table.log th,table.log td{border-bottom:1px solid var(--line);padding:8px 6px;te
 table.log td.n{text-align:end;font-variant-numeric:tabular-nums}
 .toast{position:fixed;bottom:20px;left:50%;transform:translateX(-50%) translateY(30px);background:var(--ink);color:var(--bg);padding:12px 18px;border-radius:14px;opacity:0;transition:.25s;z-index:50;font-weight:600;max-width:90vw;text-align:center;pointer-events:none}
 .ttsstop{position:fixed;bottom:18px;inset-inline-start:18px;z-index:60;background:var(--ink);color:var(--bg);border:0;border-radius:999px;padding:10px 16px;font:inherit;font-weight:700;cursor:pointer;box-shadow:0 4px 14px rgba(0,0,0,.2)}.ttsstop[hidden]{display:none}
+.in-hub #who{display:none!important}
+.in-hub .kidlist,.in-hub #kf{display:none!important}
 .toast.show{opacity:1;transform:translateX(-50%)}
 .modal{position:fixed;inset:0;background:rgba(10,14,30,.5);display:grid;place-items:center;z-index:40;padding:16px}
 .modal .card{max-width:460px;width:100%}
@@ -231,6 +234,9 @@ table.log td.n{text-align:end;font-variant-numeric:tabular-nums}
 <script>
 {
 "use strict";
+/* inside "מדברים בקלות · קוראים בקלות" the shell owns the list of children, the AI and the microphone */
+const HUB=(()=>{try{return window.parent!==window&&window.parent.HUB||null}catch(e){return null}})();
+if(HUB)document.documentElement.classList.add('in-hub');
 /* ---------- helpers ---------- */
 const $=(s,r=document)=>r.querySelector(s),$$=(s,r=document)=>[...r.querySelectorAll(s)];
 const rnd=n=>Math.floor(Math.random()*n),pick=a=>a[rnd(a.length)];
@@ -356,10 +362,27 @@ function loadLocal(){
   if(!STORE.kids[STORE.cur])STORE.cur=STORE.order[0];S=STORE.kids[STORE.cur].st;
 }
 const kid=()=>STORE.kids[STORE.cur];
+function hubSync(){
+  if(!HUB)return;
+  const mine=STORE.order.map(id=>{const k=STORE.kids[id];return {id,name:k.name,ava:k.ava,age:k.age||'',data:!!(k.st&&k.st.sess&&k.st.sess.length)}});
+  const map=HUB.claim('speak',mine),dirty=new Set();
+  Object.keys(map).forEach(wid=>{const rid=map[wid];if(rid===wid)return;const k=STORE.kids[wid];delete STORE.kids[wid];dirty.add(wid);
+    if(rid&&k&&!STORE.kids[rid]){k.id=rid;STORE.kids[rid]=k;dirty.add(rid)}});
+  const r=HUB.roster();
+  r.order.forEach(id=>{const p=r.kids[id];let k=STORE.kids[id];
+    if(!k){k=STORE.kids[id]={id,name:p.name,ava:p.ava,age:p.age||'',upd:Date.now(),st:fill(null)};dirty.add(id)}
+    if(k.name!==p.name||k.ava!==p.ava||(k.age||'')!==(p.age||'')){k.name=p.name;k.ava=p.ava;k.age=p.age||'';dirty.add(id)}});
+  Object.keys(STORE.kids).forEach(id=>{if(!r.kids[id]){delete STORE.kids[id];dirty.add(id)}});
+  STORE.order=r.order.filter(id=>STORE.kids[id]);
+  STORE.cur=STORE.kids[r.cur]?r.cur:STORE.order[0];S=kid().st;
+  saveLocal();
+  if(SYNC.mode==='cloud'&&dirty.size){dirty.forEach(id=>SYNC.dirty.add(id));clearTimeout(SYNC.timer);SYNC.timer=setTimeout(flush,1200)}
+}
 function saveLocal(){try{localStorage.setItem(LKEY,JSON.stringify(STORE))}catch(e){}}
 function save(id){id=id||STORE.cur;const k=STORE.kids[id];if(k)k.upd=Date.now();saveLocal();
   if(SYNC.mode==='cloud'){SYNC.dirty.add(id);clearTimeout(SYNC.timer);SYNC.timer=setTimeout(flush,1200)}}
-const col=()=>'data/users/'+SYNC.uid;
+/* its own shelf in the person's private area, apart from the reading world's */
+const col=()=>'data/users/'+SYNC.uid+'/speak/kids';
 async function put(key,fn){if(SYNC.busy[key]){SYNC.again[key]=fn;return}SYNC.busy[key]=true;
   try{await fn();setSync('cloud')}catch(e){cloudErr(e)}finally{SYNC.busy[key]=false;const f=SYNC.again[key];if(f){delete SYNC.again[key];put(key,f)}}}
 function flush(){
@@ -388,7 +411,7 @@ async function initCloud(){
       const kids={};order.forEach(id=>{const k=docs[id];kids[id]={id,name:k.name,ava:k.ava||AVATARS[0],age:k.age||'',upd:k.upd||0,st:fill(k.st)}});
       /* keep a child that was only practised on this device before signing in */
       STORE.order.forEach(id=>{const k=STORE.kids[id];if(!kids[id]&&k.st.sess.length){kids[id]=k;order.push(id);SYNC.dirty.add(id)}});
-      STORE={cur:(meta&&kids[meta.cur])?meta.cur:order[0],order,kids};S=kid().st;saveLocal();renderWho();route();
+      STORE={cur:(meta&&kids[meta.cur])?meta.cur:order[0],order,kids};hubSync();S=kid().st;saveLocal();renderWho();route();
       if(SYNC.dirty.size)flush();
     } else {STORE.order.forEach(id=>SYNC.dirty.add(id));flush()}
     setSync('cloud');
@@ -864,16 +887,7 @@ const ACTS={
 
  story:{t:'סיפור',label:o=>({seq:'סדר וסיפור',retell:'שמיעה וסיפור מחדש'})[o.mode],key:o=>o.mode,
   run(stage,o,api){
-   if(o.mode==='retell'){
-    const T=pick(STORIES),parts=[['מִי','מי היה בסיפור'],['אֵיפֹה / מָתַי','איפה או מתי זה קרה'],['מָה קָרָה','מה קרה (הבעיה או האירוע)'],['סוֹף','איך זה נגמר'],['סֵדֶר','סיפר לפי הסדר']];
-    api.round(0,1);
-    stage.innerHTML=`<div class="card stack"><h3 class="hw">${T.t}</h3><p class="muted">מקשיבים לסיפור. אחר כך הילד מספר אותו במילים שלו, והמבוגר מסמן מה הוא כלל.</p>
-      <div class="row"><button class="btn pri" id="rH" type="button">🔊 שמיעת הסיפור</button></div>
-      <details class="adult"><summary>למבוגר: הסיפור</summary><p class="hw" style="font-size:1.2rem">${T.x}</p></details>
-      <div class="stack" style="gap:8px">${parts.map((p,j)=>`<label class="row" style="gap:10px;cursor:pointer"><input type="checkbox" data-j="${j}" style="width:22px;height:22px"> <b class="hw">${p[0]}</b><span class="muted">${p[1]}</span></label>`).join('')}</div>
-      <button class="btn good lg" id="rDone" type="button">סיים לספר</button></div>`;
-    $('#rH').onclick=()=>speak(T.x,slow());later(()=>speak(T.x,slow()),300);
-    $('#rDone').onclick=()=>{const c=$$('input[type=checkbox]:checked',stage).length;for(let j=0;j<parts.length;j++)api.score(j<c?1:0);api.end()};return}
+   if(o.mode==='retell')return retellRun(stage,api,pick(STORIES));
    const N=Math.min(o.n,4);let i=0,lastQ=null;next();
    function next(){
     if(i>=N)return api.end();api.round(i,N);const T=pick(SEQS.filter(x=>x!==lastQ));lastQ=T;const K=T.s.length;
@@ -946,8 +960,8 @@ const ACTS={
   }}
 };
 /* story questions: one story, then its questions */
-function storyQ(stage,o,api){
-  const T=pick(STORIES);let qi=0;
+function storyQ(stage,o,api,T){
+  T=T||pick(STORIES);let qi=0;
   stage.innerHTML=`<div class="card stack"><h3 class="hw">${T.t}</h3><p class="muted">מקשיבים טוב לסיפור, ואחר כך עונים על שאלות. הסיפור לא כתוב: מקשיבים.</p>
     <div class="row"><button class="btn pri lg" id="sH" type="button">🔊 שמיעת הסיפור</button><button class="btn lg" id="sGo" type="button">לשאלות</button></div>
     <details class="adult"><summary>למבוגר: הסיפור</summary><p class="hw" style="font-size:1.2rem">${T.x}</p></details></div><div id="sQ"></div>`;
@@ -959,6 +973,122 @@ function storyQ(stage,o,api){
     choice($('#sQ'),{q,say:()=>speak(q),opts:shuffle(os.map((x,j)=>({e:x[0],label:x[1],ok:j===0})))},f=>{api.score(f?1:0);qi++;ask()});
   }
 }
+
+/* ---------- retelling, with an optional recording the AI checks ---------- */
+const RETELL_PARTS=[['מִי','מי היה בסיפור','who'],['אֵיפֹה / מָתַי','איפה או מתי זה קרה','where'],['מָה קָרָה','מה קרה (הבעיה או האירוע)','what'],['סוֹף','איך זה נגמר','end'],['סֵדֶר','סיפר לפי הסדר','order']];
+function retellRun(stage,api,T){
+  api.round(0,1);
+  const mic=!!(HUB&&HUB.listen&&HUB.listen.ok());
+  stage.innerHTML=`<div class="card stack"><h3 class="hw" id="rT"></h3><p class="muted">מקשיבים לסיפור. אחר כך הילד מספר אותו במילים שלו${mic?', התוכנה רושמת את מה שהוא אומר,':''} והמבוגר מסמן מה הוא כלל.</p>
+      <div class="row"><button class="btn pri" id="rH" type="button">🔊 שמיעת הסיפור</button></div>
+      <details class="adult"><summary>למבוגר: הסיפור</summary><p class="hw" id="rX" style="font-size:1.2rem"></p></details></div>
+    ${mic?`<div class="card stack"><div class="row"><button class="btn sun lg" id="rRec" type="button">🎙️ הילד מספר: להקליט</button><span class="small muted" id="rSt" role="status"></span></div>
+      <p class="hw" id="rTx" style="font-size:1.25rem;min-height:1.6em;margin:0"></p>
+      <div class="row"><button class="btn pri" id="rAI" type="button" hidden>✨ בדיקה של הסיפור</button></div><div id="rFb" class="stack" style="gap:8px"></div></div>`:''}
+    <div class="card stack"><h3>מה הילד כלל בסיפור?</h3><div class="stack" style="gap:8px">${RETELL_PARTS.map((p,j)=>`<label class="row" style="gap:10px;cursor:pointer"><input type="checkbox" data-j="${j}" style="width:22px;height:22px"> <b class="hw">${p[0]}</b><span class="muted">${p[1]}</span></label>`).join('')}</div>
+      <button class="btn good lg" id="rDone" type="button">סיים לספר</button></div>`;
+  $('#rT').textContent=T.t;$('#rX').textContent=T.x;
+  $('#rH').onclick=()=>speak(T.x,slow());later(()=>speak(T.x,slow()),300);
+  const boxes=$$('input[type=checkbox]',stage);let on=false,said='';
+  if(mic){
+    const rec=$('#rRec'),st=$('#rSt'),tx=$('#rTx'),ai=$('#rAI'),fb=$('#rFb');
+    const stopRec=()=>{on=false;rec.textContent='🎙️ הקלטה מחדש';st.textContent='';
+      return HUB.listen.stop().then(t=>{said=(t||said||'').trim();tx.textContent=said||'לא נשמע דיבור. אפשר לנסות שוב, קרוב יותר למכשיר.';ai.hidden=!(said&&HUB.ai.ok())})};
+    rec.onclick=()=>{
+      if(on){stopRec();return}
+      hush();said='';tx.textContent='';fb.innerHTML='';ai.hidden=true;
+      const ok=HUB.listen.start({onText:t=>{said=t;tx.textContent=t},onEnd:()=>{if(on)stopRec()}});
+      if(!ok){toast('המיקרופון לא זמין כאן. המבוגר מסמן לבד.',3500);return}
+      on=true;rec.textContent='⏹ סיום הסיפור';st.textContent='מקשיב…';
+    };
+    ai.onclick=async()=>{
+      ai.disabled=true;fb.innerHTML='<p class="muted">✨ בודק את הסיפור…</p>';
+      try{
+        const r=await HUB.ai.retellCheck({title:T.t,story:T.x,retelling:said});
+        RETELL_PARTS.forEach((p,j)=>{boxes[j].checked=!!(r.elements&&r.elements[p[2]])});
+        fb.innerHTML='<div class="note"><b>מה הבדיקה מצאה</b><p class="g1"></p><p class="g2"></p></div><p class="small muted">הבדיקה מסמנת לפי מה שנרשם. אם המיקרופון לא קלט מילה, המבוגר מתקן את הסימון.</p>';
+        $('.g1',fb).textContent=r.praise||'';$('.g2',fb).textContent=r.tip?('הצעה: '+r.tip):'';
+      }catch(e){fb.innerHTML='<p class="fb no"></p>';$('p',fb).textContent=HUB.ai.errText(e)}
+      finally{ai.disabled=false}
+    };
+  }
+  $('#rDone').onclick=()=>{if(on)HUB.listen.stop();const c=boxes.filter(b=>b.checked).length;for(let j=0;j<RETELL_PARTS.length;j++)api.score(j<c?1:0);api.end()};
+}
+
+/* ---------- practice the AI made in the shell ---------- */
+function sndLetters(id){
+  const s=SND[id];if(!s)return [];const set=new Set();
+  ['i','m','f'].forEach(p=>s[p].forEach(w=>{const m=w[0].match(/\[([^\]]+)\]/);if(m){const L=m[1].replace(/[֑-ׇ]/g,'')[0];if(L)set.add(L)}}));
+  const fin={'כ':'ך','מ':'ם','נ':'ן','פ':'ף','צ':'ץ'};[...set].forEach(L=>{if(fin[L])set.add(fin[L])});
+  return [...set];
+}
+function markTarget(w,letters){
+  if(!letters.length)return esc(w);
+  try{return clusters(w).map(c=>letters.includes(c.l)?`<span class="tgt">${esc(c.t)}</span>`:esc(c.t)).join('')}catch(e){return esc(w)}
+}
+function customWords(stage,o,api){
+  const W=(o.words||[]).filter(x=>x&&typeof x.w==='string'&&x.w.trim()).slice(0,30),L=sndLetters(o.snd);let i=0;next();
+  function next(){
+    if(i>=W.length)return api.end();api.round(i,W.length);const x=W[i];
+    stage.innerHTML=`<div class="pcard"><div class="pic">${esc(x.e||'🗣️')}</div><div class="word">${markTarget(x.w,L)}</div>
+      <div class="row center"><button class="btn" id="cSay" type="button">🔊 איך אומרים</button></div></div><div id="cMk"></div>`;
+    $('#cSay').onclick=()=>speak(x.w,slow());
+    marker($('#cMk'),p=>{api.score(p);i++;next()});
+  }
+}
+function customStory(stage,o,api){
+  const Q=(o.questions||[]).filter(q=>q&&q.q&&Array.isArray(q.options)&&q.options.length>1).slice(0,6);let qi=0;
+  stage.innerHTML=`<div class="card stack"><h3 class="hw" id="sT"></h3><p class="muted">מקשיבים טוב לסיפור, ואחר כך עונים על שאלות.</p>
+    <div class="row"><button class="btn pri lg" id="sH" type="button">🔊 שמיעת הסיפור</button><button class="btn lg" id="sGo" type="button">לשאלות</button></div>
+    <details class="adult"><summary>למבוגר: הסיפור</summary><p class="hw" id="sX" style="font-size:1.2rem"></p></details></div><div id="sQ"></div>`;
+  $('#sT').textContent=o.title||'';$('#sX').textContent=o.text||'';
+  $('#sH').onclick=()=>speak(o.text,slow());later(()=>speak(o.text,slow()),300);
+  $('#sGo').onclick=e=>{e.currentTarget.hidden=true;ask()};
+  function ask(){
+    if(qi>=Q.length)return api.end();api.round(qi,Q.length);const q=Q[qi],right=Math.max(0,Math.min(q.options.length-1,Number(q.answer)||0));
+    choice($('#sQ'),{q:esc(q.q),say:()=>speak(q.q),cls:'txt',opts:shuffle(q.options.map((t,j)=>({text:esc(String(t)),label:String(t),ok:j===right})))},f=>{api.score(f?1:0);qi++;ask()});
+  }
+}
+ACTS.custom={t:'תרגול מותאם',label:o=>String(o.title||''),key:()=>'custom',
+  run(stage,o,api){
+    if(o.kind==='words')return customWords(stage,o,api);
+    if(o.kind==='story')return customStory(stage,o,api);
+    if(o.kind==='retell')return retellRun(stage,api,{t:String(o.title||''),x:String(o.text||'')});
+    api.end();
+  }};
+
+/* ---------- what the shell can ask of this world ---------- */
+let PENDING=null;
+VIEWS.play=m=>{const p=PENDING;PENDING=null;if(p&&ACTS[p.act])startSession(p.act,p.opt,p.hw);else VIEWS.home(m)};
+function goPlay(act,opt){PENDING={act,opt};if(location.hash==='#play')route();else location.hash='#play'}
+function speakSummary(id){
+  const k=STORE.kids[id];if(!k)return null;const s=k.st,w=weekDays();
+  const done=hid=>new Set(s.hw.log.filter(l=>l.id===hid&&w.includes(l.d)).map(l=>l.d)).size;
+  return {world:'מדברים בקלות',age:k.age||'',sessions:s.sess.length,sessionsThisWeek:s.sess.filter(x=>w.includes(x.d)).length,
+    accuracyByArea:AREAS.filter(A=>s.stats[A.a]&&s.stats[A.a].t).map(A=>({area:A.t,pct:Math.round(100*s.stats[A.a].c/s.stats[A.a].t),items:s.stats[A.a].t})),
+    articulation:SOUNDS.filter(x=>s.artic[x.id]).map(x=>{const a=s.artic[x.id];return {sound:x.name,level:a.lvl+'. '+LEVELS[a.lvl-1].t,recentPct:a.h.slice(-3).map(h=>h.p)}}),
+    soundCheck:s.probe?{date:s.probe.d,missed:SOUNDS.filter(x=>(s.probe.r[x.id]||[]).some(v=>v===0)).map(x=>x.name)}:null,
+    homework:s.hw.items.map(it=>({task:hwLabel(it),perWeek:it.freq||3,doneThisWeek:done(it.id)})),
+    recent:s.sess.slice(-8).map(x=>({date:x.d,task:(ACTS[x.a]||{}).t||x.a,detail:x.l,pct:x.t?x.p:null})),
+    notes:s.hw.notes.slice(-3).map(n=>n.t)};
+}
+const HUB_API={
+  onRoster(){hubSync();renderWho();route()},
+  onShow(){},
+  onHide(){stopAll()},
+  summary:speakSummary,
+  say:t=>speak(String(t||'')),
+  hush,
+  catalog:()=>({sounds:SOUNDS.map(s=>({id:s.id,name:s.name})),levels:LEVELS.map(L=>({n:L.n,t:L.t})),
+    modes:Object.fromEntries(Object.entries(MODES).map(([a,ms])=>[a,ms.map(x=>({id:x[0],t:x[1]}))])),areas:AREAS.map(A=>({id:A.a,t:A.t}))}),
+  start(act,opt){if(ACTS[act])goPlay(act,Object.assign({},opt))},
+  addHomework(kidId,item){
+    const k=STORE.kids[kidId];if(!k||!item||!ACTS[item.act])return false;
+    k.st.hw.items.push({id:newId('h'),act:item.act,opt:JSON.parse(JSON.stringify(item.opt||{})),freq:Math.max(1,Math.min(7,Number(item.freq)||3)),note:String(item.note||'').slice(0,80),from:today()});
+    save(kidId);if(kidId===STORE.cur&&['home','homework'].includes((location.hash||'#home').slice(1)))route();return true;
+  },
+  open(v){if(!VIEWS[v])v='home';if(location.hash==='#'+v)route();else location.hash='#'+v}
+};
 /* ---------- views ---------- */
 const AREAS=[
  {v:'artic',t:'היגוי',g:'סְ',d:'לומדים להגיד צלילים נכון: לבד, בהברות, במילים ובמשפטים.',a:'artic'},
@@ -1055,6 +1185,7 @@ VIEWS.home=m=>{
 function hwLabel(it){const A=ACTS[it.act];return A.t+(A.label?' · '+A.label(it.opt):'')}
 function hwHow(it){
   if(it.act==='artic'){const s=SND[it.opt.snd];return `הילד אומר כל מילה פעמיים או שלוש, והמבוגר מסמן. ${s.cue}`}
+  if(it.act==='custom')return ({words:'הילד אומר כל מילה פעמיים או שלוש, והמבוגר מסמן.',story:'שומעים את הסיפור יחד, ועונים על השאלות.',retell:'שומעים את הסיפור, והילד מספר אותו במילים שלו: מי, איפה, מה קרה ואיך זה נגמר.'})[it.opt.kind]||'';
   const md=(MODES[it.act]||[]).find(x=>x[0]===it.opt.mode);return md?md[2]:'';
 }
 VIEWS.homework=m=>adultGate(m,()=>{
@@ -1113,6 +1244,7 @@ VIEWS.homework=m=>adultGate(m,()=>{
       ${IN_CLAUDE?'<span class="small muted">להדפסה: פותחים את התוכנה בדפדפן רגיל, או מעתיקים את הטקסט.</span>':''}</div>
       <div class="sheet"><h2>שיעורי בית בתקשורת</h2><p><b>${esc(k.name)}</b> · שבוע מ־${fmtD(w[0])} עד ${fmtD(w[6])}</p>
       ${S.hw.items.length?S.hw.items.map((it,i)=>{let words='';
+        if(it.act==='custom'&&it.opt.kind==='words')words=`<div class="wl">${(it.opt.words||[]).map(x=>`<div><span class="e">${esc(x.e||'')}</span>${esc(x.w||'')}</div>`).join('')}</div>`;
         if(it.act==='artic'&&it.opt.lvl>=3&&it.opt.lvl<=6){const s=SND[it.opt.snd],L=it.opt.lvl;const ws=L===6?[...s.i,...s.m,...s.f]:s[['i','m','f'][L-3]];
           words=`<div class="wl">${ws.map(x=>`<div><span class="e">${x[1]}</span>${tgtHTML(x[0])}</div>`).join('')}</div>`}
         return `<h3 style="margin-top:16px">${i+1}. ${esc(hwLabel(it))}</h3><p>${esc(hwHow(it))}${it.note?' <b>'+esc(it.note)+'</b>':''}</p>${words}
@@ -1211,7 +1343,8 @@ VIEWS.kids=m=>adultGate(m,()=>{
   let edit=null,del=null;draw();
   function draw(){
     m.innerHTML=`<header class="vh"><h2>ילדים והגדרות</h2><p class="muted">לכל ילד יש תוכנית, מדבקות ומעקב משלו. ${SYNC.mode==='cloud'?'הרשימה נשמרת בחשבון שלכם בלבד: גם מי שמקבל מכם את הקישור לא רואה אותה.':'הרשימה נשמרת בדפדפן של המכשיר הזה.'} מספיק שם פרטי.</p></header>
-      <div class="stack">${STORE.order.map(id=>{const k=STORE.kids[id];return `<div class="hwi"><div class="row"><span class="ava">${esc(k.ava)}</span><div><b class="kn" data-id="${id}"></b><br><span class="small muted">${k.age?'גיל '+esc(k.age)+' · ':''}${k.st.sess.length} תרגולים${id===STORE.cur?' · מתרגל עכשיו':''}</span></div></div>
+      ${HUB?'<div class="card row" style="justify-content:space-between"><span>את רשימת הילדים מנהלים במסך הילדים של התוכנה.</span><button class="btn pri" type="button" id="toHubKids">לרשימת הילדים</button></div>':''}
+      <div class="stack kidlist">${STORE.order.map(id=>{const k=STORE.kids[id];return `<div class="hwi"><div class="row"><span class="ava">${esc(k.ava)}</span><div><b class="kn" data-id="${id}"></b><br><span class="small muted">${k.age?'גיל '+esc(k.age)+' · ':''}${k.st.sess.length} תרגולים${id===STORE.cur?' · מתרגל עכשיו':''}</span></div></div>
         <div class="row">${id!==STORE.cur?`<button class="btn sm pri" type="button" data-go="${id}">לתרגל</button>`:''}<button class="btn sm" type="button" data-ed="${id}">עריכה</button>
         ${del===id?`<button class="btn sm bad" type="button" data-del2="${id}">למחוק הכל?</button><button class="btn sm" type="button" data-no="1">ביטול</button>`:`<button class="btn sm" type="button" data-del="${id}">מחיקה</button>`}</div></div>`}).join('')}
       <form class="card stack" id="kf"><h3>${edit&&edit!=='new'?'עריכת פרטים':'ילד חדש'}</h3>
@@ -1226,6 +1359,7 @@ VIEWS.kids=m=>adultGate(m,()=>{
         <label class="field"><span class="label">פריטים בסבב, כברירת מחדל</span><select id="dn" style="max-width:200px">${[5,10,15,20].map(x=>`<option ${x===S.set.n?'selected':''}>${x}</option>`).join('')}</select></label>
         </div></div></div>`;
     $$('.kn',m).forEach(b=>b.textContent=STORE.kids[b.dataset.id].name);
+    if($('#toHubKids'))$('#toHubKids').onclick=()=>HUB.open('kids');
     const k=edit&&edit!=='new'?STORE.kids[edit]:null;let ava=k?k.ava:AVATARS[STORE.order.length%AVATARS.length];
     $('#kN').value=k?k.name:'';$('#kA').value=k?k.age:'';
     const mark=()=>$$('#kAv .chip').forEach(c=>c.setAttribute('aria-pressed',c.dataset.a===ava));mark();
@@ -1290,7 +1424,8 @@ VIEWS.about=m=>{
 };
 
 /* ---------- start ---------- */
-loadLocal();loadVoices();renderWho();route();initCloud();initTTS();
+loadLocal();hubSync();loadVoices();renderWho();route();initCloud();initTTS();
+if(HUB){const n=$('.nl[data-v="kids"]');if(n)n.lastChild.textContent='הגדרות';HUB.register('speak',HUB_API)}
 document.getElementById('ttsStop').onclick=()=>hush();
 
 }
