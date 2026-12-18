@@ -8,7 +8,7 @@ const levels=[
 ].map(([icon,name,prompt,hint,list])=>({icon,name,prompt,hint,words:list.split('|')}))
 const rewards=['עלה זהב','מפרש קסום','כנפי פרפר','מדורת סיפורים'],tips=['כל ניסיון עוזר לי לגלות מה כדאי לתרגל.','אפשר לקחת הפסקה ולחזור אחר כך.','הכוכבים ניתנים על השתתפות, גם כשמבקשים עזרה.']
 const fragment=location.hash.slice(1),profile=/^[a-zA-Z0-9_-]{1,90}$/.test(fragment)?fragment:'guest',storage='journey-1-'+profile
-const empty=()=>({rows:[],run:null,plan:null,meets:[]})
+const empty=()=>({rows:[],run:null,plan:null,meets:[],coach:[]})
 let data=empty(),account=null,screen='',tip=0,stream,recording,url,recognizer,gen=0,busy=false,preview=null,localOK=true
 const idx=(x,n)=>Number.isInteger(x)&&x>=0&&x<n
 function clean(x){
@@ -21,7 +21,7 @@ function clean(x){
  if(x.run){let {g,ids,n}=x.run;if(!idx(g,4)||!Array.isArray(ids)||ids.length!==3||ids.some(i=>!idx(i,9))||!idx(n,3))throw Error('סבב לא תקין');run={g,ids,n}}
  const meets=x.meets??[]
  if(!Array.isArray(meets)||meets.length>200)throw Error('נתוני מפגש לא תקינים')
- return {rows,plan,run,meets:meets.map(validateMeet)}
+ return {rows,plan,run,meets:meets.map(validateMeet),coach:validateCoach(x.coach??[])}
 }
 function load(){try{data=clean(JSON.parse(localStorage.getItem(storage)||'null')||empty())}catch{data=empty();localOK=false;notice('השמירה המקומית אינה זמינה. התרגול זמני בלבד.')}}
 load()
@@ -39,6 +39,7 @@ function stop(){
  window.speechSynthesis?.cancel()
 }
 function show(name,html){
+ if(name!=='chat')chat=null; samples=[]
  stop();screen=name
  document.querySelectorAll('nav button').forEach(el=>el.setAttribute('aria-current',el.dataset.do===name))
  app.innerHTML=html+'<footer><small>'+(account?(account.dirty?'יש שינויים במכשיר הזה. עברו לחשבון לשמירה בשרת.':'חשבון מסונכרן לגרסה '+account.rev):'תרגול מקומי · '+(profile==='guest'?'אורח':'פרופיל משפחתי'))+'</small></footer>'
@@ -107,7 +108,7 @@ function promptFor(m,n){
 }
 function language(){
  const m=current(),open=m&&!m.ended
- show('map',hero('מפגש שפה עם נוּר','<p>חמישה משימות קצרות עם מבוגר. הילד יכול לדבר, להצביע, לסמן או להשתמש באמצעי התקשורת הרגיל שלו.</p>'+B('מתי לפנות להערכה?','care'))+
+ show('map',hero('מפגש שפה עם נוּר','<p>חמישה משימות קצרות עם מבוגר. הילד יכול לדבר, להצביע, לסמן או להשתמש באמצעי התקשורת הרגיל שלו.</p>'+B('מתי לפנות להערכה?','care')+' '+B('שיחה ותוכנית אישית','coach'))+
  '<div class="box"><b>לפני שמתחילים</b><p>זו גרסת תרגול ניסיונית. הנתונים נשמרים במסע המקומי או בחשבון בסנכרון ידני. התוכנה אינה מאבחנת או קובעת תדירות טיפול. נסו קודם כמבוגרים. אין צורך בשם או בהקלטה. עוצרים אם הילד מסרב או מתוסכל.</p>'+
  (open?'<div class="note">'+goals[m.goal][1]+' · '+m.steps.length+' מתוך 5 סומנו</div><div class="row">'+B('ממשיכים במשחק','stepMeet','primary')+B('סיום מוקדם','endMeet')+'</div>':
  '<h2>מה נרצה לתרגל?</h2><div class="grid">'+goals.map(([icon,title,desc],g)=>'<article><b>'+icon+' '+title+'</b><small>'+desc+'</small>'+B('בחירה והדגמה','introMeet:'+g,'primary')+'</article>').join('')+'</div>')+'</div>'+
@@ -181,10 +182,249 @@ function historyMeet(){
  show('map','<div class="box"><h1>מפגשי שפה</h1><p>לכל מפגש רמת קושי שיכולה להשתנות. הדוחות מבוססים על סימוני המבוגר.</p>'+data.meets.map((m,i)=>'<article><b>'+goals[m.goal][1]+' · '+new Date(m.time).toLocaleDateString('he-IL')+'</b>'+meetCounts(m)+B('לסיכום','reportMeet:'+i)+'</article>').reverse().join('')+B('חזרה','language')+'</div>')
 }
 
+function validateCoach(x){
+ if(!Array.isArray(x)||x.length>900)throw Error('יומן לא תקין')
+ return x.map(({g,i,v,h,t})=>{
+ if(!idx(g,4)||!idx(i,6)||!idx(v,4)||!idx(h,3)||!Number.isSafeInteger(t)||t<1||t>Date.now()+86400000)throw Error('סימון לא תקין')
+ return {g,i,v,h,t}
+ })
+}
+const domains=['הבנת מילים','שליפת מילים','הרחבת מסר','צליל פותח']
+const stimuli=[
+ ['🍎','תפוח','גדל על עץ ואפשר לאכול אותו','תַּ','👧','הילדה אוכלת תפוח'],
+ ['⚽','כדור','אפשר לבעוט בו','כַּ','🐕','הכלב רץ אל הכדור'],
+ ['📖','ספר','אפשר לקרוא בו סיפור','סֵ','🧒','הילד קורא ספר'],
+ ['🚲','אופניים','רוכבים עליהם ומסובבים דוושות','אוֹ','👧','הילדה רוכבת על אופניים'],
+ ['☂️','מטרייה','פותחים אותה כשיורד גשם','מִ','👦','הילד פותח מטרייה'],
+ ['🥕','גזר','ירק כתום שגדל באדמה','גֶּ','🐰','הארנב אוכל גזר']
+]
+const cueNames=['ללא רמז','רמז משמעות','דגם קולי']
+const soundWords=['סַל','שַׁי','סוּס','שׁוּק','סִיר','שִׁיר']
+const DAY=86400000
+const stamp=r=>new Date(r.t).toLocaleDateString('he-IL')
+const records=g=>data.coach.filter(r=>r.g===g)
+const assessed=g=>records(g).filter(r=>r.v!==3)
+function retention(g,h){
+ const a=assessed(g),tested=[]
+ a.forEach((r,n)=>{
+  if(r.h!==h)return
+  const next=a.slice(n+1).find(v=>v.i===r.i)
+  if(next&&next.t-r.t>=DAY)tested.push(next.h===0&&next.v===0)
+ })
+ return [tested.filter(Boolean).length,tested.length]
+}
+function planFor(g){
+ const a=assessed(g),last=a.slice(-6)
+ const due=a.filter((r,n)=>r.v!==0&&Date.now()-r.t>=DAY&&!a.slice(n+1).some(x=>x.i===r.i))
+ let i=due[0]?.i
+ if(i===undefined){
+ const seen=records(g).map(r=>r.i)
+ i=Array.from({length:6},(_,n)=>(g+n)%6).sort((u,v)=>seen.lastIndexOf(u)-seen.lastIndexOf(v))[0]
+ }
+ const [x,y]=retention(g,1),[z,w]=retention(g,2)
+ const preferred=y>=3&&w>=3&&x/y!==z/w?(x/y>z/w?1:2):1+a.filter(r=>r.h).length%2
+ return {g,i,preferred,due:due.length>0,weight:last.length<3?10-last.length:(last.filter(r=>r.v!==0).length+1)/(last.length+2)+(due.length?1:0)}
+}
+function caution(){
+ let flags=domains.filter((_,g)=>{
+ const a=assessed(g).slice(-6).filter(r=>r.v===2)
+ return a.length>=3&&new Set(a.map(stamp)).size>=2
+ })
+ return flags.length?'<div class="note"><b>כדאי להתייעץ עם קלינאית תקשורת</b><p>סימנתם קושי חוזר בתחום '+flags.join(' ובתחום ')+'. הסיבה לתזכורת היא שלושה סימונים לפחות בשני ימים שונים מתוך עד שש תצפיות אחרונות בתחום. זה כלל תזכורת ניסיוני בלבד.</p>'+B('למי לפנות?','care')+'</div>':''
+}
+function coach(){
+ const plan=[0,1,2].map(planFor).sort((a,b)=>b.weight-a.weight)
+ show('map',hero('מדברים עם נוּר','<p>מקשיבים, משחקים ומספרים יחד. מתחילים בניסיון עצמאי ומציעים רמז רק אם צריך.</p>'+B('שיחה עם נוּר','talk','primary')+' '+B('תרגול צלילים','sound'))+
+ '<div class="box"><h2>לפני התרגול</h2><p>להתנסות של מבוגרים בנתוני דמה. הסימונים מתארים תגובה במשימה, ללא אבחון. אם יש חשש, לא מחכים לתזכורת. באובדן יכולת שכבר נרכשה פנו בהקדם לרופא ילדים. בשינוי דיבור פתאומי פנו מיד לשירותי חירום. אפשר לעצור בכל רגע.</p>'+B('יש חשש לשמיעה, לנסיגה או לקושי מתמשך','care')+'</div>'+caution()+
+ '<div class="box"><h2>הצעה למפגש הקרוב</h2><p>התחילו בתחום הראשון. הסדר מתעדכן לאחר כל סימון לפי היקף התרגול, הצורך בעזרה וחזרות אחרי יממה.</p>'+
+ plan.map(({g,due},n)=>'<article><b>'+(n+1)+' · '+domains[g]+'</b><small>'+(due?'חזרה מאוחרת על פריט שנדרש בו סיוע':assessed(g).length<3?'היכרות ראשונית':'תרגול לפי הניסיונות האחרונים')+'</small>'+B('מתחילים','probe:'+g,n?'':'primary')+'</article>').join('')+'</div>'+
+ B('דפוסים ושיטות לאורך זמן','methods')+' '+B('מפגש נוסף בהדרכת הורה','language'))
+}
+let item=null
+function probe(g){
+ item=planFor(g);item.h=0
+ const {i,preferred}=item,[pic,n]=stimuli[i]
+ const options=[i,(i+2)%6,(i+5)%6]
+ const shift=(i+records(g).length)%3
+ const choices=[...options.slice(shift),...options.slice(0,shift)]
+ const q=['איפה התמונה של '+n+'?','איך קוראים למה שבתמונה?','מה קורה כאן? ספרו מי עושה מה.'][g]
+ show('map',`<div class="box"><small>${domains[g]}</small><h1>${q}</h1>
+ ${g===0?'<div class="symbols">'+choices.map(j=>'<button aria-label="'+stimuli[j][1]+'" data-do="choosePic:'+j+'">'+stimuli[j][0]+'</button>').join('')+'</div>':'<div class="target">'+(g===2?stimuli[i][4]+' ':'')+pic+'</div>'}
+ <p role="status" id="answer"></p><p>${['הקריאו את השאלה. אפשר להצביע בלי לדבר.','אל תגידו את שם התמונה מראש. קבלו גם מילה מתאימה בשפת הבית. אם המושג אינו מוכר, דלגו.','אפשר לתאר במילים או בסמלים. כל תיאור מתאים שמחבר דמות ופעולה מתקבל.'][g]}</p>
+ <div id="cues"><small>אם צריך, בחרו רמז אחד. הפעם מוצע ${cueNames[preferred]}.</small><div class="row">${[1,2].map(h=>B(cueNames[h],'cue:'+h,h===preferred?'primary':'')).join('')}</div></div>
+ <h2>סימון המבוגר</h2><div class="row"><button data-do="result:0" class="primary" id="success">הצליח ללא עזרה</button>${B('עדיין קשה','result:2')}${B('לא ניתן להעריך','result:3')}</div></div>${B('עצירה','coach')}`)
+}
+function cue(h){
+ const {g,i}=item,[pic,name,meaning,first,actor,sentence]=stimuli[i]
+ item.h=h
+ $('#cues').textContent=h===1?(g===2?'מה אפשר לעשות עם הדבר הזה? ':'')+meaning:
+ ['אמרו שוב לאט ״איפה '+name+'?״','השמיעו את תחילת המילה ״'+first+'״','התחילו ב״אני רואה…״. דוגמה אפשרית אחרי הניסיון: '+sentence][g]
+ $('#success').textContent='הצליח אחרי הרמז'
+}
+function recordCoach(v){
+ if(!item)return
+ if(data.coach.length>=900)return notice('יומן התרגול מלא. הדפיסו את הדוח לפני איפוס.')
+ const {g,i,h}=item;item=null
+ data.coach.push({g,i,h,v:h&&v===0?1:v,t:Date.now()});save()
+ show('map',hero('תודה על הניסיון!', '<p>'+['אפשר לנסות הוראה דומה בסידור השולחן.','נסו לשיים חפץ אחר בבית בלי להקדים רמז.','הרחיבו את המסר של הילד במילה אחת.','אין צורך לדרוש חזרה. אם יש ספק, התייעצו עם קלינאית.'][g]+'</p>'+B('לתוכנית המעודכנת','coach','primary')+' '+B('לדוח','methods')+' '+B('ביטול הסימון האחרון','undoCoach'))+caution())
+}
+function paired(){
+ const comparable=[]
+ for(let i=0;i<6;i++){
+ const a=assessed(0).filter(r=>r.i===i).at(-1)
+ const b=assessed(1).filter(r=>r.i===i).at(-1)
+ if(a&&b&&Math.abs(a.t-b.t)<=7*DAY&&a.v===0&&b.v!==0)comparable.push(stimuli[i][1])
+ }
+ return comparable.length?'<div class="note"><b>זיהוי לעומת שיום</b><p>בתצפיות האחרונות בהפרש של עד שבוע הילד זיהה את התמונה בלי רמז, אך נזקק לעזרה או התקשה בשיום של '+comparable.join(', ')+'. נסו בהמשך תמונה אחרת של אותו חפץ ובדקו באיזו שפה המילה מוכרת. אין להסיק מכך על הפרעת שליפה.</p></div>':''
+}
+function methods(){
+ show('clinic','<div class="box"><h1>דפוסים ושיטות תרגול</h1><p>הנתונים מהמסלול ״מדברים עם נוּר״ בלבד. דילוגים וסימוני ספק אינם במכנה. מספר משימות קטן, שפות שונות או חשיפה מוקדמת למילה עשויים להשפיע.</p>'+caution()+paired()+
+ domains.map((name,g)=>{
+ let a=assessed(g),solo=a.filter(r=>r.v===0).length
+ return '<article><b>'+name+'</b>'+(a.length?'<span>'+(g===3?'צליל היעד לפי המבוגר':'עצמאיות')+' · '+solo+' מתוך '+a.length+'</span><progress max="'+a.length+'" value="'+solo+'"></progress>':'עדיין אין תצפיות')+
+ (g===3?'הסימון מתאר מה שמע המבוגר, בלי ציון אוטומטי.':[1,2].map(h=>{
+ const group=a.filter(r=>r.h===h),[ok,n]=retention(g,h)
+ return '<p>'+cueNames[h]+' · הצלחה עם הרמז '+group.filter(r=>r.v===1).length+' מתוך '+group.length+'<br>בפעם הבאה ללא רמז אחרי יממה לפחות · '+ok+' מתוך '+n+'</p>'
+ }).join(''))+'<small>'+a.slice(-5).map(r=>stamp(r)+' · '+(g===3?soundWords[r.i]:stimuli[r.i][1])+' · '+(g===3?(r.v===0?'נשמע היעד':'נשמע אחרת'):outcomes[r.v])).join('<br>')+'</small></article>'
+ }).join('')+
+ '<p>הספירה המאוחרת בודקת את הניסיון הבא באותו פריט כאשר חלפה יממה לפחות. אחרי שלוש חזרות כאלה לכל שיטה, ההצעה מעדיפה את השיטה שאחריה נצפו יותר הצלחות עצמאיות באופן יחסי. אחרת מחליפים בין השיטות. אין כאן הוכחת יעילות.</p>'+B('הדפסה','print')+' '+B('חזרה לתוכנית','coach')+'</div>')
+}
+let chat=null
+function talk(){
+ chat={turn:0,topic:'',q:'בואו נמציא סיפור. את מי נפגוש היום, כלב, חתול או חיה אחרת?'}
+ show('chat',hero('שיחה עם נוּר','<p>שלושה סבבים של סיפור משותף. נוּר מגיב למילים מוכרות בשיחה מודרכת. אפשר להקליד במקום לדבר.</p>')+
+ '<div class="box"><h2 id="question" aria-live="polite"></h2>'+B('הקראה מקומית','speakChat')+'<label>התשובה שלכם<input id="reply" maxlength="100" autocomplete="off"></label><div class="row">'+B('המשך השיחה','nextChat','primary')+B('אפשר רעיון?','idea')+'</div><p id="idea"></p><details><summary>מענה קולי בעברית</summary><p>זיהוי הדיבור של הדפדפן עשוי לשלוח קול לספק חיצוני. להתנסות מבוגר בלבד, בלי פרטים מזהים. התמלול מוצג לתיקון לפני המשך ולא נשמר במסע.</p>'+B('אני מבוגר ומאשר תמלול של התור הזה','voiceChat')+'<p role="status" id="voiceState"></p></details></div>'+B('סיום ומחיקת השיחה','coach'))
+ $('#question').textContent=chat.q
+}
+function voiceChat(){
+ stop()
+ const out=$('#voiceState')
+ try{
+ const r=recognizer=new (window.SpeechRecognition||window.webkitSpeechRecognition)()
+ r.lang='he-IL';r.onresult=e=>{$('#reply').value=e.results[0][0].transcript.slice(0,100);out.textContent='בדקו את התמלול לפני ההמשך.'}
+ r.onerror=()=>out.textContent='לא התקבל תמלול. אפשר להקליד.'
+ r.onend=()=>{if(out.textContent==='מקשיבים…')out.textContent='אפשר לנסות שוב או להקליד.'}
+ r.start();out.textContent='מקשיבים…'
+ }catch{out.textContent='תמלול אינו זמין כאן. אפשר להקליד.'}
+}
+function speakChat(){
+ stop();const voice=window.speechSynthesis?.getVoices().find(v=>v.localService&&/^he/i.test(v.lang))
+ if(!voice)return notice('אין קול עברי מקומי. המבוגר יכול להקריא את השאלה.')
+ const u=new SpeechSynthesisUtterance(chat.q);u.voice=voice;u.lang=voice.lang;u.rate=.86;window.speechSynthesis.speak(u)
+}
+function nextChat(){
+ const reply=$('#reply').value.trim().normalize('NFD').replace(/[\u0591-\u05c7]/g,'')
+ if(!reply)return notice('אפשר לכתוב תשובה או לבקש רעיון.')
+ stop()
+ if(/^(די|להפסיק|מספיק|עצור|לא רוצה)/.test(reply))return coach()
+ if(/לא יודע|אין לי רעיון/.test(reply))return $('#idea').textContent=ideas[chat.turn]
+ let word=reply.match(/חתול|כלב|ארנב|ינשוף|פיל|ציפור|דוב|סוס|צב/)?.[0]
+ if(!chat.turn){
+ chat.topic=word?'ה'+word:'החיה שבסיפור'
+ chat.q='נפגשנו עם '+chat.topic+'! מה קורה עכשיו?'
+ }else if(chat.turn===1){
+ const follow=/אכל|אוכל|רעב/.test(reply)?'מה נכין יחד לארוחה?':/ישנ|ישן|נרדם|עייף/.test(reply)?'איזה חלום יגיע בלילה?':/כדור|משחק|רץ/.test(reply)?'מי עוד יצטרף למשחק?':/בוכ|עצוב|פחד/.test(reply)?'איך אפשר לעזור?':'איך יסתיים הסיפור?'
+ chat.q='נמשיך את הסיפור על '+chat.topic+'. '+follow
+ }else{
+ const title=chat.topic
+ return show('map',hero('סיפרנו סיפור יחד','<p>הסיפור על '+title+' הסתיים. נסו לספר אותו שוב בבית, הפעם בתורות עם ההורה.</p>'+B('סיפור חדש','talk')+' '+B('לתוכנית','coach')))
+ }
+ chat.turn++;$('#question').textContent=chat.q;$('#reply').value='';$('#idea').textContent='';$('#voiceState').textContent=''
+}
+const ideas=['אולי נפגוש ארנב קטן?','אולי מצאנו כדור בדרך?','אפשר לסיים בחזרה הביתה.']
+// Exploratory frication comparison. Reference clips and features stay in memory.
+let samples=[]
+function sound(){
+ samples=[]
+ const i=records(3).length%6
+ item={g:3,i,h:0}
+ show('map',`<div class="box"><h1>מה שמענו בתחילת המילה?</h1>
+ <p>בדיקת שמע ניסיונית למבוגר. הקליטו באותו קול ובאותו מרחק שתי דוגמאות של צליל ממושך, ואז את המילה. אין להקריא את שם האות.</p>
+ <div class="target">${soundWords[i]}</div>
+ <p>הקלטה מקומית של עד 3 שניות בכל לחיצה. רק לאחר הסכמה. הדוגמאות נמחקות ביציאה. אין להעביר הקלטות של ילדים לצורך הבדיקה.</p>
+ <div class="row">${['ססס','שׁשׁשׁ','מילת התרגול'].map((a,j)=>B('הקלטת '+a,'sampleSound:'+j)).join('')}</div>
+ <div class="note" id="acoustic" role="status">נדרשות שלוש הקלטות. הבדיקה משווה תדרים בתחילת הקול בלבד. היא אינה מזהה פונמות באופן קליני.</div>
+ <div id="listen"></div>
+ <h2>מה שמע המבוגר?</h2><p>אם נשמע צליל אחר, אל תתקנו על סמך המדידה. סמנו ספק כשאין ודאות.</p>
+ <div class="row">${B('שמעתי '+(i%2?'שׁ':'ס'),'result:0')}${B('נשמע אחרת','result:2')}${B('לא בטוח','result:3')}</div></div>${B('יציאה בלי סימון','coach')}`)
+}
+function spectrum(y,sr){
+ if(sr<22050)return null
+ const len=Math.floor(sr*.025),features=[]
+ let started=false,frames=0
+ for(let k=0;k+len<y.length;k+=len){
+ let power=0,cross=0
+ for(let j=0;j<len;j++){power+=y[k+j]**2;if(j&&y[k+j]*y[k+j-1]<0)cross++}
+ if(power/len<.00004){if(started)break;continue}
+ started=true
+ if(++frames>8)break
+ if(cross/len<.075)continue
+ let sum=0,total=0,peak=0
+ for(let f=1000;f<=9500;f+=125){
+ const w=2*Math.cos(2*Math.PI*f/sr);let u=0,v=0
+ for(let j=0;j<len;j++){const a=y[k+j]+w*u-v;v=u;u=a}
+ const p=Math.max(0,u*u+v*v-w*u*v)
+ sum+=p;total+=p*f;peak=Math.max(peak,p)
+ }
+ if(sum>0&&peak/sum<.65)features.push(total/sum)
+ }
+ if(features.length<3)return null
+ return features.sort((a,b)=>a-b)[Math.floor(features.length/2)]
+}
+function contrast(s){
+ if(![0,1,2].every(j=>Number.isFinite(s[j])))return 'נדרשות דוגמאות ברורות יותר. הושלמו '+s.filter(Number.isFinite).length+' מתוך 3.'
+ const [a,b,v]=s
+ if(a-b<800||Math.abs(v-(a+b)/2)<300||Math.min(Math.abs(v-a),Math.abs(v-b))>1400)return 'אין הפרדה מספקת בין הדוגמאות. לא ניתן להשוות.'
+ return 'תחילת ההקלטה קרובה יותר לדוגמת '+(Math.abs(v-a)<Math.abs(v-b)?'ס':'שׁ')+' לפי מרכז הכובד של התדרים. רעש ומיקרופון עשויים לשנות את התוצאה. אין כאן ציון הגייה.'
+}
+async function sampleSound(j){
+ stop();const version=gen,box=$('#acoustic')
+ const toggle=on=>document.querySelectorAll('[data-do^="sampleSound:"]').forEach(b=>b.disabled=on)
+ toggle(true);samples[j]=null;box.textContent='ממתינים למיקרופון…'
+ try{
+ const s=await navigator.mediaDevices.getUserMedia({audio:true})
+ if(gen!==version){s.getTracks().forEach(t=>t.stop());return}
+ stream=s
+ const m=recording=new MediaRecorder(s),chunks=[]
+ m.ondataavailable=e=>chunks.push(e.data)
+ m.onstop=async()=>{
+ s.getTracks().forEach(t=>t.stop());if(gen!==version)return
+ let ctx
+ try{
+ const blob=new Blob(chunks,{type:m.mimeType})
+ url=URL.createObjectURL(blob);const audio=new Audio(url);audio.controls=true;$('#listen').replaceChildren(audio)
+ ctx=new AudioContext();const buf=await ctx.decodeAudioData(await blob.arrayBuffer())
+ if(gen!==version)return
+ samples[j]=spectrum(buf.getChannelData(0),buf.sampleRate)
+ box.textContent=contrast(samples)
+ }catch{box.textContent='לא ניתן לנתח את הקול. אפשר לסמן ידנית.'}finally{ctx?.close();toggle(false)}
+ }
+ m.start();box.textContent='מקליטים כעת…';setTimeout(()=>{if(m.state==='recording')m.stop()},3000)
+ }catch{if(version===gen){stop();toggle(false);box.textContent='אין גישה למיקרופון. אפשר לסמן ידנית.'}}
+}
+function coachEvent(action,arg){
+ switch(action){
+ case 'undoCoach':data.coach.pop();save();return coach()
+ case 'coach':return coach()
+ case 'probe':return probe(+arg)
+ case 'cue':return cue(+arg)
+ case 'choosePic':$('#answer').textContent=+arg===item.i?'מצאתם!':'ננסה להקשיב שוב?';return
+ case 'result':return recordCoach(+arg)
+ case 'methods':return methods()
+ case 'talk':return talk()
+ case 'speakChat':return speakChat()
+ case 'voiceChat':return voiceChat()
+ case 'nextChat':return nextChat()
+ case 'idea':$('#idea').textContent=ideas[chat.turn];return
+ case 'sound':return sound()
+ case 'sampleSound':return sampleSound(+arg)
+ }
+}
+
 function map(){
  const rec=recommend()
  show('map',hero('המסע של נוּר',`<b>⭐ ${data.rows.length} כוכבים · ${levels.filter((_,i)=>by(i).length>=3).length} מתוך 4 פרסים</b>
- <p id="tip">${tips[tip]}</p><div class="row">${B('מפגש שפה מודרך','language')}${B('נוּר, עוד טיפ','tip')}${data.run?B('ממשיכים בסבב','play','primary'):B('יוצאים לדרך','start:'+(data.plan?.g??rec?.g??0),'primary')}</div>`)+
+ <p id="tip">${tips[tip]}</p><div class="row">${B('מדברים עם נוּר','coach','primary')}${B('מפגש שפה מודרך','language')}${B('נוּר, עוד טיפ','tip')}${data.run?B('ממשיכים בסבב','play','primary'):B('יוצאים לדרך','start:'+(data.plan?.g??rec?.g??0),'primary')}</div>`)+
  (data.plan?'<p class="note">משימת הבית · '+levels[data.plan.g].name+' · '+hints[data.plan.tip]+'</p>':'')+
  '<div class="grid">'+levels.map((l,g)=>{let n=by(g).length;return `<article><b><span class="stamp">${l.icon}</span> ${l.name}</b><small>${l.prompt}</small><progress aria-label="התקדמות לפרס" max="3" value="${Math.min(n,3)}"></progress><span>${n>=3?'🏅 '+rewards[g]+' · '+n+' כוכבים':n+' מתוך 3 בדרך לפרס'}</span>${B('כניסה לשלב '+(g+1),'start:'+g,'primary')}</article>`}).join('')+'</div>')
 }
@@ -279,6 +519,7 @@ function clinic(){
  <div class="grid">${levels.map((l,g)=>{let a=by(g,rows),last=new Map(a.map(r=>[r.i,r])),weak=[...last.values()].filter(r=>r.help)
  return '<article><b>'+l.name+'</b><span>עצמאיות '+a.filter(r=>!r.help).length+' · עם עזרה '+a.filter(r=>r.help).length+'</span><small>עזרה בניסיון האחרון בפריט</small>'+(weak.map(r=>l.words[r.i]).join(' · ')||'אין פריטים מסומנים')+'</article>'}).join('')}</div>
  ${charts(rows,false)}
+ ${!preview?B("דוח שיטות ותחומי שפה","methods"):""}
  ${!preview&&data.meets.length?B("דוחות מפגשי שפה להדפסה","historyMeet"):""}
  <div class="controls"><p class="note">קובץ הדוח אינו מוצפן. דוחות מפגשי השפה זמינים בהדפסה בנפרד. הקובץ כולל תאריכים, מזהי משימות וסימוני עזרה בלבד. לשיתוף ידני בהסכמה ובערוץ מוגן.</p>
  ${preview?B('סגירת דוח חיצוני','closeReport'):B('הורדת דוח לקלינאית','exportReport')} ${B('הדפסה','print')}
@@ -329,7 +570,7 @@ async function pull(a){
  const x=clean(JSON.parse(new TextDecoder().decode(plain)));data=x;a.rev=obj.rev;a.dirty=false;account=a
 }
 function accountPage(){
- show('account',`<div class="box"><h1>חשבון המסע</h1><p>גרסת ניסוי פרטית. השתמשו בנתוני דמה. לכל ילד חשבון נפרד. הסנכרון ידני וכולל את המסע ומפגשי השפה, ללא קול, תמלול או שמות.</p>
+ show('account',`<div class="box"><h1>חשבון המסע</h1><p>גרסת ניסוי פרטית. השתמשו בנתוני דמה. לכל ילד חשבון נפרד. הסנכרון ידני וכולל את המסע, מפגשי השפה וסימוני הרמזים והצלילים, ללא קול, תמלול או שמות.</p>
  ${account?`<div class="note">גרסה ${account.rev} · ${account.dirty?'יש שינויים שטרם סונכרנו':'אין שינויים מקומיים בחשבון'}</div><p>לאחר תרגול שמרו במכשיר הזה. במכשיר השני טענו מהשרת. חיבור החשבון מסתיים ברענון או ביציאה.</p><div class="row">${B('שמירה מוצפנת בשרת','push','primary')}${B('טעינה מהשרת','pull')}${B('יציאה לחשבון המקומי','logout')}${B('מחיקת החשבון מהשרת','delete','danger')}</div>`:
  `<div class="note">הגישה באמצעות מפתח אישי. כל מי שמחזיק במפתח יכול לקרוא, לשנות או למחוק את החשבון. שמרו במנהל סיסמאות. אין שחזור מפתח.</div>
  <label>מפתח חשבון<input type="password" id="secret" autocomplete="off" dir="ltr"></label>${B('כניסה לחשבון קיים','login','primary')}<hr>
@@ -339,12 +580,13 @@ function accountPage(){
 }
 window.addEventListener('beforeunload',e=>{if(account?.dirty||busy){e.preventDefault();e.returnValue=''}})
 window.addEventListener('pagehide',stop)
-document.addEventListener('visibilitychange',()=>{if(document.hidden)stop()})
+document.addEventListener('visibilitychange',()=>{if(document.hidden){stop();if($('#acoustic')){document.querySelectorAll('[data-do^="sampleSound:"]').forEach(b=>b.disabled=false);$('#acoustic').textContent='ההקלטה נעצרה. אפשר לנסות שוב.'}}})
 document.addEventListener('click',async e=>{
  const el=e.target.closest('[data-do]');if(!el||busy)return
  const [action,arg]=el.dataset.do.split(':');notice('')
  if(!['clinic','print','exportPlan','exportReport'].includes(action))preview=null
  try{
+ if(['coach','probe','cue','choosePic','result','undoCoach','methods','talk','speakChat','voiceChat','nextChat','idea','sound','sampleSound'].includes(action))return coachEvent(action,arg)
  switch(action){
  case 'language':return language()
  case 'introMeet':return introMeet(+arg)
@@ -400,4 +642,4 @@ document.addEventListener('click',async e=>{
  }catch(err){notice(/[א-ת]/.test(err.message)?err.message:'לא ניתן להשלים את הפעולה. נדרש חיבור מאובטח ושרת פעיל.')}
  finally{busy=false;el.disabled=false}
 })
-if(location.hash==='#/language')language();else map()
+if(location.hash==='#/coach')coach();else if(location.hash==='#/language')language();else map()
