@@ -197,9 +197,10 @@ function historyMeet(){
 
 function validateCoach(x){
  if(!Array.isArray(x)||x.length>900)throw Error('יומן לא תקין')
- return x.map(({g,i,v,h,t})=>{
+ return x.map(({g,i,v,h,t,tried})=>{
  if(!idx(g,4)||!idx(i,6)||!idx(v,4)||!idx(h,3)||!Number.isSafeInteger(t)||t<1||t>Date.now()+86400000)throw Error('סימון לא תקין')
- return {g,i,v,h,t}
+ if(tried!==undefined&&typeof tried!=='boolean')throw Error('סימון ניסיון לא תקין')
+ return {g,i,v,h,t,...(tried===true&&h&&g<3?{tried:true}:{})}
  })
 }
 const domains=['הבנת מילים','שליפת מילים','הרחבת מסר','צליל פותח']
@@ -217,26 +218,59 @@ const DAY=86400000
 const stamp=r=>new Date(r.t).toLocaleDateString('he-IL')
 const records=g=>data.coach.filter(r=>r.g===g)
 const assessed=g=>records(g).filter(r=>r.v!==3)
+// The first subsequent presentation closes each observation, including skips.
+// A repeat cue without an explicit unaided attempt is inconclusive.
+function evidence(g,now=Date.now()){
+ const out=[null,[],[]],last=new Map()
+ for(const r of records(g)){
+  if(r.t>now)continue
+  const prior=last.get(r.i)
+  if(prior&&prior.h&&prior.v!==3){
+   const delay=r.t-prior.t
+   const status=r.v===3?'skip':delay<DAY?'early':r.h&&!r.tried?'unknown':r.v===0&&!r.h?'solo':'support'
+   out[prior.h].push({i:r.i,t:r.t,status})
+  }
+  last.set(r.i,r)
+ }
+ for(const r of last.values())if(r.h&&r.v!==3)
+  out[r.h].push({i:r.i,t:r.t,status:now-r.t>=DAY?'due':'waiting'})
+ return out
+}
+const measured=r=>r.status==='solo'||r.status==='support'
 function retention(g,h){
- const a=assessed(g),tested=[]
- a.forEach((r,n)=>{
-  if(r.h!==h)return
-  const next=a.slice(n+1).find(v=>v.i===r.i)
-  if(next&&next.t-r.t>=DAY)tested.push(next.h===0&&next.v===0)
- })
- return [tested.filter(Boolean).length,tested.length]
+ const a=evidence(g)[h].filter(measured)
+ return [a.filter(r=>r.status==='solo').length,a.length]
+}
+function compareHints(g){
+ const e=evidence(g)
+ const latest=h=>new Map(e[h].filter(measured).map(r=>[r.i,r.status==='solo']))
+ const a=latest(1),b=latest(2),shared=[...a.keys()].filter(i=>b.has(i))
+ const wins=m=>shared.filter(i=>m.get(i)).length
+ const gap=wins(a)-wins(b)
+ const preferred=shared.length>=3&&gap!==0?(gap>0?1:2):0
+ const reason=shared.length<3?'עדיין אין שלושה פריטים שנבדקו אחרי שני סוגי הרמזים. נחליף ביניהם.':
+ 'בקרב '+shared.length+' פריטים משותפים, הצלחות עצמאיות אחרי רמז משמעות · '+wins(a)+' ואחרי דגם קולי · '+wins(b)+'. '+(preferred?'אם יידרש רמז, נציע תחילה '+cueNames[preferred]+'.':'התוצאות שוות. נחליף בין הרמזים.')
+ return {preferred,reason}
+}
+function hintReport(g,h){
+ const a=evidence(g)[h],count=status=>a.filter(r=>r.status===status).length
+ const [ok,n]=retention(g,h)
+ return '<p>'+(n?'ללא עזרה בחזרה מאוחרת · '+ok+' מתוך '+n:'עדיין אין חזרות מאוחרות שניתן להשוות')+'</p>'+
+ '<small>ממתינים ליממה · '+count('waiting')+' | זמינים לחזרה · '+count('due')+'<br>לא נספרו · חזרה מוקדמת '+count('early')+', דילוג '+count('skip')+', רמז חוזר ללא תיעוד ניסיון עצמאי '+count('unknown')+'</small>'
 }
 function planFor(g){
- const a=assessed(g),last=a.slice(-6)
- const due=a.filter((r,n)=>r.v!==0&&Date.now()-r.t>=DAY&&!a.slice(n+1).some(x=>x.i===r.i))
- let i=due[0]?.i
- if(i===undefined){
- const seen=records(g).map(r=>r.i)
- i=Array.from({length:6},(_,n)=>(g+n)%6).sort((u,v)=>seen.lastIndexOf(u)-seen.lastIndexOf(v))[0]
- }
- const [x,y]=retention(g,1),[z,w]=retention(g,2)
- const preferred=y>=3&&w>=3&&x/y!==z/w?(x/y>z/w?1:2):1+a.filter(r=>r.h).length%2
+ const a=assessed(g),last=a.slice(-6),now=Date.now()
+ const latest=new Map(records(g).map(r=>[r.i,r]))
+ const due=[...latest.values()].filter(r=>[1,2].includes(r.v)&&now-r.t>=DAY).sort((u,v)=>u.t-v.t)
+ const available=Array.from({length:6},(_,n)=>(g+n)%6).sort((u,v)=>(latest.get(u)?.t||0)-(latest.get(v)?.t||0))
+ const i=due[0]?.i??available[0]
+ const preferred=compareHints(g).preferred||1+a.filter(r=>r.h).length%2
  return {g,i,preferred,due:due.length>0,weight:last.length<3?10-last.length:(last.filter(r=>r.v!==0).length+1)/(last.length+2)+(due.length?1:0)}
+}
+const cueButtons=preferred=>'<small>אם צריך, בחרו רמז אחד. הפעם מוצע '+cueNames[preferred]+'.</small><div class="row">'+[1,2].map(h=>B(cueNames[h],'cue:'+h,h===preferred?'primary':'')).join('')+'</div>'
+function delayedPrompt(g,i){
+ const prev=records(g).filter(r=>r.i===i).at(-1)
+ return !!(prev&&prev.h&&prev.v!==3&&Date.now()-prev.t>=DAY)
 }
 function caution(){
  let flags=domains.filter((_,g)=>{
@@ -265,7 +299,7 @@ function probe(g,picture,step){
  show('map',`<div class="box"><small>${domains[g]}${step===undefined?'':' · משימה '+(step+1)+' מתוך 3'}</small><h1>${q}</h1>
  ${g===0?'<div class="symbols">'+choices.map(j=>'<button aria-label="'+stimuli[j][1]+'" data-do="choosePic:'+j+'">'+stimuli[j][0]+'</button>').join('')+'</div>':'<div class="target">'+(g===2?stimuli[i][4]+' ':'')+pic+'</div>'}
  <p role="status" id="answer"></p><p>${['הקריאו את השאלה. אפשר להצביע בלי לדבר.','אל תגידו את שם התמונה מראש. קבלו גם מילה מתאימה בשפת הבית. אם המושג אינו מוכר, דלגו.','אפשר לתאר במילים או בסמלים. כל תיאור מתאים שמחבר דמות ופעולה מתקבל.'][g]}</p>
- <div id="cues"><small>אם צריך, בחרו רמז אחד. הפעם מוצע ${cueNames[preferred]}.</small><div class="row">${[1,2].map(h=>B(cueNames[h],'cue:'+h,h===preferred?'primary':'')).join('')}</div></div>
+ <div id="cues">${delayedPrompt(g,i)?'<div class="note">חזרה אחרי יממה לפחות. חכו לתגובה בלי לתת רמז. אם כבר עזרתם בלי ניסיון עצמאי, סמנו ״לא ניתן להעריך״.</div>'+B('ניסינו לבד והיה קשה · הצגת רמזים','showHints'):cueButtons(preferred)}</div>
  <h2>סימון המבוגר</h2><div class="row"><button data-do="result:0" class="primary" id="success">הצליח ללא עזרה</button>${B('עדיין קשה','result:2')}${B('לא ניתן להעריך','result:3')}</div></div>${B('עצירה','coach')}`)
 }
 function cue(h){
@@ -273,13 +307,13 @@ function cue(h){
  item.h=h
  $('#cues').textContent=h===1?(g===2?'מה אפשר לעשות עם הדבר הזה? ':'')+meaning:
  ['אמרו שוב לאט ״איפה '+name+'?״','השמיעו את תחילת המילה ״'+first+'״','התחילו ב״אני רואה…״. דוגמה אפשרית אחרי הניסיון: '+sentence][g]
- $('#success').textContent='הצליח אחרי הרמז'
+ $('#success').disabled=false;$('#success').textContent='הצליח אחרי הרמז'
 }
 function recordCoach(v){
  if(!item)return
  if(data.coach.length>=900)return notice('יומן התרגול מלא. הדפיסו את הדוח לפני איפוס.')
- const {g,i,h,step}=item;item=null
- data.coach.push({g,i,h,v:h&&v===0?1:v,t:Date.now()});save()
+ const {g,i,h,step,tried}=item;item=null
+ data.coach.push({g,i,h,v:h&&v===0?1:v,t:Date.now(),...(tried&&h?{tried:true}:{})});save()
  const next=step===undefined?'':step<2?B('למשימה הבאה','compareStep:'+(i*3+step+1),'primary'):B('להשוואת התצפיות','methods','primary')
  show('map',hero('תודה על הניסיון!',next+'<p>'+(step===0?'עכשיו אפשר לתאר מה קורה עם החפץ.':step===1?'עכשיו אפשר לבקש מהילד להצביע על החפץ.':['אפשר לנסות הוראה דומה בסידור השולחן.','נסו לשיים חפץ אחר בבית בלי להקדים רמז.','הרחיבו את המסר של הילד במילה אחת.','אין צורך לדרוש חזרה. אם יש ספק, התייעצו עם קלינאית.'][g])+'</p>'+B('לתוכנית המעודכנת','coach',next?'':'primary')+' '+(step===2?'':B('לדוח','methods'))+' '+B('ביטול הסימון האחרון',step===undefined?'undoCoach':'undoCoach:'+(i*3+step)))+caution())
 }
@@ -337,11 +371,11 @@ function methods(){
  let a=assessed(g),solo=a.filter(r=>r.v===0).length
  return '<article><b>'+name+'</b>'+(a.length?'<span>'+(g===3?'צליל היעד לפי המבוגר':'עצמאיות')+' · '+solo+' מתוך '+a.length+'</span><progress max="'+a.length+'" value="'+solo+'"></progress>':'עדיין אין תצפיות')+
  (g===3?'הסימון מתאר מה שמע המבוגר, בלי ציון אוטומטי.':[1,2].map(h=>{
- const group=a.filter(r=>r.h===h),[ok,n]=retention(g,h)
- return '<p>'+cueNames[h]+' · הצלחה עם הרמז '+group.filter(r=>r.v===1).length+' מתוך '+group.length+'<br>בפעם הבאה ללא רמז אחרי יממה לפחות · '+ok+' מתוך '+n+'</p>'
- }).join(''))+'<small>'+a.slice(-5).map(r=>stamp(r)+' · '+(g===3?soundWords[r.i]:stimuli[r.i][1])+' · '+(g===3?(r.v===0?'נשמע היעד':'נשמע אחרת'):outcomes[r.v])).join('<br>')+'</small></article>'
+ const group=a.filter(r=>r.h===h)
+ return '<p>'+cueNames[h]+' · הצלחה עם הרמז '+group.filter(r=>r.v===1).length+' מתוך '+group.length+'</p>'+hintReport(g,h)
+ }).join('')+'<p class="note">'+compareHints(g).reason+'</p>')+'<small>'+a.slice(-5).map(r=>stamp(r)+' · '+(g===3?soundWords[r.i]:stimuli[r.i][1])+' · '+(g===3?(r.v===0?'נשמע היעד':'נשמע אחרת'):outcomes[r.v])).join('<br>')+'</small></article>'
  }).join('')+
- '<p>הספירה המאוחרת בודקת את הניסיון הבא באותו פריט כאשר חלפה יממה לפחות. אחרי שלוש חזרות כאלה לכל שיטה, ההצעה מעדיפה את השיטה שאחריה נצפו יותר הצלחות עצמאיות באופן יחסי. אחרת מחליפים בין השיטות. אין כאן הוכחת יעילות.</p>'+B('הדפסה','print')+' '+B('חזרה לתוכנית','coach')+'</div>')
+ '<p>החזרה הבאה באותו תחום ובאותו פריט נספרת רק לאחר 24 שעות ועם ניסיון עצמאי מתועד. גם דילוג או חזרה מוקדמת סוגרים את התצפית הקודמת. להעדפת רמז משווים את החזרה המאוחרת האחרונה לכל שיטה בכל פריט משותף, משלושה פריטים ומעלה. אלה תצפיות ביתיות ואינן הוכחה ליעילות.</p>'+B('הדפסה','print')+' '+B('חזרה לתוכנית','coach')+'</div>')
 }
 let chat=null
 function talk(){
@@ -555,6 +589,11 @@ function coachEvent(action,arg){
  case 'compareStart':return comparisonStep(choosePicture()*3)
  case 'compareStep':return comparisonStep(+arg)
  case 'probe':return probe(+arg)
+ case 'showHints':
+  item.tried=true
+  $('#cues').innerHTML=cueButtons(item.preferred)
+  $('#success').disabled=true
+  return
  case 'cue':return cue(+arg)
  case 'choosePic':$('#answer').textContent=+arg===item.i?'מצאתם!':'ננסה להקשיב שוב?';return
  case 'result':return recordCoach(+arg)
@@ -737,7 +776,7 @@ document.addEventListener('click',async e=>{
  const [action,arg]=el.dataset.do.split(':');notice('')
  if(!['clinic','print','exportPlan','exportReport'].includes(action))preview=null
  try{
- if(['coach','compareIntro','compareStart','compareStep','probe','cue','choosePic','result','undoCoach','methods','talk','speakChat','voiceChat','nextChat','idea','storyBack','storyChoice','sound','sampleSound','resetSamples'].includes(action))return coachEvent(action,arg)
+ if(['coach','compareIntro','compareStart','compareStep','probe','cue','choosePic','showHints','result','undoCoach','methods','talk','speakChat','voiceChat','nextChat','idea','storyBack','storyChoice','sound','sampleSound','resetSamples'].includes(action))return coachEvent(action,arg)
  switch(action){
  case 'language':return language()
  case 'introMeet':return introMeet(+arg)
