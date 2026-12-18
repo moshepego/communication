@@ -1,0 +1,67 @@
+<!doctype html><html lang="he" dir="rtl"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; img-src data:; connect-src 'none'; base-uri 'none'"><title>ביחד • התנסות משפחתית</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#f6f7f2;color:#153950;font:19px/1.5 Arial,sans-serif}main,header{width:min(94%,830px);margin:24px auto}header,.row{display:flex;align-items:center;flex-wrap:wrap;gap:10px}header{justify-content:space-between}header b{font-size:25px}small{font-size:16px;color:#486272}section{background:white;border:1px solid #dae5df;border-radius:26px;padding:clamp(16px,4vw,36px);box-shadow:0 5px 0 #e2eae5}h1,h2,p{margin:0 0 16px}h1{line-height:1.2;font-size:clamp(28px,5vw,42px)}h2{font-size:23px}.intro,.note{background:#def4e9;border-radius:18px;padding:20px;margin-bottom:20px}.note{background:#edf3fa}.word{font:bold clamp(56px,12vw,100px)/1.6 Arial;text-align:center;padding:22px 0;background:#fff2cd;border-radius:24px;margin:22px 0}button,select{font:inherit;font-weight:bold;color:#153950;background:#fff;border:1px solid #b1c7d4;padding:13px 17px;border-radius:14px;cursor:pointer}button:hover{box-shadow:0 2px 6px #163e5026}button:focus-visible,select:focus-visible{outline:4px solid #cf7800}.go{background:#096554;color:white;border-color:transparent}.danger{color:#9f3030}label{display:block;margin:18px 0}input{width:23px;height:23px;vertical-align:middle}progress,select{width:100%;accent-color:#087a65}select{margin-top:6px}summary{cursor:pointer;font-weight:bold}details{margin:20px 0}table{width:100%;border-collapse:collapse;font-size:17px}td,th{padding:9px 4px;border-bottom:1px solid #cadbd8;text-align:right}#notice{color:#8e341a;font-weight:bold}footer{margin:22px auto;text-align:center}.wide{flex:1 1 160px}h1:focus{outline:none}@media print{header,footer,button,.controls,details{display:none}section{border:0;box-shadow:none;padding:0}main{margin:0 auto}tr{break-inside:avoid}}
+</style>
+<header><b>📖 ביחד</b><small>התנסות משפחתית · גרסה 1.0</small></header>
+<main><div id="notice" role="alert"></div><section id="app"></section><footer><small>בלי מיקרופון, בלי שם ובלי שליחה אוטומטית של תוצאות</small></footer></main>
+<script>
+const app=document.getElementById('app'),key='family-usability-1'
+const pairs=[['דָּג','גַּג'],['סוּס','תּוּת'],['כֶּלֶב','מֶלֶךְ'],['כַּדּוּר','בַּלּוֹן'],['חָתוּל','יָרוֹק'],['סֵפֶר','עֵמֶק']]
+const outcomes=['לבד','עם עזרה','עדיין לא','לא נבדק']
+const feedback=[['בהירות ההנחיות','ברורות','חלקית','דרוש הסבר'],['אורך הפעילות','מתאים','ארוך מדי','קצר מדי'],['מה הפריע?','לא נתקלנו בקושי','תצוגה','ניווט','תוכן','תקלה טכנית','אחר']]
+let state=null,demo=false,local=true,view='',pending=null
+function warn(){local=false;document.getElementById('notice').textContent='השמירה בדפדפן חסומה. רענון עלול למחוק את ההתקדמות. אפשר להוריד דוח בסוף.'}
+function read(){try{return localStorage.getItem(key)}catch{warn();return null}}
+let saved=read()
+try{state=JSON.parse(saved);if(state&&(!Array.isArray(state.rows)||state.rows.length>12||![0,1].includes(state.group)||!state.rows.every(x=>outcomes.includes(x))))throw Error()}catch{state=null;document.getElementById('notice').textContent='לא ניתן לקרוא את השמירה. התחלה חדשה תחליף אותה.'}
+function save(){
+ if(demo||!local)return
+ if(saved!==read()){alert('המידע השתנה בחלון אחר. המסך יתרענן.');location.reload();throw Error('conflict')}
+ try{let next=JSON.stringify(state);localStorage.setItem(key,next);saved=next}catch{warn()}
+}
+const btn=(name,fn,style='')=>'<button class="'+style+'" onclick="'+fn+'">'+name+'</button>'
+function render(title,html){app.innerHTML='<h1 tabindex="-1">'+title+'</h1>'+html;app.querySelector('h1').focus();scrollTo(0,0)}
+function home(){
+ if(demo){demo=false;state=JSON.parse(saved||'null')}
+ view='home'
+ render('קוראים מילים ביחד',`<div class="intro"><h2>שני סבבים קצרים · 12 מילים</h2><p>לילדים שכבר קוראים מילים מנוקדות. בסבב הראשון מתרגלים יחד. בשני בודקים איך הולך עם מילים אחרות.</p><b>אפשר לעצור בכל שלב. אין תחרות ואין ציון לילד.</b></div>
+ ${state?'<p>במכשיר הזה יש התנסות אחת. הושלמו '+state.rows.length+' מתוך 12. המשיכו רק אם זו ההתנסות שלכם.</p><div class="row">'+btn(state.finished?'לדוח השמור':'המשך ההתנסות','resume()','go')+btn('מחיקת ההתנסות','erase()','danger')+'</div>':'<div class="row">'+btn('להתחלת התנסות','consent()','go')+btn('הדגמה למבוגר','start(true)')+'</div>'}
+ <details><summary>מה בודקים ומה נשמר?</summary><p>בודקים את נוחות השימוש ואת בהירות ההנחיות. המילים החדשות לא הוצגו בסבב הראשון, אך ייתכן שהילד מכיר אותן ממקום אחר. ההבדלים בין הסבבים אינם מעידים על לקות או על השפעת טיפול.</p><p>תוצאות, חלוקת מילים ומשוב נשמרים בדפדפן הזה ללא הצפנה עד למחיקה. אין להשתמש במכשיר ציבורי. הדוח ניתן להורדה ידנית בלבד. מחיקה באפליקציה אינה מוחקת עותקים שהורדתם.</p></details>`)
+}
+function consent(){render('לפני שמתחילים',`<p>זו בדיקת שימושיות. אין כאן אבחון או המלצה לשינוי טיפול. הורה מלווה את הילד ומסמן את התשובות. אם הילד רוצה להפסיק או מתוסכל, עוצרים.</p><p>בכל פעם מציגים מילה אחת, מחכים לניסיון עצמאי ורק אחריו עוזרים. אם הילד מבקש לדלג או לא שמעתם היטב, סמנו ״לא נבדק״.</p>
+ <div class="note">התוצאות נשמרות במכשיר ללא הצפנה. אפשר למחוק במסך הבית. מי שמשתמש באותו דפדפן יוכל לצפות בהן.</div>
+ <form onsubmit="event.preventDefault();start(false)"><label><input required type="checkbox"> אני הורה או אפוטרופוס ומסכים לשמירה המקומית המתוארת.</label><label><input required type="checkbox"> הסברתי לילד שאפשר לעצור והוא מעוניין לנסות.</label><button class="go">מתחילים</button></form><br>${btn('חזרה','home()')}`)}
+function start(test){demo=test;state={group:crypto.getRandomValues(new Uint8Array(1))[0]%2,rows:[],finished:false,feedback:[]};save();step()}
+function resume(){if(state.finished)report();else if(state.rows.length===12)survey();else step()}
+const word=i=>pairs[i%6][i<6?state.group:1-state.group]
+function step(){
+ pending=null;view='step';let i=state.rows.length,second=i>=6
+ render((demo?'הדגמה · ':'')+(second?'מילים אחרות':'נתרגל ביחד'),`<small>סבב ${second?2:1} מתוך 2 · מילה ${i%6+1} מתוך 6</small><progress aria-label="מילים שהושלמו" max="12" value="${i}"></progress>
+ <div class="word">${word(i)}</div><p>${second?'המתינו לניסיון הראשון בלי רמז. אחרי הסימון אפשר לקרוא יחד.':'הזמינו את הילד לקרוא. אם צריך, הצביעו על האות הראשונה וקראו יחד.'}</p>
+ <div id="choices" class="row">${outcomes.map((v,j)=>btn(v,'mark('+j+')','wide '+(!j?'go':''))).join('')}</div>
+ <details><summary>איך לסמן?</summary>״לבד״ כולל תיקון עצמי ללא רמז. ״עם עזרה״ אם קרא בעזרת רמז או הדגמה. ״עדיין לא״ אם ניסה ולא הצליח. ״לא נבדק״ אם דילג או שיש ספק.</details>
+ <div class="row">${btn('הפסקה','pause()')}${i?btn('תיקון הסימון הקודם','undo()'):''}</div>`)
+}
+function mark(j){pending=j;document.getElementById('choices').innerHTML='<b>סומן · '+outcomes[j]+'</b>'+btn('אישור והמשך','advance()','go')+btn('שינוי','step()');document.querySelector('#choices button').focus()}
+function advance(){if(pending===null||view!=='step')return;state.rows.push(outcomes[pending]);pending=null;save()
+ if(state.rows.length===6){render('כל הכבוד, סיימנו סבב!', '<p>אפשר לנוח. בסבב הבא יהיו שש מילים אחרות. אפשר לדלג על כל מילה.</p><div class="row">'+btn('לסבב השני','step()','go')+btn('הפסקה','pause()')+btn('תיקון','undo()')+'</div>')}
+ else resume()}
+function undo(){if(state.rows.length){state.rows.pop();save();step()}}
+function pause(){render('עוצרים כאן',`<p>אישרנו ${state.rows.length} מילים מתוך 12. סימון שלא אושר לא נשמר.</p><div class="row">${btn('ממשיכים','resume()','go')}${btn(demo?'יציאה מההדגמה':'חזרה לבית','home()')}${btn('סיום מוקדם ומשוב','survey()')}</div>`)}
+function survey(){render('תודה על הזמן שלכם',`<p>משוב קצר להורה. אפשר להשאיר כל סעיף ריק.</p>${feedback.map(([name,...opts],i)=>'<label>'+name+'<select id="f'+i+'"><option value="">ללא תשובה</option>'+opts.map(o=>'<option>'+o+'</option>').join('')+'</select></label>').join('')}<div class="row">${btn('סיום וצפייה בדוח','finish()','go')}${state.rows.length?btn('תיקון הסימון האחרון','undo()'):''}${state.rows.length<12?btn('המשך הפעילות','step()'):''}</div>`)}
+function finish(){state.feedback=feedback.map((_,i)=>document.getElementById('f'+i).value);state.finished=true;save();report()}
+function payload(){return {version:'pilot-1',mode:demo?'הדגמה':'התנסות',completed:state.rows.length===12,group:state.group,items:state.rows.map((result,i)=>({round:i<6?1:2,word:word(i),result})),feedback:feedback.map(([q,...opts],i)=>[q,opts.includes(state.feedback?.[i])?state.feedback[i]:'ללא תשובה'])}}
+function report(){
+ let data=payload()
+ render((demo?'הדגמה · ':'')+(data.completed?'סיכום ההתנסות':'סיכום חלקי'),`<p>${state.rows.length} מתוך 12 מילים אושרו. דילוגים אינם נספרים כטעויות.</p>
+ ${['תרגול','מילים אחרות'].map((t,i)=>{let a=state.rows.slice(i*6,i*6+6),n=j=>a.filter(x=>x===outcomes[j]).length;return '<div class="note"><b>'+t+'</b><br>לבד '+n(0)+' · עם עזרה '+n(1)+' · עדיין לא '+n(2)+' · לא נבדק '+n(3)+' · ללא סימון '+(6-a.length)+'</div>'}).join('')}
+ <table><thead><tr><th>סבב</th><th>מילה</th><th>סימון</th></tr></thead><tbody>${data.items.map(x=>'<tr><td>'+x.round+'</td><td>'+x.word+'</td><td>'+x.result+'</td></tr>').join('')}</tbody></table>
+ <p>${data.feedback.map(a=>a.join(' · ')).join('<br>')}</p>
+ <p>גרסה 1.0 · קבוצה ${data.group+1}. הקושי של המילים עשוי להיות שונה בין הסבבים. אין להסיק מהדוח אבחנה או שינוי ביכולת הקריאה.</p>
+ <div class="controls"><p>${demo?'תוצאות ההדגמה אינן נשמרות.':'הקובץ כולל את הסימונים והמשוב המוצגים. הוא אינו מוצפן. הורדה אינה שולחת אותו לאיש.'}</p><div class="row">${demo?'':btn('הורדת נתונים (JSON)','download()','go')+btn('הדפסה / PDF','window.print()')}${btn('חזרה לבית','home()')}</div></div>`)
+}
+function download(){let a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify(payload(),null,2)],{type:'application/json'}));a.download='reading-pilot.json';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),5000)}
+function erase(){if(confirm('למחוק את ההתנסות במכשיר הזה?')){try{localStorage.removeItem(key);state=null;saved=null;home()}catch{warn()}}}
+window.onstorage=e=>{if(e.key===key||!e.key)location.reload()}
+home()
+</script></html>

@@ -1,0 +1,36 @@
+<!doctype html><html lang="he" dir="rtl"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; img-src data:; connect-src 'none'; base-uri 'none'"><title>ביחד • סיכום למנחה</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#f6f7f2;color:#153950;font:19px/1.5 Arial,sans-serif}main,header{width:min(94%,830px);margin:24px auto}header,.row{display:flex;align-items:center;flex-wrap:wrap;gap:10px}header{justify-content:space-between}header b{font-size:25px}small{font-size:16px;color:#486272}section{background:white;border:1px solid #dae5df;border-radius:26px;padding:clamp(16px,4vw,36px);box-shadow:0 5px 0 #e2eae5}h1,h2,p{margin:0 0 16px}h1{line-height:1.2;font-size:clamp(28px,5vw,42px)}h2{font-size:23px}.intro,.note{background:#def4e9;border-radius:18px;padding:20px;margin-bottom:20px}.note{background:#edf3fa}.word{font:bold clamp(56px,12vw,100px)/1.6 Arial;text-align:center;padding:22px 0;background:#fff2cd;border-radius:24px;margin:22px 0}button,select{font:inherit;font-weight:bold;color:#153950;background:#fff;border:1px solid #b1c7d4;padding:13px 17px;border-radius:14px;cursor:pointer}button:hover{box-shadow:0 2px 6px #163e5026}button:focus-visible,select:focus-visible{outline:4px solid #cf7800}.go{background:#096554;color:white;border-color:transparent}.danger{color:#9f3030}label{display:block;margin:18px 0}input{width:23px;height:23px;vertical-align:middle}progress,select{width:100%;accent-color:#087a65}select{margin-top:6px}summary{cursor:pointer;font-weight:bold}details{margin:20px 0}table{width:100%;border-collapse:collapse;font-size:17px}td,th{padding:9px 4px;border-bottom:1px solid #cadbd8;text-align:right}#notice{color:#8e341a;font-weight:bold}footer{margin:22px auto;text-align:center}.wide{flex:1 1 160px}h1:focus{outline:none}@media print{header,footer,button,.controls,details{display:none}section{border:0;box-shadow:none;padding:0}main{margin:0 auto}tr{break-inside:avoid}}
+</style>
+<header><b>📖 ביחד</b><small>סיכום למנחה · גרסה 1.0</small></header>
+<main><section><h1>סיכום למנחה</h1><p>בחרו רק קובצי JSON שנמסרו בהסכמה. בחרו קובץ אחד לכל התנסות. העיבוד מתבצע בדפדפן בלבד. בחירה חדשה מחליפה את הדוח הקודם.</p><div class="controls"><label>קובצי התנסות<input type="file" style="width:100%;height:auto" accept=".json" multiple></label></div><div id="out" role="status"></div></section></main><script>
+const pairs=[['דָּג','גַּג'],['סוּס','תּוּת'],['כֶּלֶב','מֶלֶךְ'],['כַּדּוּר','בַּלּוֹן'],['חָתוּל','יָרוֹק'],['סֵפֶר','עֵמֶק']]
+const outcomes=['לבד','עם עזרה','עדיין לא','לא נבדק']
+const feedback=[['בהירות ההנחיות','ברורות','חלקית','דרוש הסבר'],['אורך הפעילות','מתאים','ארוך מדי','קצר מדי'],['מה הפריע?','לא נתקלנו בקושי','תצוגה','ניווט','תוכן','תקלה טכנית','אחר']]
+
+let batch=0
+document.querySelector('input').onchange=async e=>{
+ const run=++batch,files=[...e.target.files],out=document.querySelector('#out')
+ out.textContent='קוראים את הקבצים…'
+ let valid=[],duplicates=0,seen=new Set()
+ for(const file of files){
+  try{
+   if(file.size>30000)continue
+   const x=JSON.parse(await file.text())
+   if(x.version!=='pilot-1'||x.mode!=='התנסות'||![0,1].includes(x.group)||!Array.isArray(x.items)||x.items.length>12||x.completed!==(x.items.length===12))continue
+   if(!x.items.every((a,i)=>a.round===(i<6?1:2)&&a.word===pairs[i%6][i<6?x.group:1-x.group]&&outcomes.includes(a.result)))continue
+   if(!Array.isArray(x.feedback)||x.feedback.length!==3||!x.feedback.every((a,i)=>a[0]===feedback[i][0]&&[...feedback[i].slice(1),'ללא תשובה'].includes(a[1])))continue
+   const sig=JSON.stringify([x.group,x.items.map(a=>a.result),x.feedback.map(a=>a[1])])
+   if(seen.has(sig))duplicates++
+   seen.add(sig);valid.push(x)
+  }catch{}
+ }
+ if(run!==batch)return
+ const complete=valid.filter(x=>x.completed).length
+ out.innerHTML='<h2>סבבים שהסתיימו במלואם · '+complete+' מתוך '+valid.length+'</h2><p>סיום מוקדם · '+(valid.length-complete)+' | קבצים שנפסלו · '+(files.length-valid.length)+'</p>'+
+ (duplicates?'<p class="note">נמצאו '+duplicates+' דוחות עם תשובות זהות לדוח אחר. כולם נספרו. ודאו שלא בחרתם עותקים כפולים.</p>':'')+
+ feedback.map(([q,...opts],i)=>'<h2>'+q+'</h2><p>'+[...opts,'ללא תשובה'].map(o=>o+' · '+valid.filter(x=>x.feedback[i][1]===o).length).join('<br>')+'</p>').join('')+
+ [1,2].map(r=>'<h2>סבב '+r+' · סימונים</h2><p>'+outcomes.map(o=>o+' · '+valid.flatMap(x=>x.items).filter(a=>a.round===r&&a.result===o).length).join(' / ')+'</p>').join('')+
+ '<p>הסיכום כולל רק קבצים שנבחרו. התנסות שננטשה ללא ייצוא אינה נספרת. אין להסיק מכאן שיעור הצלחה טיפולי.</p><button onclick="print()">הדפסת דוח</button>'
+}
+</script></html>
