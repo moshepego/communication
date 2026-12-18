@@ -47,7 +47,7 @@ const B=(text,action,cls='')=>'<button class="'+cls+'" data-do="'+action+'">'+te
 function stop(){
  gen++;stream?.getTracks().forEach(t=>t.stop());stream=null
  if(recording?.state==='recording')recording.stop()
- recording=null;if(url)URL.revokeObjectURL(url);url=null
+ recording=null;$('#listen audio')?.pause();if(url)URL.revokeObjectURL(url);url=null
  if(recognizer){recognizer.onresult=recognizer.onerror=recognizer.onend=null;recognizer.abort();recognizer=null}
  window.speechSynthesis?.cancel()
 }
@@ -405,35 +405,70 @@ function sound(){
  show('map',`<div class="box"><h1>מה שמענו בתחילת המילה?</h1>
  <p>בדיקת שמע ניסיונית למבוגר. הקליטו באותו קול ובאותו מרחק שתי דוגמאות של צליל ממושך, ואז את המילה. אין להקריא את שם האות.</p>
  <div class="target">${soundWords[i]}</div>
- <p>הקלטה מקומית של עד 3 שניות בכל לחיצה. רק לאחר הסכמה. הדוגמאות נמחקות ביציאה. אין להעביר הקלטות של ילדים לצורך הבדיקה.</p>
+ <p>הקלטה מקומית של עד 3 שניות. המתינו בשקט לסימן ״עכשיו״ לפני כל דוגמה. רק לאחר הסכמה. הדוגמאות נמחקות ביציאה. אין להעביר הקלטות של ילדים לצורך הבדיקה.</p>
  <div class="row">${['ססס','שׁשׁשׁ','מילת התרגול'].map((a,j)=>B('הקלטת '+a,'sampleSound:'+j)).join('')}</div>
  <div class="note" id="acoustic" role="status">נדרשות שלוש הקלטות. הבדיקה משווה תדרים בתחילת הקול בלבד. היא אינה מזהה פונמות באופן קליני.</div>
- <div id="listen"></div>
+ <div id="listen"></div>${B('עצירה ומחיקת הדוגמאות','resetSamples')}
  <h2>מה שמע המבוגר?</h2><p>אם נשמע צליל אחר, אל תתקנו על סמך המדידה. סמנו ספק כשאין ודאות.</p>
  <div class="row">${B('שמעתי '+(i%2?'שׁ':'ס'),'result:0')}${B('נשמע אחרת','result:2')}${B('לא בטוח','result:3')}</div></div>${B('יציאה בלי סימון','coach')}`)
 }
-function spectrum(y,sr){
- if(sr<22050)return null
- const len=Math.floor(sr*.025),features=[]
- let started=false,frames=0
- for(let k=0;k+len<y.length;k+=len){
- let power=0,cross=0
- for(let j=0;j<len;j++){power+=y[k+j]**2;if(j&&y[k+j]*y[k+j-1]<0)cross++}
- if(power/len<.00004){if(started)break;continue}
- started=true
- if(++frames>8)break
- if(cross/len<.075)continue
- let sum=0,total=0,peak=0
- for(let f=1000;f<=9500;f+=125){
- const w=2*Math.cos(2*Math.PI*f/sr);let u=0,v=0
- for(let j=0;j<len;j++){const a=y[k+j]+w*u-v;v=u;u=a}
- const p=Math.max(0,u*u+v*v-w*u*v)
- sum+=p;total+=p*f;peak=Math.max(peak,p)
+// Technical screening only. No diagnostic interpretation of frequency values.
+function inspectSound(y,sr){
+ const fail=reason=>({hz:null,reason})
+ if(!Number.isFinite(sr)||sr<22050||sr>192000)return fail('קצב הדגימה אינו מתאים. אפשר לסמן ידנית.')
+ const len=Math.floor(sr*.025),features=[],power=[],bands=[]
+ if(y.length<12*len)return fail('ההקלטה קצרה מדי. נסו שוב אחרי חצי שנייה של שקט.')
+ for(let k=0;k+len<=y.length;k+=len){
+  let sum=0,clipped=0
+  for(let j=k;j<k+len;j++){
+   if(!Number.isFinite(y[j]))return fail('שגיאה בנתוני הקול. הקליטו שוב.')
+   sum+=y[j]*y[j]
+   if(Math.abs(y[j])>=.99)clipped++
+  }
+  if(clipped>=len*.005)return fail('הקול חזק מדי ועלול להיות מעוות. התרחקו מעט מהמיקרופון.')
+  power.push(sum/len)
  }
- if(sum>0&&peak/sum<.65)features.push(total/sum)
+ const background=Math.max(...power.slice(0,8))
+ if(background>.0001)return fail('נשמע קול בתחילת ההקלטה. חכו בשקט עד שיופיע הסימן להתחיל.')
+ const threshold=Math.max(.00004,background*16)
+ const first=power.findIndex((v,i)=>i>=8&&v>=threshold)
+ if(first<0)return fail('הקול חלש ביחס לרקע. נסו במקום שקט יותר.')
+ for(let i=first;i<Math.min(first+8,power.length);i++){
+  if(power[i]<threshold)break
+  const k=i*len
+  let cross=0
+  for(let j=1;j<len;j++)if(y[k+j]*y[k+j-1]<0)cross++
+  if(cross/len<.075)break
+  let sum=0,total=0,peak=0
+  const bins=[]
+  for(let f=1000;f<=9500;f+=125){
+   const w=2*Math.cos(2*Math.PI*f/sr);let u=0,v=0
+   for(let j=0;j<len;j++){const a=y[k+j]+w*u-v;v=u;u=a}
+   const p=Math.max(0,u*u+v*v-w*u*v)
+   bins.push(p);sum+=p;total+=p*f;peak=Math.max(peak,p)
+  }
+  if(!sum||peak/sum>=.65)break
+  // Reject broadband inputs with no dominant 2 kHz region.
+  let windowPower=0,strongest=0
+  for(let j=0;j<bins.length;j++){
+   windowPower+=bins[j]-(j>=16?bins[j-16]:0)
+   strongest=Math.max(strongest,windowPower)
+  }
+  bands.push(strongest/sum)
+  features.push(total/sum)
  }
- if(features.length<3)return null
- return features.sort((a,b)=>a-b)[Math.floor(features.length/2)]
+ if(features.length<4)return fail('אין מספיק צליל פותח ברור. נסו שוב או סמנו ידנית.')
+ if(bands.filter(x=>x>=.45).length<Math.ceil(bands.length*.6))return fail('התדרים מפוזרים מדי להשוואה. נסו בסביבה שקטה יותר.')
+ features.sort((a,b)=>a-b)
+ if(features.at(-1)-features[0]>1200)return fail('תחילת הקול אינה יציבה. הקליטו בלי רעשים נוספים.')
+ return {hz:features[Math.floor(features.length/2)],reason:''}
+}
+function spectrum(y,sr){return inspectSound(y,sr).hz}
+function resetSamples(){
+ stop();samples=[]
+ $('#listen').replaceChildren()
+ document.querySelectorAll('[data-do^="sampleSound:"]').forEach(b=>b.disabled=false)
+ $('#acoustic').textContent='הדוגמאות נמחקו. אפשר להתחיל מחדש.'
 }
 function contrast(s){
  if(![0,1,2].every(j=>Number.isFinite(s[j])))return 'נדרשות דוגמאות ברורות יותר. הושלמו '+s.filter(Number.isFinite).length+' מתוך 3.'
@@ -444,6 +479,8 @@ function contrast(s){
 async function sampleSound(j){
  stop();const version=gen,box=$('#acoustic')
  const toggle=on=>document.querySelectorAll('[data-do^="sampleSound:"]').forEach(b=>b.disabled=on)
+ $('#listen').replaceChildren()
+ const label=['ס׳','שׁ׳','מילת התרגול'][j]
  toggle(true);samples[j]=null;box.textContent='ממתינים למיקרופון…'
  try{
  const s=await navigator.mediaDevices.getUserMedia({audio:true})
@@ -459,11 +496,14 @@ async function sampleSound(j){
  url=URL.createObjectURL(blob);const audio=new Audio(url);audio.controls=true;$('#listen').replaceChildren(audio)
  ctx=new AudioContext();const buf=await ctx.decodeAudioData(await blob.arrayBuffer())
  if(gen!==version)return
- samples[j]=spectrum(buf.getChannelData(0),buf.sampleRate)
- box.textContent=contrast(samples)
- }catch{box.textContent='לא ניתן לנתח את הקול. אפשר לסמן ידנית.'}finally{ctx?.close();toggle(false)}
+ const result=inspectSound(buf.getChannelData(0),buf.sampleRate)
+ samples[j]=result.hz
+ box.textContent=label+' · '+(result.reason||contrast(samples))
+ }catch{if(gen===version)box.textContent='לא ניתן לנתח את הקול. אפשר לסמן ידנית.'}finally{ctx?.close();if(gen===version)toggle(false)}
  }
- m.start();box.textContent='מקליטים כעת…';setTimeout(()=>{if(m.state==='recording')m.stop()},3000)
+ m.start();box.textContent='מקליטים רקע · המתינו בשקט…'
+ setTimeout(()=>{if(gen===version&&m.state==='recording')box.textContent='עכשיו · '+label},500)
+ setTimeout(()=>{if(m.state==='recording')m.stop()},3000)
  }catch{if(version===gen){stop();toggle(false);box.textContent='אין גישה למיקרופון. אפשר לסמן ידנית.'}}
 }
 function coachEvent(action,arg){
@@ -483,6 +523,7 @@ function coachEvent(action,arg){
  case 'storyChoice':return storyChoice(+arg)
  case 'idea':$('#idea').textContent=chat.turn===2?'אפשר לבחור למשל '+chatOptions()[0]:ideas[chat.turn];return
  case 'sound':return sound()
+ case 'resetSamples':return resetSamples()
  case 'sampleSound':return sampleSound(+arg)
  }
 }
@@ -646,13 +687,13 @@ function accountPage(){
 }
 window.addEventListener('beforeunload',e=>{if(account?.dirty||busy){e.preventDefault();e.returnValue=''}})
 window.addEventListener('pagehide',stop)
-document.addEventListener('visibilitychange',()=>{if(document.hidden){stop();if($('#acoustic')){document.querySelectorAll('[data-do^="sampleSound:"]').forEach(b=>b.disabled=false);$('#acoustic').textContent='ההקלטה נעצרה. אפשר לנסות שוב.'}}})
+document.addEventListener('visibilitychange',()=>{if(document.hidden){stop();if($('#acoustic')){resetSamples()}}})
 document.addEventListener('click',async e=>{
  const el=e.target.closest('[data-do]');if(!el||busy)return
  const [action,arg]=el.dataset.do.split(':');notice('')
  if(!['clinic','print','exportPlan','exportReport'].includes(action))preview=null
  try{
- if(['coach','probe','cue','choosePic','result','undoCoach','methods','talk','speakChat','voiceChat','nextChat','idea','storyBack','storyChoice','sound','sampleSound'].includes(action))return coachEvent(action,arg)
+ if(['coach','probe','cue','choosePic','result','undoCoach','methods','talk','speakChat','voiceChat','nextChat','idea','storyBack','storyChoice','sound','sampleSound','resetSamples'].includes(action))return coachEvent(action,arg)
  switch(action){
  case 'language':return language()
  case 'introMeet':return introMeet(+arg)
