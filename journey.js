@@ -247,21 +247,22 @@ function caution(){
 }
 function coach(){
  const plan=[0,1,2].map(planFor).sort((a,b)=>b.weight-a.weight)
- show('map',hero('מדברים עם נוּר','<p>מקשיבים, משחקים ומספרים יחד. מתחילים בניסיון עצמאי ומציעים רמז רק אם צריך.</p>'+B('שיחה עם נוּר','talk','primary')+' '+B('תרגול צלילים','sound'))+
+ show('map',hero('מדברים עם נוּר','<p>מקשיבים, משחקים ומספרים יחד. מתחילים בניסיון עצמאי ומציעים רמז רק אם צריך.</p>'+B('שיחה עם נוּר','talk','primary')+' '+B('תמונה אחת, שלוש משימות','compareIntro')+' '+B('תרגול צלילים','sound'))+
  '<div class="box"><h2>לפני התרגול</h2><p>להתנסות של מבוגרים בנתוני דמה. הסימונים מתארים תגובה במשימה, ללא אבחון. אם יש חשש, לא מחכים לתזכורת. באובדן יכולת שכבר נרכשה פנו בהקדם לרופא ילדים. בשינוי דיבור פתאומי פנו מיד לשירותי חירום. אפשר לעצור בכל רגע.</p>'+B('יש חשש לשמיעה, לנסיגה או לקושי מתמשך','care')+'</div>'+caution()+
  '<div class="box"><h2>הצעה למפגש הקרוב</h2><p>התחילו בתחום הראשון. הסדר מתעדכן לאחר כל סימון לפי היקף התרגול, הצורך בעזרה וחזרות אחרי יממה.</p>'+
  plan.map(({g,due},n)=>'<article><b>'+(n+1)+' · '+domains[g]+'</b><small>'+(due?'חזרה מאוחרת על פריט שנדרש בו סיוע':assessed(g).length<3?'היכרות ראשונית':'תרגול לפי הניסיונות האחרונים')+'</small>'+B('מתחילים','probe:'+g,n?'':'primary')+'</article>').join('')+'</div>'+
  B('דפוסים ושיטות לאורך זמן','methods')+' '+B('מפגש נוסף בהדרכת הורה','language'))
 }
 let item=null
-function probe(g){
+function probe(g,picture,step){
  item=planFor(g);item.h=0
+ if(picture!==undefined){item.i=picture;item.step=step}
  const {i,preferred}=item,[pic,n]=stimuli[i]
  const options=[i,(i+2)%6,(i+5)%6]
  const shift=(i+records(g).length)%3
  const choices=[...options.slice(shift),...options.slice(0,shift)]
  const q=['איפה התמונה של '+n+'?','איך קוראים למה שבתמונה?','מה קורה כאן? ספרו מי עושה מה.'][g]
- show('map',`<div class="box"><small>${domains[g]}</small><h1>${q}</h1>
+ show('map',`<div class="box"><small>${domains[g]}${step===undefined?'':' · משימה '+(step+1)+' מתוך 3'}</small><h1>${q}</h1>
  ${g===0?'<div class="symbols">'+choices.map(j=>'<button aria-label="'+stimuli[j][1]+'" data-do="choosePic:'+j+'">'+stimuli[j][0]+'</button>').join('')+'</div>':'<div class="target">'+(g===2?stimuli[i][4]+' ':'')+pic+'</div>'}
  <p role="status" id="answer"></p><p>${['הקריאו את השאלה. אפשר להצביע בלי לדבר.','אל תגידו את שם התמונה מראש. קבלו גם מילה מתאימה בשפת הבית. אם המושג אינו מוכר, דלגו.','אפשר לתאר במילים או בסמלים. כל תיאור מתאים שמחבר דמות ופעולה מתקבל.'][g]}</p>
  <div id="cues"><small>אם צריך, בחרו רמז אחד. הפעם מוצע ${cueNames[preferred]}.</small><div class="row">${[1,2].map(h=>B(cueNames[h],'cue:'+h,h===preferred?'primary':'')).join('')}</div></div>
@@ -277,18 +278,58 @@ function cue(h){
 function recordCoach(v){
  if(!item)return
  if(data.coach.length>=900)return notice('יומן התרגול מלא. הדפיסו את הדוח לפני איפוס.')
- const {g,i,h}=item;item=null
+ const {g,i,h,step}=item;item=null
  data.coach.push({g,i,h,v:h&&v===0?1:v,t:Date.now()});save()
- show('map',hero('תודה על הניסיון!', '<p>'+['אפשר לנסות הוראה דומה בסידור השולחן.','נסו לשיים חפץ אחר בבית בלי להקדים רמז.','הרחיבו את המסר של הילד במילה אחת.','אין צורך לדרוש חזרה. אם יש ספק, התייעצו עם קלינאית.'][g]+'</p>'+B('לתוכנית המעודכנת','coach','primary')+' '+B('לדוח','methods')+' '+B('ביטול הסימון האחרון','undoCoach'))+caution())
+ const next=step===undefined?'':step<2?B('למשימה הבאה','compareStep:'+(i*3+step+1),'primary'):B('להשוואת התצפיות','methods','primary')
+ show('map',hero('תודה על הניסיון!',next+'<p>'+(step===0?'עכשיו אפשר לתאר מה קורה עם החפץ.':step===1?'עכשיו אפשר לבקש מהילד להצביע על החפץ.':['אפשר לנסות הוראה דומה בסידור השולחן.','נסו לשיים חפץ אחר בבית בלי להקדים רמז.','הרחיבו את המסר של הילד במילה אחת.','אין צורך לדרוש חזרה. אם יש ספק, התייעצו עם קלינאית.'][g])+'</p>'+B('לתוכנית המעודכנת','coach',next?'':'primary')+' '+(step===2?'':B('לדוח','methods'))+' '+B('ביטול הסימון האחרון',step===undefined?'undoCoach':'undoCoach:'+(i*3+step)))+caution())
+}
+// Use existing journal entries so saved profiles and encrypted backups remain compatible.
+const compareOrder=[1,2,0]
+function recentPicture(i,now=Date.now()){
+ const recent=data.coach.filter(r=>r.i===i&&r.g<3&&r.t>=now-7*DAY&&r.t<=now)
+ return compareOrder.map(g=>recent.filter(r=>r.g===g).at(-1))
+}
+function choosePicture(){
+ // Favor an untouched picture so the naming prompt isn't preceded by its label.
+ const history=data.coach.filter(r=>r.g<3)
+ return stimuli.map((_,i)=>i).sort((a,b)=>history.findLastIndex(r=>r.i===a)-history.findLastIndex(r=>r.i===b))[0]
+}
+function comparisonIntro(){
+ show('map','<div class="box"><h1>תמונה אחת, שלוש משימות</h1>'+
+ '<p>תרגול למבוגר עם נתוני דמה. הכינו את הילד מראש לכך שאפשר לעצור, לדלג או להשיב בדרך שנוחה לו.</p>'+
+ '<ol><li>שיום · הציגו תמונה בלי לומר את שמה. קבלו גם מילה מוכרת בשפת הבית.</li><li>הבעה · הוסיפו דמות והזמינו תיאור במילים או בסמלים.</li><li>הבנה · אמרו את המילה ובקשו להצביע על התמונה בין שלוש אפשרויות.</li></ol>'+
+ '<div class="note">כדי לא לרמוז על השם מראש, השיום מופיע ראשון. תרגול חוזר, רמזים וסדר המשימות יכולים להשפיע על התשובות. אם המושג אינו מוכר, סמנו ״לא ניתן להעריך״.</div>'+
+ '<p>כל סימון נשמר בנפרד ביומן התרגול. אפשר לעצור אחרי כל משימה.</p><div class="row">'+B('להצגת התמונה','compareStart','primary')+B('חזרה','coach')+'</div></div>')
+}
+function comparisonStep(code){
+ if(!idx(code,stimuli.length*3))return
+ const step=code%3
+ probe(compareOrder[step],Math.floor(code/3),step)
 }
 function paired(){
- const comparable=[]
- for(let i=0;i<6;i++){
- const a=assessed(0).filter(r=>r.i===i).at(-1)
- const b=assessed(1).filter(r=>r.i===i).at(-1)
- if(a&&b&&Math.abs(a.t-b.t)<=7*DAY&&a.v===0&&b.v!==0)comparable.push(stimuli[i][1])
- }
- return comparable.length?'<div class="note"><b>זיהוי לעומת שיום</b><p>בתצפיות האחרונות בהפרש של עד שבוע הילד זיהה את התמונה בלי רמז, אך נזקק לעזרה או התקשה בשיום של '+comparable.join(', ')+'. נסו בהמשך תמונה אחרת של אותו חפץ ובדקו באיזו שפה המילה מוכרת. אין להסיק מכך על הפרעת שליפה.</p></div>':''
+ const now=Date.now()
+ const cards=stimuli.map(([icon,label],i)=>{
+  const rows=recentPicture(i,now)
+  if(!rows.some(Boolean))return ''
+  const [naming,expression,understanding]=rows
+  const complete=rows.every(r=>r&&r.v!==3)
+  const notes=[]
+  if(!complete)notes.push('התמונה חלקית. אין להסיק מסקנה על תחום שלא הוערך.')
+  if(understanding?.v===0&&[1,2].includes(naming?.v))
+   notes.push('הזיהוי היה עצמאי והשיום דרש עזרה או נותר קשה. נסו ביום אחר תמונה אחרת של אותו חפץ בשפה מוכרת.')
+  if(naming?.v===0&&[1,2].includes(expression?.v))
+   notes.push('השיום היה עצמאי. בתיאור נדרשה תמיכה או שהמשימה נותרה קשה. אפשר להדגים חיבור של דמות ופעולה.')
+  if(naming?.v===0&&[1,2].includes(understanding?.v))
+   notes.push('השיום היה עצמאי והבחירה בין התמונות הייתה קשה יותר. בדקו שההוראה והתמונות ברורות.')
+  if(rows.every(r=>r?.v===0))notes.push('שלוש התגובות סומנו כעצמאיות. נסו בהמשך דוגמה חדשה מחיי היום־יום.')
+  if(!notes.length)notes.push('אפשר לנסות שוב ביום אחר ולתעד אילו רמזים עזרו.')
+  return '<article><b>'+icon+' '+label+'</b>'+rows.map((r,j)=>{
+   const result=!r?'אין תצפית בשבוע האחרון':(r.v===3?'לא ניתן להעריך':outcomes[r.v]+(r.h?' · '+cueNames[r.h]:''))+' · '+stamp(r)
+   return '<div>'+domains[compareOrder[j]]+' · '+result+'</div>'
+  }).join('')+'<small>'+notes.join(' ')+'</small></article>'
+ }).join('')
+ return '<h2>אותה תמונה בתחומי שפה שונים</h2><p>הסימון האחרון בכל תחום בשבעת הימים האחרונים, כולל דילוג. התצפיות יכולות להגיע ממפגשים שונים. חשיפה קודמת למילה, שפת הבית וסדר המשימות עשויים להשפיע. ההשוואה אינה אבחון.</p>'+
+ (cards||'<p>עדיין אין תצפיות מהשבוע האחרון.</p>')+B('תרגול שלוש משימות','compareIntro')
 }
 function methods(){
  show('clinic','<div class="box"><h1>דפוסים ושיטות תרגול</h1><p>הנתונים מהמסלול ״מדברים עם נוּר״ בלבד. דילוגים וסימוני ספק אינם במכנה. מספר משימות קטן, שפות שונות או חשיפה מוקדמת למילה עשויים להשפיע.</p>'+caution()+paired()+
@@ -508,8 +549,11 @@ async function sampleSound(j){
 }
 function coachEvent(action,arg){
  switch(action){
- case 'undoCoach':data.coach.pop();save();return coach()
+ case 'undoCoach':data.coach.pop();save();return arg===undefined?coach():comparisonStep(+arg)
  case 'coach':return coach()
+ case 'compareIntro':return comparisonIntro()
+ case 'compareStart':return comparisonStep(choosePicture()*3)
+ case 'compareStep':return comparisonStep(+arg)
  case 'probe':return probe(+arg)
  case 'cue':return cue(+arg)
  case 'choosePic':$('#answer').textContent=+arg===item.i?'מצאתם!':'ננסה להקשיב שוב?';return
@@ -693,7 +737,7 @@ document.addEventListener('click',async e=>{
  const [action,arg]=el.dataset.do.split(':');notice('')
  if(!['clinic','print','exportPlan','exportReport'].includes(action))preview=null
  try{
- if(['coach','probe','cue','choosePic','result','undoCoach','methods','talk','speakChat','voiceChat','nextChat','idea','storyBack','storyChoice','sound','sampleSound','resetSamples'].includes(action))return coachEvent(action,arg)
+ if(['coach','compareIntro','compareStart','compareStep','probe','cue','choosePic','result','undoCoach','methods','talk','speakChat','voiceChat','nextChat','idea','storyBack','storyChoice','sound','sampleSound','resetSamples'].includes(action))return coachEvent(action,arg)
  switch(action){
  case 'language':return language()
  case 'introMeet':return introMeet(+arg)
