@@ -304,10 +304,11 @@ function methods(){
 }
 let chat=null
 function talk(){
- chat={turn:0,topic:'',q:'בואו נמציא סיפור. את מי נפגוש היום, כלב, חתול או חיה אחרת?'}
+ chat={turn:0,history:[],path:0,topic:'',q:'בואו נמציא סיפור. את מי נפגוש היום, כלב, חתול או חיה אחרת?'}
  show('chat',hero('שיחה עם נוּר','<p>שלושה סבבים של סיפור משותף. נוּר מגיב למילים מוכרות בשיחה מודרכת. אפשר להקליד במקום לדבר.</p>')+
- '<div class="box"><h2 id="question" aria-live="polite"></h2>'+B('הקראה מקומית','speakChat')+'<label>התשובה שלכם<input id="reply" maxlength="100" autocomplete="off"></label><div class="row">'+B('המשך השיחה','nextChat','primary')+B('אפשר רעיון?','idea')+'</div><p id="idea"></p><details><summary>מענה קולי בעברית</summary><p>זיהוי הדיבור של הדפדפן עשוי לשלוח קול לספק חיצוני. להתנסות מבוגר בלבד, בלי פרטים מזהים. התמלול מוצג לתיקון לפני המשך ולא נשמר במסע.</p>'+B('אני מבוגר ומאשר תמלול של התור הזה','voiceChat')+'<p role="status" id="voiceState"></p></details></div>'+B('סיום ומחיקת השיחה','coach'))
- $('#question').textContent=chat.q
+ '<div class="box"><h2 id="question" tabindex="-1" aria-live="polite"></h2><div id="conversationTools"></div>'+B('הקראה מקומית','speakChat')+'<label>התשובה שלכם<input id="reply" maxlength="100" autocomplete="off"></label><div class="row">'+B('המשך השיחה','nextChat','primary')+B('אפשר רעיון?','idea')+'</div><p id="idea" role="status"></p><details><summary>מענה קולי בעברית</summary><p>זיהוי הדיבור של הדפדפן עשוי לשלוח קול לספק חיצוני. להתנסות מבוגר בלבד, בלי פרטים מזהים. התמלול מוצג לתיקון לפני המשך ולא נשמר במסע.</p>'+B('אני מבוגר ומאשר תמלול של התור הזה','voiceChat')+'<p role="status" id="voiceState"></p></details></div>'+B('סיום ומחיקת השיחה','coach'))
+ $('#reply').addEventListener('keydown',e=>{if(e.key==='Enter'&&!e.isComposing){e.preventDefault();notice('');nextChat()}})
+ updateChat()
 }
 function voiceChat(){
  stop()
@@ -325,24 +326,74 @@ function speakChat(){
  if(!voice)return notice('אין קול עברי מקומי. המבוגר יכול להקריא את השאלה.')
  const u=new SpeechSynthesisUtterance(chat.q);u.voice=voice;u.lang=voice.lang;u.rate=.86;window.speechSynthesis.speak(u)
 }
-function nextChat(){
- const reply=$('#reply').value.trim().normalize('NFD').replace(/[\u0591-\u05c7]/g,'')
- if(!reply)return notice('אפשר לכתוב תשובה או לבקש רעיון.')
+const animals={כלב:'🐕',חתול:'🐈',ארנב:'🐇',ינשוף:'🦉',פיל:'🐘',ציפור:'🐦',דוב:'🐻',סוס:'🐎',צב:'🐢',דינוזאור:'🦕',אריה:'🦁',דג:'🐟',כלבה:'🐕',חתולה:'🐈',פרפר:'🦋'}
+const storyPaths=[
+ {match:/^(רעב[ה]?|רעבים|אכל[ה]?|אוכל[ת]?|אוכלים|ארוחה|בננה|תפוח)$/,q:'מה נכין יחד לארוחה?',options:['🍎 תפוח','🍌 בננה','🥪 כריך']},
+ {match:/^(ישן|ישנה|עייף|עייפה|עייפות|נרדם|נרדמה|לישון)$/,q:'איזה חלום יגיע בלילה?',options:['☁️ טיסה בעננים','🌊 יום בים','🎂 יום הולדת']},
+ {match:/^(משחק[ת]?|כדור|רץ|רצה|קפץ|קפצה|לשחק)$/,q:'מי עוד יצטרף למשחק?',options:['🐢 צב','🐦 ציפור','🐕 כלב']},
+ {match:/^(בוכה|בכה|עצוב[ה]?|פחד|מפחד[ת]?|נבהל[ה]?)$/,q:'איך אפשר לעזור?',options:['👂 להקשיב','💬 לשאול מה קרה','🫶 להציע חיבוק']},
+ {match:/^(הלך|הלכה|טיול|טייל|טיילה|לטייל|נסע|נסעה)$/,q:'לאן נצא לטיול?',options:['🌳 ליער','🏖️ לים','🏔️ להר']},
+ {q:'איך יסתיים הסיפור?',options:['🏠 חוזרים הביתה','👋 נפרדים','🎉 חוגגים']}
+]
+function chatOptions(){
+ return chat.turn===0?['🐕 כלב','🐈 חתול','🐇 ארנב','🦕 דינוזאור']:chat.turn===1?['🍽️ רעב','⚽ משחק','😴 עייפות','🌳 טיול']:storyPaths[chat.path].options
+}
+function updateChat(){
  stop()
- if(/^(די|להפסיק|מספיק|עצור|לא רוצה)/.test(reply))return coach()
- if(/לא יודע|אין לי רעיון/.test(reply))return $('#idea').textContent=ideas[chat.turn]
- let word=reply.match(/חתול|כלב|ארנב|ינשוף|פיל|ציפור|דוב|סוס|צב/)?.[0]
- if(!chat.turn){
- chat.topic=word?'ה'+word:'החיה שבסיפור'
- chat.q='נפגשנו עם '+chat.topic+'! מה קורה עכשיו?'
- }else if(chat.turn===1){
- const follow=/אכל|אוכל|רעב/.test(reply)?'מה נכין יחד לארוחה?':/ישנ|ישן|נרדם|עייף/.test(reply)?'איזה חלום יגיע בלילה?':/כדור|משחק|רץ/.test(reply)?'מי עוד יצטרף למשחק?':/בוכ|עצוב|פחד/.test(reply)?'איך אפשר לעזור?':'איך יסתיים הסיפור?'
- chat.q='נמשיך את הסיפור על '+chat.topic+'. '+follow
- }else{
- const title=chat.topic
- return show('map',hero('סיפרנו סיפור יחד','<p>הסיפור על '+title+' הסתיים. נסו לספר אותו שוב בבית, הפעם בתורות עם ההורה.</p>'+B('סיפור חדש','talk')+' '+B('לתוכנית','coach')))
+ $('#question').textContent=chat.q
+ $('#reply').value='';$('#idea').textContent='';$('#voiceState').textContent=''
+ $('#conversationTools').innerHTML='<small>תור '+(chat.turn+1)+' מתוך 3 · אפשר גם לבחור תמונה</small><div class="row">'+chatOptions().map((v,i)=>B(v,'storyChoice:'+i)).join('')+'</div>'+(chat.turn?B('תיקון התור הקודם','storyBack'):'')
+ $('#question').focus()
+}
+function chatBack(){
+ if(!chat.turn)return
+ const prior=chat.history.pop()
+ Object.assign(chat,prior)
+ updateChat()
+}
+function storyChoice(i){
+ const label=chatOptions()[i]
+ if(!label)return
+ $('#reply').value=label.split(' ').slice(1).join(' ')
+ nextChat()
+}
+function nextChat(){
+ stop()
+ const words=$('#reply').value.normalize('NFD').replace(/[\u0591-\u05bd\u05bf\u05c1\u05c2\u05c4\u05c5\u05c7]/g,'').match(/[א-ת]+/g)||[]
+ if(!words.length)return notice('אפשר להקליד בעברית, לבחור תמונה או לבקש רעיון.')
+ const reply=words.join(' ')
+ if(/^(אני )?לא רוצה (לעצור|להפסיק)$/.test(reply)){
+  $('#reply').value=''
+  $('#idea').textContent='נמשיך יחד. אפשר לבחור תמונה או לספר מה קורה.'
+  return
  }
- chat.turn++;$('#question').textContent=chat.q;$('#reply').value='';$('#idea').textContent='';$('#voiceState').textContent=''
+ if(/(?:^| )(די|מספיק|עצור|עצרי|תפסיק|תפסיקי|הפסקה|בוא נעצור|בואי נעצור|רוצה לעצור|רוצה להפסיק|לא בא לי|לא רוצה להמשיך|לא רוצה לשחק)(?: |$)/.test(reply)||['לא רוצה','אני לא רוצה','בוא נפסיק','אני רוצה הפסקה','לעצור','להפסיק'].includes(reply))return coach()
+ if(/(?:^| )(לא יודע|לא יודעת|אין לי רעיון|אפשר רעיון|עזרה|רמז)(?: |$)/.test(reply)){
+  $('#reply').value=''
+  $('#idea').textContent=chat.turn===2?'אפשר לבחור למשל '+chatOptions()[0]:ideas[chat.turn]
+  return
+ }
+ // Keep only allowlisted story tokens in memory. Never render user text as markup.
+ const candidates=words.flatMap((w,i)=>['לא','בלי','אין'].includes(words[i-1])?[]:[w,w.replace(/^ו?[בלמ]?ה?/,'')])
+ const word=candidates.findLast(w=>Object.hasOwn(animals,w))
+ const path=storyPaths.findIndex(s=>s.match&&candidates.some(w=>s.match.test(w)))
+ if(chat.turn===2){
+  const topic=chat.topic
+  const end=chatOptions().find(v=>reply===v.split(' ').slice(1).join(' '))
+  return show('map',hero('סיפרנו סיפור יחד','<p>סיפרנו על '+topic+'. '+(end?'בחרנו בסיום ״'+end+'״. ':'')+'נסו לספר שוב בבית, הפעם בתורות עם ההורה.</p>'+B('סיפור חדש','talk')+' '+B('לתוכנית','coach')))
+ }
+ const correction=chat.turn===1&&word&&/(^| )(בעצם|התכוונתי|במקום|טעיתי)( |$)/.test(reply)
+ if(!correction)chat.history.push({turn:chat.turn,topic:chat.topic,q:chat.q,path:chat.path})
+ if(!chat.turn||correction){
+  chat.topic=word?'ה'+word:'החיה שבסיפור'
+  chat.q=(correction?'בסדר, נעבור לסיפור על ':'נפגשנו עם ')+chat.topic+'! מה קורה עכשיו?'
+  chat.turn=1
+ }else{
+  chat.path=path<0?storyPaths.length-1:path
+  chat.q='נמשיך את הסיפור על '+chat.topic+'. '+storyPaths[chat.path].q
+  chat.turn=2
+ }
+ updateChat()
 }
 const ideas=['אולי נפגוש ארנב קטן?','אולי מצאנו כדור בדרך?','אפשר לסיים בחזרה הביתה.']
 // Exploratory frication comparison. Reference clips and features stay in memory.
@@ -428,7 +479,9 @@ function coachEvent(action,arg){
  case 'speakChat':return speakChat()
  case 'voiceChat':return voiceChat()
  case 'nextChat':return nextChat()
- case 'idea':$('#idea').textContent=ideas[chat.turn];return
+ case 'storyBack':return chatBack()
+ case 'storyChoice':return storyChoice(+arg)
+ case 'idea':$('#idea').textContent=chat.turn===2?'אפשר לבחור למשל '+chatOptions()[0]:ideas[chat.turn];return
  case 'sound':return sound()
  case 'sampleSound':return sampleSound(+arg)
  }
@@ -599,7 +652,7 @@ document.addEventListener('click',async e=>{
  const [action,arg]=el.dataset.do.split(':');notice('')
  if(!['clinic','print','exportPlan','exportReport'].includes(action))preview=null
  try{
- if(['coach','probe','cue','choosePic','result','undoCoach','methods','talk','speakChat','voiceChat','nextChat','idea','sound','sampleSound'].includes(action))return coachEvent(action,arg)
+ if(['coach','probe','cue','choosePic','result','undoCoach','methods','talk','speakChat','voiceChat','nextChat','idea','storyBack','storyChoice','sound','sampleSound'].includes(action))return coachEvent(action,arg)
  switch(action){
  case 'language':return language()
  case 'introMeet':return introMeet(+arg)
