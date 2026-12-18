@@ -8,7 +8,7 @@ const levels=[
 ].map(([icon,name,prompt,hint,list])=>({icon,name,prompt,hint,words:list.split('|')}))
 const rewards=['עלה זהב','מפרש קסום','כנפי פרפר','מדורת סיפורים'],tips=['כל ניסיון עוזר לי לגלות מה כדאי לתרגל.','אפשר לקחת הפסקה ולחזור אחר כך.','הכוכבים ניתנים על השתתפות, גם כשמבקשים עזרה.']
 const fragment=location.hash.slice(1),profile=/^[a-zA-Z0-9_-]{1,90}$/.test(fragment)?fragment:'guest',storage='journey-1-'+profile
-const empty=()=>({rows:[],run:null,plan:null})
+const empty=()=>({rows:[],run:null,plan:null,meets:[]})
 let data=empty(),account=null,screen='',tip=0,stream,recording,url,recognizer,gen=0,busy=false,preview=null,localOK=true
 const idx=(x,n)=>Number.isInteger(x)&&x>=0&&x<n
 function clean(x){
@@ -19,7 +19,9 @@ function clean(x){
  let plan=null,run=null
  if(x.plan){if(!idx(x.plan.g,4)||!idx(x.plan.tip,3))throw Error('משימה לא תקינה');plan={g:x.plan.g,tip:x.plan.tip}}
  if(x.run){let {g,ids,n}=x.run;if(!idx(g,4)||!Array.isArray(ids)||ids.length!==3||ids.some(i=>!idx(i,9))||!idx(n,3))throw Error('סבב לא תקין');run={g,ids,n}}
- return {rows,plan,run}
+ const meets=x.meets??[]
+ if(!Array.isArray(meets)||meets.length>200)throw Error('נתוני מפגש לא תקינים')
+ return {rows,plan,run,meets:meets.map(validateMeet)}
 }
 function load(){try{data=clean(JSON.parse(localStorage.getItem(storage)||'null')||empty())}catch{data=empty();localOK=false;notice('השמירה המקומית אינה זמינה. התרגול זמני בלבד.')}}
 load()
@@ -54,10 +56,135 @@ function recommend(){
  let evidence=levels.map((_,g)=>({g,rows:by(g)})).filter(x=>x.rows.length>=6&&new Set(x.rows.map(r=>r.i)).size>=3)
  return evidence.sort((a,b)=>model(b.rows)-model(a.rows))[0]
 }
+// Structured parent-mediated practice. Records are fixed choices only.
+function validateMeet(m){
+ const {goal,seed,start,time,steps,hint,ended}=m
+ if(!idx(goal,4)||!idx(seed,6)||!idx(start,2)||!Number.isSafeInteger(time)||time<=0||!Array.isArray(steps)||steps.length>5||steps.some(a=>!idx(a,4))||!idx(hint,3)||typeof ended!=='boolean'||(!ended&&steps.length===5))throw Error('נתוני מפגש לא תקינים')
+ return {goal,seed,start,time,steps,hint,ended}
+}
+const goals=[
+ ['👂','הבנת הוראות','מבצעים פעולה אחת ואז מנסים שתי פעולות ברצף.','בזמן סידור השולחן בקשו להניח כוס. אם מתאים, הוסיפו פעולה שנייה.'],
+ ['💬','בקשה ובחירה','מביעים רצון בדיבור, במחווה, בהצבעה או בלוח תקשורת.','במשחק הבא הציעו שתי אפשרויות אמיתיות וכבדו גם בחירה אחרת או סירוב.'],
+ ['🌱','הרחבת מסר','מחברים בין דמות לפעולה ומוסיפים פרט.','בתמונה משפחתית תארו מה קורה והוסיפו פרט למה שהילד הביע.'],
+ ['📚','סיפור ברצף','מספרים מה קרה קודם ומה קרה אחר כך.','לפני השינה בחרו שני אירועים מהיום וספרו עליהם לפי הסדר.']
+]
+const scenes=[
+ ['🐶','⚽','🌳','כלב','כדור','הכלב משחק בכדור ליד העץ'],
+ ['🐈','🛏️','🌙','חתול','מיטה','החתול ישן במיטה בלילה'],
+ ['🐰','🥕','🏡','ארנב','גזר','הארנב אוכל גזר בבית'],
+ ['🐦','🍎','🌳','ציפור','תפוח','הציפור מנקרת תפוח על העץ'],
+ ['🧒','📖','🛋️','ילד','ספר','הילד קורא ספר על הספה'],
+ ['👧','🧸','🏡','ילדה','דובי','הילדה מחבקת דובי בבית']
+]
+const tales=[
+ ['🌱','💧','🌻','שתלנו שתיל','השקינו אותו','צמח פרח'],
+ ['☁️','🌧️','☂️','הגיע ענן','ירד גשם','פתחנו מטרייה'],
+ ['🧺','🍎','🥧','לקחנו סל','קטפנו תפוחים','אפינו עוגה'],
+ ['🎁','🧸','😊','קיבלנו מתנה','מצאנו דובי','שמחנו'],
+ ['🥣','🍪','😋','הכנו בצק','אפינו עוגיות','טעמנו אותן'],
+ ['🏖️','🏰','🌊','הלכנו לים','בנינו ארמון בחול','גל שטף אותו']
+]
+const outcomes=['ללא רמז','עם עזרה','ניסינו ועדיין קשה','דילוג']
+const stages=['היכרות','משחק משותף','עוד ניסיון','שינוי קטן','דוגמה חדשה']
+const current=()=>data.meets.at(-1)
+function levelAt(m,n){
+ let l=m.start
+ for(const v of m.steps.slice(0,n)){if(v===0)l=1;else if(v===1||v===2)l=0}
+ return l
+}
+function promptFor(m,n){
+ const k=(m.seed+n)%6,l=levelAt(m,n),[a,b,c,u,v,line]=scenes[k]
+ const [i,j,z,first,then,last]=tales[k]
+ switch(m.goal){
+ case 0:{
+ const rev=k%2===1
+ return [[...(rev?[b,a]:[a,b]),c],l?'הצביעו קודם על '+u+' ואז על '+v:'איפה יש כאן '+u+'?',l?'חלקו את ההוראה לשניים. התחילו ב״איפה יש כאן '+u+'?״':'תארו את מה שמחפשים בלי להצביע עליו.', 'הצביעו על '+u+(l?' ואחר כך על '+v:'')+' ותארו את מה שעשיתם.',rev?[1,0]:[0,1]]
+ }
+ case 1:return [[a,b],l?'מה נבחר ומה נעשה עם זה?':'מה נבחר למשחק?', 'הציעו בקול ״'+u+' או '+v+'?״ ואפשרו גם סירוב.', 'הדגימו בחירה משלכם. ״בחרתי בתמונה של '+u+'״. עכשיו תנו לילד תור בלי לדרוש חזרה.']
+ case 2:return [[a,b,c],l?'מה קורה כאן? הוסיפו איפה או מתי.':'מי בתמונה ומה קורה?', 'הצביעו על הדמות. התחילו ב״אני רואה…״ וחכו להמשך.', 'הציעו דוגמה אחת. ״'+line+'״. גם רעיון אחר מתאים.']
+ case 3:return [l?[i,j,z]:[i,j],l?'מה קרה בהתחלה, באמצע ובסוף?':'מה קרה קודם ומה אחר כך?', 'התחילו ב״'+first+'״. הצביעו על התמונה הבאה וחכו.', 'ספרו יחד. ״'+first+', ואז '+then+(l?', ובסוף '+last:'')+'״. קבלו גם סיפור שונה.']
+ }
+}
+function language(){
+ const m=current(),open=m&&!m.ended
+ show('map',hero('מפגש שפה עם נוּר','<p>חמישה משימות קצרות עם מבוגר. הילד יכול לדבר, להצביע, לסמן או להשתמש באמצעי התקשורת הרגיל שלו.</p>'+B('מתי לפנות להערכה?','care'))+
+ '<div class="box"><b>לפני שמתחילים</b><p>זו גרסת תרגול ניסיונית. הנתונים נשמרים במסע המקומי או בחשבון בסנכרון ידני. התוכנה אינה מאבחנת או קובעת תדירות טיפול. נסו קודם כמבוגרים. אין צורך בשם או בהקלטה. עוצרים אם הילד מסרב או מתוסכל.</p>'+
+ (open?'<div class="note">'+goals[m.goal][1]+' · '+m.steps.length+' מתוך 5 סומנו</div><div class="row">'+B('ממשיכים במשחק','stepMeet','primary')+B('סיום מוקדם','endMeet')+'</div>':
+ '<h2>מה נרצה לתרגל?</h2><div class="grid">'+goals.map(([icon,title,desc],g)=>'<article><b>'+icon+' '+title+'</b><small>'+desc+'</small>'+B('בחירה והדגמה','introMeet:'+g,'primary')+'</article>').join('')+'</div>')+'</div>'+
+ (data.meets.length?B('היסטוריה ודוח','historyMeet'):''))
+}
+function introMeet(g){
+ const prev=data.meets.filter(m=>m.goal===g&&m.ended&&m.steps.some(v=>v!==3)).at(-1)
+ let ready=prev&&prev.steps.filter(v=>v!==3).slice(-2).join('')==='00'
+ const test={goal:g,seed:(data.meets.filter(m=>m.goal===g).length+5)%6,start:0,steps:[]}
+ const [icons,q,,model]=promptFor(test,0)
+ show('map','<div class="box"><h1>'+goals[g][1]+'</h1><p>הדגמה למבוגר בלבד · זו דוגמה נפרדת מהמשימות במפגש.</p><div class="target">'+icons.join(' ')+'</div><h2>'+q+'</h2><p>'+model+'</p><div class="note">'+(ready?'בשני הניסיונות האחרונים שנבדקו לא נדרש רמז. אפשר לנסות הרחבה.':'אפשר להתחיל בצעד אחד ולתת זמן לתגובה.')+'</div><p>בקשו את הסכמת הילד לשחק. התחילו רק אם הוא מעוניין.</p><div class="row">'+B('התחלה פשוטה','newMeet:'+g,ready?'':'primary')+B('התחלה מורחבת','newMeet:'+(g+4),ready?'primary':'')+B('חזרה','language')+'</div></div>')
+}
+function newMeet(code){
+ if(current()&&!current().ended)return language()
+ const goal=code%4
+ if(data.meets.length>=200)return notice('הגיעו ל־200 מפגשים. הדפיסו את הסיכום לפני איפוס המסע.')
+ data.meets.push({goal,seed:data.meets.filter(m=>m.goal===goal).length%6,start:Number(code>=4),time:Date.now(),steps:[],hint:0,ended:false})
+ save();stepMeet()
+}
+let touches=[]
+function describe(m,n,i){
+ const k=(m.seed+n)%6
+ if(m.goal===3)return tales[k][3+i]
+ if(i===2)return ['עץ','ירח','בית','עץ','ספה','בית'][k]
+ return scenes[k][3+(m.goal===0&&k%2?1-i:i)]
+}
+function stepMeet(){
+ const m=current(),n=m.steps.length,[icons,q,h,example]=promptFor(m,n)
+ touches=[]
+ show('map',`<div class="box"><small>${goals[m.goal][1]} · ${stages[n]} · ${n+1} מתוך 5</small><progress max="5" value="${n}" aria-label="משימות שסומנו"></progress>
+ <h1>${q}</h1><p>המבוגר מקריא ומחכה. אפשר לגעת בתמונות או להגיב בדרך אחרת.</p>
+ <div class="symbols">${icons.map((a,i)=>'<button aria-label="'+describe(m,n,i)+'" data-do="symbol:'+i+'">'+a+'</button>').join('')}</div>
+ <div role="status" id="reaction"></div>
+ <div class="row">${B('הקראה מקומית','readMeet')}${m.hint<2?B(m.hint?'הדגמה':'רמז להורה','hintMeet'):''}</div>
+ ${m.hint?'<div class="note">'+(m.hint===1?h:example)+'</div>':''}
+ <h2>איך הועבר המסר?</h2><small>סמנו לפי תגובת הילד לפני ההדגמה. מחווה עצמאית נחשבת גם היא. אם ניתן רמז, בחרו ״עם עזרה״.</small>
+ <div class="row">${outcomes.map((v,i)=>B(v,'rateMeet:'+i,i===0?'primary':'')).join('')}</div>
+ <hr><div class="row">${n?B('תיקון קודם','undoMeet'):''}${B('הפסקה','language')}${B('סיום מוקדם','endMeet')}</div></div>`)
+}
+function touchMeet(i){
+ const m=current(),n=m.steps.length,[icons,,,,sequence]=promptFor(m,n)
+ let el=$('#reaction')
+ if(m.goal===1){el.textContent='בחרתי '+icons[i]+' · עכשיו תורך לבחור!';return}
+ if(m.goal!==0){el.textContent='בחרנו '+icons[i]+' · מה עוד אפשר לספר?';return}
+ const count=1+levelAt(m,n)
+ if(touches.length===count)touches=[]
+ touches.push(i)
+ el.textContent=touches.map(j=>icons[j]).join(' ← ')+' · '+(touches.length<count?'ומה אחר כך?':touches.every((j,k)=>j===sequence[k])?'מצאתם!':'אפשר להקשיב שוב או לבקש רמז.')
+}
+function rateMeet(v){
+ const m=current()
+ if(m.ended)return
+ m.steps.push(v);m.hint=0
+ if(m.steps.length===5)m.ended=true
+ save()
+ if(m.ended)return meetReport()
+ if(m.steps.slice(-2).join('')==='22')return show('map','<div class="box"><h1>נעצור לרגע</h1><p>שני ניסיונות היו קשים. אפשר לסיים ולשחק יחד בלי שאלות. אם הילד מעוניין להמשיך, המשימה הבאה תהיה פשוטה.</p><div class="row">'+B('סיום להיום','endMeet','primary')+B('הילד רוצה להמשיך','stepMeet')+B('תיקון קודם','undoMeet')+'</div></div>')
+ stepMeet()
+}
+function care(){
+ show('map','<div class="box"><h1>מתי לפנות לעזרה?</h1><p>אם יש אובדן של יכולת שפה או תקשורת שכבר נרכשה, פנו בהקדם לרופא הילדים. שינוי דיבור פתאומי, בפרט עם חולשה או בלבול, מחייב פנייה מידית לשירותי החירום.</p><p>אם יש חשש לשמיעה, פנו לבדיקת שמיעה. אם הקושי נמשך, משפיע על התפקוד או מדאיג אתכם, פנו לקלינאית תקשורת ולרופא הילדים. אין צורך להמתין לסיום התרגילים.</p><p>תרגול זה לא מעריך גמגום, הגייה או בליעה. אין לשנות תוכנית טיפול על בסיס התוצאות.</p>'+B('חזרה','language')+'</div>')
+}
+function meetCounts(m){return outcomes.map((v,i)=>v+' · '+m.steps.filter(a=>a===i).length).join('  |  ')}
+function meetReport(index=data.meets.length-1){
+ const m=data.meets[index],n=m.steps.filter(x=>x!==3).length
+ show('map','<div class="box"><h1>סיכום מפגש שפה</h1><p>'+goals[m.goal][1]+' · '+new Date(m.time).toLocaleDateString('he-IL')+' · '+(m.steps.length===5?'מפגש מלא':'מפגש חלקי')+'</p><p>'+meetCounts(m)+'</p>'+
+ m.steps.map((v,i)=>'<p><b>'+stages[i]+' · '+outcomes[v]+'</b><br>'+promptFor(m,i)[0].join(' ')+' '+promptFor(m,i)[1]+'</p>').join('')+
+ '<div class="note"><b>הצעה להמשך</b><p>'+(n?goals[m.goal][3]:'אין ניסיונות להערכה. אפשר לחזור בזמן שנוח לילד.')+'</p></div><small>דיווח הורה על תקשורת בכל דרך. אין כאן מדד להפקת דיבור או הערכה קלינית. בררו עם איש מקצוע מה כדאי לתרגל אם הקושי חוזר.</small><div class="row">'+B('הדפסת סיכום','print')+B('מתי לפנות להערכה?','care')+B('למפגשים','language','primary')+'</div></div>')
+}
+function historyMeet(){
+ show('map','<div class="box"><h1>מפגשי שפה</h1><p>לכל מפגש רמת קושי שיכולה להשתנות. הדוחות מבוססים על סימוני המבוגר.</p>'+data.meets.map((m,i)=>'<article><b>'+goals[m.goal][1]+' · '+new Date(m.time).toLocaleDateString('he-IL')+'</b>'+meetCounts(m)+B('לסיכום','reportMeet:'+i)+'</article>').reverse().join('')+B('חזרה','language')+'</div>')
+}
+
 function map(){
  const rec=recommend()
  show('map',hero('המסע של נוּר',`<b>⭐ ${data.rows.length} כוכבים · ${levels.filter((_,i)=>by(i).length>=3).length} מתוך 4 פרסים</b>
- <p id="tip">${tips[tip]}</p><div class="row">${B('נוּר, עוד טיפ','tip')}${data.run?B('ממשיכים בסבב','play','primary'):B('יוצאים לדרך','start:'+(data.plan?.g??rec?.g??0),'primary')}</div>`)+
+ <p id="tip">${tips[tip]}</p><div class="row">${B('מפגש שפה מודרך','language')}${B('נוּר, עוד טיפ','tip')}${data.run?B('ממשיכים בסבב','play','primary'):B('יוצאים לדרך','start:'+(data.plan?.g??rec?.g??0),'primary')}</div>`)+
  (data.plan?'<p class="note">משימת הבית · '+levels[data.plan.g].name+' · '+hints[data.plan.tip]+'</p>':'')+
  '<div class="grid">'+levels.map((l,g)=>{let n=by(g).length;return `<article><b><span class="stamp">${l.icon}</span> ${l.name}</b><small>${l.prompt}</small><progress aria-label="התקדמות לפרס" max="3" value="${Math.min(n,3)}"></progress><span>${n>=3?'🏅 '+rewards[g]+' · '+n+' כוכבים':n+' מתוך 3 בדרך לפרס'}</span>${B('כניסה לשלב '+(g+1),'start:'+g,'primary')}</article>`}).join('')+'</div>')
 }
@@ -152,7 +279,8 @@ function clinic(){
  <div class="grid">${levels.map((l,g)=>{let a=by(g,rows),last=new Map(a.map(r=>[r.i,r])),weak=[...last.values()].filter(r=>r.help)
  return '<article><b>'+l.name+'</b><span>עצמאיות '+a.filter(r=>!r.help).length+' · עם עזרה '+a.filter(r=>r.help).length+'</span><small>עזרה בניסיון האחרון בפריט</small>'+(weak.map(r=>l.words[r.i]).join(' · ')||'אין פריטים מסומנים')+'</article>'}).join('')}</div>
  ${charts(rows,false)}
- <div class="controls"><p class="note">קובץ הדוח אינו מוצפן. הוא כולל תאריכים, מזהי משימות וסימוני עזרה בלבד. לשיתוף ידני בהסכמה ובערוץ מוגן.</p>
+ ${!preview&&data.meets.length?B("דוחות מפגשי שפה להדפסה","historyMeet"):""}
+ <div class="controls"><p class="note">קובץ הדוח אינו מוצפן. דוחות מפגשי השפה זמינים בהדפסה בנפרד. הקובץ כולל תאריכים, מזהי משימות וסימוני עזרה בלבד. לשיתוף ידני בהסכמה ובערוץ מוגן.</p>
  ${preview?B('סגירת דוח חיצוני','closeReport'):B('הורדת דוח לקלינאית','exportReport')} ${B('הדפסה','print')}
  <label>פתיחת דוח מהמשפחה<input type="file" id="report" accept=".json"></label>
  <h2>בניית משימת בית</h2><label>תחום<select id="area">${levels.map(l=>'<option>'+l.name+'</option>').join('')}</select></label>
@@ -201,7 +329,7 @@ async function pull(a){
  const x=clean(JSON.parse(new TextDecoder().decode(plain)));data=x;a.rev=obj.rev;a.dirty=false;account=a
 }
 function accountPage(){
- show('account',`<div class="box"><h1>חשבון המסע</h1><p>גרסת ניסוי פרטית. השתמשו בנתוני דמה. לכל ילד חשבון נפרד. הסנכרון ידני ומכסה רק את המסע, ללא קול, תמלול או שמות.</p>
+ show('account',`<div class="box"><h1>חשבון המסע</h1><p>גרסת ניסוי פרטית. השתמשו בנתוני דמה. לכל ילד חשבון נפרד. הסנכרון ידני וכולל את המסע ומפגשי השפה, ללא קול, תמלול או שמות.</p>
  ${account?`<div class="note">גרסה ${account.rev} · ${account.dirty?'יש שינויים שטרם סונכרנו':'אין שינויים מקומיים בחשבון'}</div><p>לאחר תרגול שמרו במכשיר הזה. במכשיר השני טענו מהשרת. חיבור החשבון מסתיים ברענון או ביציאה.</p><div class="row">${B('שמירה מוצפנת בשרת','push','primary')}${B('טעינה מהשרת','pull')}${B('יציאה לחשבון המקומי','logout')}${B('מחיקת החשבון מהשרת','delete','danger')}</div>`:
  `<div class="note">הגישה באמצעות מפתח אישי. כל מי שמחזיק במפתח יכול לקרוא, לשנות או למחוק את החשבון. שמרו במנהל סיסמאות. אין שחזור מפתח.</div>
  <label>מפתח חשבון<input type="password" id="secret" autocomplete="off" dir="ltr"></label>${B('כניסה לחשבון קיים','login','primary')}<hr>
@@ -218,6 +346,23 @@ document.addEventListener('click',async e=>{
  if(!['clinic','print','exportPlan','exportReport'].includes(action))preview=null
  try{
  switch(action){
+ case 'language':return language()
+ case 'introMeet':return introMeet(+arg)
+ case 'newMeet':return newMeet(+arg)
+ case 'stepMeet':return stepMeet()
+ case 'hintMeet':current().hint++;save();return stepMeet()
+ case 'rateMeet':return rateMeet(+arg)
+ case 'endMeet':current().ended=true;save();return meetReport()
+ case 'symbol':return touchMeet(+arg)
+ case 'care':return care()
+ case 'historyMeet':return historyMeet()
+ case 'reportMeet':return meetReport(+arg)
+ case 'undoMeet':current().steps.pop();current().hint=0;save();return stepMeet()
+ case 'readMeet':{
+ const v=window.speechSynthesis?.getVoices().find(v=>v.localService&&/^he/i.test(v.lang))
+ if(!v)return notice('אין קול עברי מקומי במכשיר. הקריאו את השאלה בקול.')
+ const u=new SpeechSynthesisUtterance($('h1').textContent);u.lang=v.lang;u.voice=v;u.rate=.84;window.speechSynthesis.cancel();window.speechSynthesis.speak(u);return
+ }
  case 'map':return map()
  case 'progress':return progress()
  case 'clinic':return clinic()
@@ -255,4 +400,4 @@ document.addEventListener('click',async e=>{
  }catch(err){notice(/[א-ת]/.test(err.message)?err.message:'לא ניתן להשלים את הפעולה. נדרש חיבור מאובטח ושרת פעיל.')}
  finally{busy=false;el.disabled=false}
 })
-map()
+if(location.hash==='#/language')language();else map()
