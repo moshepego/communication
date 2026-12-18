@@ -378,8 +378,34 @@ function paired(){
  return '<h2>אותה תמונה בתחומי שפה שונים</h2><p>הסימון האחרון בכל תחום בשבעת הימים האחרונים, כולל דילוג. התצפיות יכולות להגיע ממפגשים שונים. חשיפה קודמת למילה, שפת הבית וסדר המשימות עשויים להשפיע. ההשוואה אינה אבחון.</p>'+
  (cards||'<p>עדיין אין תצפיות מהשבוע האחרון.</p>')+B('תרגול שלוש משימות','compareIntro')
 }
+function periodStats(g,now){
+ const rows=recent(g,now)
+ const split=now-14*DAY
+ function summarize(list){
+  const valid=list.filter(r=>r.v!==3)
+  return {n:valid.length,skips:list.length-valid.length,days:new Set(valid.map(stamp)).size,
+   last:new Map(list.map(r=>[r.i,r.v]))}
+ }
+ const before=summarize(rows.filter(r=>r.t<split))
+ const after=summarize(rows.filter(r=>r.t>=split))
+ const shared=[...before.last.keys()].filter(i=>before.last.get(i)<3&&after.last.get(i)<3)
+ const count=period=>shared.filter(i=>period.last.get(i)===0).length
+ return {before,after,shared,first:count(before),second:count(after)}
+}
+function periodReport(now=Date.now()){
+ const summary=p=>p.n+' תצפיות שניתן להעריך · '+p.days+' ימי תרגול עם תצפית · '+p.skips+' דילוגים או סימוני ספק'
+ return '<section id="periods"><h2>השוואת תרגול ביתי לקלינאית</h2><p>נכון ל־'+new Date(now).toLocaleString('he-IL')+
+ '. משווים את הסימון האחרון לכל פריט בכל תקופה. דילוג או ספק בסימון האחרון מוציאים את הפריט מההשוואה. הבדלים בתרגול או ברמזים יכולים להשפיע על התוצאות. אין להסיק מכאן שינוי קליני.</p>'+
+ domains.map((name,g)=>{
+  const {before,after,shared,first,second}=periodStats(g,now)
+  const label=g===3?'צליל היעד לפי המבוגר':'הצלחה ללא עזרה'
+  const words=g===3?soundWords:stimuli.map(s=>s[1])
+  return '<article><h3>'+name+'</h3><p>14 הימים הקודמים · '+summary(before)+'</p><p>14 הימים האחרונים · '+summary(after)+'</p>'+
+   (shared.length?'<b>'+label+' · קודם '+first+' מתוך '+shared.length+' · כעת '+second+' מתוך '+shared.length+'</b><p>פריטים משותפים · '+shared.map(i=>words[i]).join(' · ')+'</p>':'<p>אין פריטים משותפים שניתן להשוות.</p>')+'</article>'
+ }).join('')+'</section>'
+}
 function methods(){
- show('clinic','<div class="box"><h1>דפוסים ושיטות תרגול</h1><p>הנתונים מהמסלול ״מדברים עם נוּר״ בלבד. דילוגים וסימוני ספק אינם במכנה. מספר משימות קטן, שפות שונות או חשיפה מוקדמת למילה עשויים להשפיע.</p>'+caution()+paired()+
+ show('clinic','<div class="box"><h1>דפוסים ושיטות תרגול</h1><p>הנתונים מהמסלול ״מדברים עם נוּר״ בלבד. דילוגים וסימוני ספק אינם במכנה. מספר משימות קטן, שפות שונות או חשיפה מוקדמת למילה עשויים להשפיע.</p>'+caution()+periodReport()+paired()+
  domains.map((name,g)=>{
  let a=assessed(g),solo=a.filter(r=>r.v===0).length
  return '<article><b>'+name+'</b>'+(a.length?'<span>'+(g===3?'צליל היעד לפי המבוגר':'עצמאיות')+' · '+solo+' מתוך '+a.length+'</span><progress max="'+a.length+'" value="'+solo+'"></progress>':'עדיין אין תצפיות')+
