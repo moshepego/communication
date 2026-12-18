@@ -446,7 +446,7 @@ function roster(){return JSON.parse(JSON.stringify({order:R.order,cur:R.cur,kids
 function notify(except){Object.keys(W).forEach(w=>{if(w!==except&&W[w].api)try{W[w].api.onRoster()}catch(e){console.warn(e)}})}
 function rosterChanged(){saveR();notify();paint()}
 function setCur(id){if(!R.kids[id]||R.cur===id)return;R.cur=id;rosterChanged();toast('עכשיו מתרגל: '+R.kids[id].name)}
-function removeKid(id){family.remove(id);
+function removeKid(id){family.remove(id);try{localStorage.removeItem('journey-1-'+id)}catch{}
   if(!R.kids[id])return;delete R.kids[id];R.order=R.order.filter(x=>x!==id);
   R.removed.push(id);if(R.removed.length>300)R.removed=R.removed.slice(-300);
   if(!R.order.length)addKid({name:'ילד 1',ava:'🦁',auto:true});
@@ -719,7 +719,7 @@ function viewHome(v){
   v.innerHTML=`
   <section class="hero" aria-labelledby="hT">
     <div class="hi"><span class="ava" id="hAva"></span><div><div class="date">${esc(hebDate())}</div><h1 id="hT">${hello()}, <bdi id="hName"></bdi>!</h1><p>אפשר להתחיל ביחד או לבחור עולם לתרגול.</p></div></div>
-    <div class="familyRibbon"><div><b>תרגול משפחתי</b><div>${family.homePrompt()}</div></div><a class="btn" href="#/family">בוחרים מטרה ←</a><a class="btn" href="pilot.html">התנסות מודרכת</a></div><div class="doors">
+    <div class="familyRibbon"><div><b>תרגול משפחתי</b><div>${family.homePrompt()}</div></div><a class="btn" href="#/family">בוחרים מטרה ←</a><a class="btn" href="pilot.html">התנסות מודרכת</a><a class="btn" href="journey.html#${encodeURIComponent(R.cur)}">המסע של נוּר</a></div><div class="doors">
       <a class="door speak" href="#/speak">${ART_SPEAK}<span class="tag">🗣️ דיבור ושפה</span><h2>מדברים בקלות</h2>
         <p>הגייה נכונה של צלילים, אוצר מילים, הבנה, סיפור ודיבור רגוע, עם שיעורי בית ומעקב.</p>
         <div class="chips"><span>היגוי</span><span>שמיעה</span><span>אוצר מילים</span><span>הבנה</span><span>סיפור</span><span>שטף</span></div>

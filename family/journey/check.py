@@ -1,0 +1,44 @@
+from playwright.sync_api import sync_playwright
+import os
+with sync_playwright() as a:
+ b=a.chromium.launch(executable_path='/usr/bin/chromium',args=['--no-sandbox','--use-fake-device-for-media-stream','--use-fake-ui-for-media-stream'])
+ errors=[]
+ def new(w):
+  p=b.new_page(viewport={'width':w,'height':810})
+  p.on('pageerror',lambda e:errors.append(str(e)))
+  p.set_default_timeout(3500)
+  p.goto('http://localhost:'+os.getenv('PORT','3128')+'/journey.html')
+  return p
+ p=new(360)
+ def click(k):
+  p.locator('[data-do="'+k+'"]').first.click()
+  assert p.evaluate('document.documentElement.scrollWidth<=innerWidth'),k
+ click('tip');click('start:0');click('hint');p.locator('summary').first.click();click('mic');p.wait_for_timeout(1200);click('mic')
+ p.wait_for_selector('audio')
+ print(p.inner_text('#sound'))
+ p.fill('#heard','גן');click('compare');assert 'במקום' in p.inner_text('#analysis')
+ for i in range(3):click('mark:1')
+ for g in [0,1,2,3]:
+  click('map');click('start:'+str(g))
+  for i in range(3):click('mark:0')
+ click('progress');assert 'נעזרתם' in p.inner_text('main')
+ click('clinic')
+ def download(k):
+  with p.expect_download() as d:click(k)
+  return d.value.path()
+ report=download('exportReport')
+ p.select_option('#area',index=2)
+ plan=download('exportPlan')
+ p.once('dialog',lambda d:d.accept());p.set_input_files('#planFile',plan)
+ p.wait_for_selector('.note');click('clinic');p.set_input_files('#report',report);click('closeReport')
+ click('account');click('generate');secret=p.inner_text('code');p.check('#ack');click('register');p.wait_for_selector('[data-do=logout]')
+ p1=p;p=new(1280);click('account');p.fill('#secret',secret);click('login');p.wait_for_selector('[data-do=logout]')
+ assert p.evaluate('data.rows.length')==15
+ click('map');click('start:3');click('mark:0');click('account');click('push')
+ p.get_by_text('גרסה 2',exact=False).first.wait_for();assert p.evaluate('account.rev')==2
+ p2=p;p=p1;click('push');p.locator('#status').get_by_text('גרסה אחרת',exact=False).wait_for()
+ click('pull');p.get_by_text('גרסה 2',exact=False).first.wait_for();assert p.evaluate('data.rows.length')==16
+ p.once('dialog',lambda d:d.accept());click('delete');p.wait_for_selector('#secret')
+ assert p.evaluate('data.rows.length')==15
+ assert not errors,errors
+ print('PASS')
