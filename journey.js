@@ -761,23 +761,50 @@ async function keys(secret){
 }
 async function api(a,op,payload){
  const res=await fetch('/api/journey',{method:'POST',credentials:'same-origin',headers:{'Content-Type':'application/json','X-Journey-Key':a.auth},body:JSON.stringify({op,rev:a.rev,payload})})
- if(!res.ok)throw Error(res.status===409?'קיימת גרסה אחרת. השמירה נעצרה. הורידו דוח לפני טעינה מחדש.':res.status===404?'החשבון לא נמצא או שהשרת לא זמין.':'הפעולה לא הושלמה. בדקו את חיבור השרת.')
+ if(!res.ok)throw Error(res.status===409?'קיימת גרסה אחרת. השמירה נעצרה. נסו לשלב סימונים במסך החשבון לפני טעינה מחדש.':res.status===404?'החשבון לא נמצא או שהשרת לא זמין.':'הפעולה לא הושלמה. בדקו את חיבור השרת.')
  return res.json()
 }
 async function push(a,source){
+ source=clean(source)
  const iv=random(12)
  const ciphertext=await crypto.subtle.encrypt({name:'AES-GCM',iv,additionalData:enc(String(a.rev+1))},a.key,enc(JSON.stringify(source)))
  const response=await api(a,'put',b64(new Uint8Array([...iv,...new Uint8Array(ciphertext)])))
- a.rev=response.rev;a.dirty=false
+ if(response.rev!==a.rev+1)throw Error('גרסת השמירה לא אושרה.')
+ a.base=source;a.rev=response.rev;a.dirty=false
 }
-async function pull(a){
+async function readRemote(a){
  const obj=await api(a,'get'),blob=bytes(obj.payload)
  const plain=await crypto.subtle.decrypt({name:'AES-GCM',iv:blob.slice(0,12),additionalData:enc(String(obj.rev))},a.key,blob.slice(12))
- const x=clean(JSON.parse(new TextDecoder().decode(plain)));data=x;a.rev=obj.rev;a.dirty=false;account=a
+ if(!Number.isSafeInteger(obj.rev)||obj.rev<1||obj.rev<a.rev)throw Error('גרסת השרת אינה עדכנית.')
+ return {base:clean(JSON.parse(new TextDecoder().decode(plain))),rev:obj.rev}
+}
+async function pull(a){
+ const remote=await readRemote(a)
+ data=clean(remote.base);Object.assign(a,remote,{dirty:false});account=a
+}
+function combineCoach(base,local,remote){
+ const same=(a,b)=>JSON.stringify(a)===JSON.stringify(b)
+ const {coach:prior,...rest}=base
+ for(const {coach,...other} of [local,remote]){
+  if(!same(rest,other)||!same(prior,coach.slice(0,prior.length)))
+   throw Error('השילוב נעצר כי היו שינויים מעבר להוספת סימונים. שני העותקים נשארו בנפרד.')
+ }
+ const added=local.coach.slice(prior.length)
+ const incoming=remote.coach.slice(prior.length)
+ if(added.some(x=>incoming.some(y=>x.t===y.t)))
+  throw Error('יש סימונים באותו זמן בשני העותקים. השילוב נעצר כדי למנוע כפילות.')
+ return clean({...remote,coach:[...remote.coach,...added]})
+}
+async function reconcile(a){
+ const remote=await readRemote(a)
+ if(remote.rev===a.rev)throw Error('אין גרסה חדשה בשרת. אפשר לשמור כרגיל.')
+ const merged=combineCoach(a.base,clean(data),remote.base)
+ if(!confirm('לשלב '+(remote.base.coach.length-a.base.coach.length)+' סימונים מהשרת עם '+(merged.coach.length-remote.base.coach.length)+' מהמכשיר? לאחר מכן יש לשמור בשרת.'))return
+ data=merged;Object.assign(a,remote,{dirty:true})
 }
 function accountPage(){
  show('account',`<div class="box"><h1>חשבון המסע</h1><p>גרסת ניסוי פרטית. השתמשו בנתוני דמה. לכל ילד חשבון נפרד. הסנכרון ידני וכולל את המסע, מפגשי השפה וסימוני הרמזים והצלילים, ללא קול, תמלול או שמות.</p>
- ${account?`<div class="note">גרסה ${account.rev} · ${account.dirty?'יש שינויים שטרם סונכרנו':'אין שינויים מקומיים בחשבון'}</div><p>לאחר תרגול שמרו במכשיר הזה. במכשיר השני טענו מהשרת. חיבור החשבון מסתיים ברענון או ביציאה.</p><div class="row">${B('שמירה מוצפנת בשרת','push','primary')}${B('טעינה מהשרת','pull')}${B('יציאה לחשבון המקומי','logout')}${B('מחיקת החשבון מהשרת','delete','danger')}</div>`:
+ ${account?`<div class="note">גרסה ${account.rev} · ${account.dirty?'יש שינויים שטרם סונכרנו':'אין שינויים מקומיים בחשבון'}</div><p>לאחר תרגול שמרו במכשיר הזה. במכשיר השני טענו מהשרת. חיבור החשבון מסתיים ברענון או ביציאה.</p><div class="row">${B('שמירה מוצפנת בשרת','push','primary')}${account.dirty?B('שילוב סימונים חדשים משני מכשירים','reconcile'):''}${B('טעינה מהשרת','pull')}${B('יציאה לחשבון המקומי','logout')}${B('מחיקת החשבון מהשרת','delete','danger')}</div>`:
  `<div class="note">הגישה באמצעות מפתח אישי. כל מי שמחזיק במפתח יכול לקרוא, לשנות או למחוק את החשבון. שמרו במנהל סיסמאות. אין שחזור מפתח.</div>
  <label>מפתח חשבון<input type="password" id="secret" autocomplete="off" dir="ltr"></label>${B('כניסה לחשבון קיים','login','primary')}<hr>
  <p>יצירת חשבון תעתיק את תוצאות המסע המקומי לשרת מוצפן. המקור המקומי יישאר במכשיר ללא הצפנה. בחיבור ממכשיר אחר נדרש גם חשבון הבעלים של סביבת התצוגה.</p>
@@ -840,6 +867,7 @@ document.addEventListener('click',async e=>{
  const a=await keys($('code').textContent);await push(a,data);account=a
  }else if(action==='login'){await pull(await keys($('#secret').value.trim()))}
  else if(action==='push')await push(account,data)
+ else if(action==='reconcile')await reconcile(account)
  else if(action==='pull'){if(account.dirty&&!confirm('להחליף שינויים שלא נשמרו בעותק מהשרת?'))return;await pull(account)}
  else if(action==='logout'||action==='delete'){
  if(action==='delete'){if(!confirm('למחוק לצמיתות את חשבון המסע מהשרת?'))return;await api(account,'delete')}
