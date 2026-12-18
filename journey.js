@@ -216,7 +216,8 @@ const cueNames=['ללא רמז','רמז משמעות','דגם קולי']
 const soundWords=['סַל','שַׁי','סוּס','שׁוּק','סִיר','שִׁיר']
 const DAY=86400000
 const stamp=r=>new Date(r.t).toLocaleDateString('he-IL')
-const records=g=>data.coach.filter(r=>r.g===g)
+const records=g=>data.coach.filter(r=>r.g===g).sort((a,b)=>a.t-b.t)
+const recent=(g,now=Date.now())=>records(g).filter(r=>r.t<=now&&now-r.t<=28*DAY)
 const assessed=g=>records(g).filter(r=>r.v!==3)
 // The first subsequent presentation closes each observation, including skips.
 // A repeat cue without an explicit unaided attempt is inconclusive.
@@ -242,8 +243,8 @@ function retention(g,h){
  return [a.filter(r=>r.status==='solo').length,a.length]
 }
 function compareHints(g){
- const e=evidence(g)
- const latest=h=>new Map(e[h].filter(measured).map(r=>[r.i,r.status==='solo']))
+ const now=Date.now(),e=evidence(g,now)
+ const latest=h=>new Map(e[h].filter(r=>measured(r)&&now-r.t<=28*DAY).map(r=>[r.i,r.status==='solo']))
  const a=latest(1),b=latest(2),shared=[...a.keys()].filter(i=>b.has(i))
  const wins=m=>shared.filter(i=>m.get(i)).length
  const gap=wins(a)-wins(b)
@@ -259,32 +260,32 @@ function hintReport(g,h){
  '<small>ממתינים ליממה · '+count('waiting')+' | זמינים לחזרה · '+count('due')+'<br>לא נספרו · חזרה מוקדמת '+count('early')+', דילוג '+count('skip')+', רמז חוזר ללא תיעוד ניסיון עצמאי '+count('unknown')+'</small>'
 }
 function planFor(g){
- const a=assessed(g),last=a.slice(-6),now=Date.now()
- const latest=new Map(records(g).map(r=>[r.i,r]))
+ const now=Date.now(),rows=recent(g,now),a=rows.filter(r=>r.v!==3),last=a.slice(-6)
+ const latest=new Map(rows.map(r=>[r.i,r]))
  const due=[...latest.values()].filter(r=>[1,2].includes(r.v)&&now-r.t>=DAY).sort((u,v)=>u.t-v.t)
  const available=Array.from({length:6},(_,n)=>(g+n)%6).sort((u,v)=>(latest.get(u)?.t||0)-(latest.get(v)?.t||0))
  const i=due[0]?.i??available[0]
  const preferred=compareHints(g).preferred||1+a.filter(r=>r.h).length%2
- return {g,i,preferred,due:due.length>0,weight:last.length<3?10-last.length:(last.filter(r=>r.v!==0).length+1)/(last.length+2)+(due.length?1:0)}
+ return {g,i,preferred,count:a.length,lastAt:rows.at(-1)?.t||0,due:due.length>0,weight:last.length<3?10-last.length:(last.filter(r=>r.v!==0).length+1)/(last.length+2)+(due.length?1:0)}
 }
 const cueButtons=preferred=>'<small>אם צריך, בחרו רמז אחד. הפעם מוצע '+cueNames[preferred]+'.</small><div class="row">'+[1,2].map(h=>B(cueNames[h],'cue:'+h,h===preferred?'primary':'')).join('')+'</div>'
 function delayedPrompt(g,i){
- const prev=records(g).filter(r=>r.i===i).at(-1)
+ const prev=recent(g).filter(r=>r.i===i).at(-1)
  return !!(prev&&prev.h&&prev.v!==3&&Date.now()-prev.t>=DAY)
 }
 function caution(){
  let flags=domains.filter((_,g)=>{
- const a=assessed(g).slice(-6).filter(r=>r.v===2)
+ const a=recent(g).filter(r=>r.v!==3).slice(-6).filter(r=>r.v===2)
  return a.length>=3&&new Set(a.map(stamp)).size>=2
  })
- return flags.length?'<div class="note"><b>כדאי להתייעץ עם קלינאית תקשורת</b><p>סימנתם קושי חוזר בתחום '+flags.join(' ובתחום ')+'. הסיבה לתזכורת היא שלושה סימונים לפחות בשני ימים שונים מתוך עד שש תצפיות אחרונות בתחום. זה כלל תזכורת ניסיוני בלבד.</p>'+B('למי לפנות?','care')+'</div>':''
+ return flags.length?'<div class="note"><b>כדאי להתייעץ עם קלינאית תקשורת</b><p>סימנתם קושי חוזר בתחום '+flags.join(' ובתחום ')+'. הסיבה לתזכורת היא שלושה סימונים לפחות בשני ימים שונים לפחות מתוך עד שש תצפיות אחרונות שניתן להעריך בתחום ב־28 הימים האחרונים. זה כלל תזכורת ניסיוני בלבד.</p>'+B('למי לפנות?','care')+'</div>':''
 }
 function coach(){
- const plan=[0,1,2].map(planFor).sort((a,b)=>b.weight-a.weight)
+ const plan=[0,1,2].map(planFor).sort((a,b)=>b.weight-a.weight||a.lastAt-b.lastAt)
  show('map',hero('מדברים עם נוּר','<p>מקשיבים, משחקים ומספרים יחד. מתחילים בניסיון עצמאי ומציעים רמז רק אם צריך.</p>'+B('שיחה עם נוּר','talk','primary')+' '+B('תמונה אחת, שלוש משימות','compareIntro')+' '+B('תרגול צלילים','sound'))+
  '<div class="box"><h2>לפני התרגול</h2><p>להתנסות של מבוגרים בנתוני דמה. הסימונים מתארים תגובה במשימה, ללא אבחון. אם יש חשש, לא מחכים לתזכורת. באובדן יכולת שכבר נרכשה פנו בהקדם לרופא ילדים. בשינוי דיבור פתאומי פנו מיד לשירותי חירום. אפשר לעצור בכל רגע.</p>'+B('יש חשש לשמיעה, לנסיגה או לקושי מתמשך','care')+'</div>'+caution()+
- '<div class="box"><h2>הצעה למפגש הקרוב</h2><p>התחילו בתחום הראשון. הסדר מתעדכן לאחר כל סימון לפי היקף התרגול, הצורך בעזרה וחזרות אחרי יממה.</p>'+
- plan.map(({g,due},n)=>'<article><b>'+(n+1)+' · '+domains[g]+'</b><small>'+(due?'חזרה מאוחרת על פריט שנדרש בו סיוע':assessed(g).length<3?'היכרות ראשונית':'תרגול לפי הניסיונות האחרונים')+'</small>'+B('מתחילים','probe:'+g,n?'':'primary')+'</article>').join('')+'</div>'+
+ '<div class="box"><h2>הצעה למפגש הקרוב</h2><p>התחילו בתחום הראשון. ההצעה מבוססת על 28 הימים האחרונים בלבד. הסדר מתעדכן לאחר כל סימון לפי היקף התרגול, הצורך בעזרה וחזרות אחרי יממה.</p>'+
+ plan.map(({g,due,count},n)=>'<article><b>'+(n+1)+' · '+domains[g]+'</b><small>'+(due?'חזרה מאוחרת על פריט שנדרש בו סיוע':count<3?'היכרות · '+count+' מתוך 3 תצפיות':'תרגול לפי הניסיונות האחרונים')+'</small>'+B('מתחילים','probe:'+g,n?'':'primary')+'</article>').join('')+'</div>'+
  B('דפוסים ושיטות לאורך זמן','methods')+' '+B('מפגש נוסף בהדרכת הורה','language'))
 }
 let item=null
@@ -375,7 +376,7 @@ function methods(){
  return '<p>'+cueNames[h]+' · הצלחה עם הרמז '+group.filter(r=>r.v===1).length+' מתוך '+group.length+'</p>'+hintReport(g,h)
  }).join('')+'<p class="note">'+compareHints(g).reason+'</p>')+'<small>'+a.slice(-5).map(r=>stamp(r)+' · '+(g===3?soundWords[r.i]:stimuli[r.i][1])+' · '+(g===3?(r.v===0?'נשמע היעד':'נשמע אחרת'):outcomes[r.v])).join('<br>')+'</small></article>'
  }).join('')+
- '<p>החזרה הבאה באותו תחום ובאותו פריט נספרת רק לאחר 24 שעות ועם ניסיון עצמאי מתועד. גם דילוג או חזרה מוקדמת סוגרים את התצפית הקודמת. להעדפת רמז משווים את החזרה המאוחרת האחרונה לכל שיטה בכל פריט משותף, משלושה פריטים ומעלה. אלה תצפיות ביתיות ואינן הוכחה ליעילות.</p>'+B('הדפסה','print')+' '+B('חזרה לתוכנית','coach')+'</div>')
+ '<p>החזרה הבאה באותו תחום ובאותו פריט נספרת רק לאחר 24 שעות ועם ניסיון עצמאי מתועד. גם דילוג או חזרה מוקדמת סוגרים את התצפית הקודמת. הסיכומים כוללים את כל התקופות. להעדפת רמז משווים ב־28 הימים האחרונים את החזרה המאוחרת האחרונה לכל שיטה בכל פריט משותף, משלושה פריטים ומעלה. אלה תצפיות ביתיות ואינן הוכחה ליעילות.</p>'+B('הדפסה','print')+' '+B('חזרה לתוכנית','coach')+'</div>')
 }
 let chat=null
 function talk(){
