@@ -47,7 +47,17 @@ const B=(text,action,cls='')=>'<button class="'+cls+'" data-do="'+action+'">'+te
 function stop(){
  gen++;stream?.getTracks().forEach(t=>t.stop());stream=null
  if(recording?.state==='recording')recording.stop()
- recording=null;$('#listen audio')?.pause();if(url)URL.revokeObjectURL(url);url=null
+ recording=null
+ for(const player of document.querySelectorAll('#listen audio,#audio audio')){
+  player.pause();player.removeAttribute('src');player.load();player.remove()
+ }
+ const micButton=$('[data-do=mic]')
+ if(micButton){
+  micButton.disabled=false;micButton.textContent='מאשרים ומקליטים'
+  $('#sound').textContent=''
+  $('[data-do=discardAudio]').hidden=true
+ }
+ if(url)URL.revokeObjectURL(url);url=null
  if(recognizer){recognizer.onresult=recognizer.onerror=recognizer.onend=null;recognizer.abort();recognizer=null}
  window.speechSynthesis?.cancel()
 }
@@ -636,7 +646,7 @@ function play(){
  show('map',`<div class="box"><small>${l.icon} ${l.name} · משימה ${n+1} מתוך 3</small><h1>${l.prompt}</h1><div class="target">${target()}</div>
  <div class="row">${B('🦉 רמז מנוּר','hint')}${g<3?B('השמעה מקומית','say'):''}${B('הפסקה','map')}</div><p id="help" aria-live="polite"></p>
  <details><summary>תרגול קולי עם מבוגר</summary><p>הקלטה מקומית עד 15 שניות, באישור ההורה והילד. הקול נמחק ביציאה מהמשימה ואינו נכלל בסנכרון. רעש וסביבה משפיעים על המדידה.</p>
- ${B('מאשרים ומקליטים','mic')} <span id="sound" role="status"></span><div id="audio"></div>
+ ${B('מאשרים ומקליטים','mic')} <button hidden data-do="discardAudio">ביטול ומחיקת ההקלטה</button> <span id="sound" role="status"></span><div id="audio"></div>
  ${g!==2?`<label>מה שמעתם? אפשר להקליד בלי מיקרופון<input id="heard" maxlength="220" autocomplete="off"></label>${B('ניתוח טקסט','compare')}
  <details><summary>תמלול דרך ספק הדפדפן</summary><p>השירות עשוי להעביר קול לספק חיצוני. אין להשתמש בפרטים מזהים. אין חובה להפעיל.</p>${B('אני הורה ומאשר שליחה לתמלול','recognize')}</details><div id="analysis" role="status"></div>`:''}</details>
  <p>למבוגר · איך הושלמה המשימה?</p><div class="row">${B('לבד','mark:0','primary')}${B('עם עזרה','mark:1')}${B('דילוג','mark:2')}</div></div>`)
@@ -668,6 +678,8 @@ function textAnalysis(){
 async function mic(){
  if(recording?.state==='recording'){recording.stop();return}
  stop();let v=gen,box=$('#sound'),btn=$('[data-do=mic]');btn.disabled=true
+ $('[data-do=discardAudio]').hidden=false
+ box.textContent='ממתינים לאישור מיקרופון…'
  try{
  const s=await navigator.mediaDevices.getUserMedia({audio:true})
  if(v!==gen){s.getTracks().forEach(t=>t.stop());return}
@@ -684,10 +696,10 @@ async function mic(){
  for(let k=0;k+size<=samples.length;k+=size){let sum=0;for(let j=k;j<k+size;j++)sum+=samples[j]**2
  if(Math.sqrt(sum/size)>.02){if(active&&quiet>=10)gaps++;active++;quiet=0}else quiet++}
  box.textContent=active?'קול מעל הסף במשך '+(active*.04).toFixed(1)+' שניות · '+gaps+' הפסקות שקט של כ־0.4 שניות ומעלה. מדד לעוצמת שמע בלבד.':'לא זוהה קול מספיק חזק.'
- }catch{box.textContent='ניתן להאזין. מדידת שמע אינה זמינה.'}finally{ctx?.close()}
+ }catch{if(v===gen)box.textContent='ניתן להאזין. מדידת שמע אינה זמינה.'}finally{ctx?.close()}
  }
  m.start();btn.textContent='עצירה';box.textContent='מקליטים…';setTimeout(()=>{if(m.state==='recording')m.stop()},15000)
- }catch{stop();box.textContent='הקלטה לא זמינה. אפשר להמשיך בלעדיה.'}finally{btn.disabled=false}
+ }catch{if(v===gen){stop();box.textContent='הקלטה לא זמינה. אפשר להמשיך בלעדיה.'}}finally{if(v===gen)btn.disabled=false}
 }
 function recognize(){
  stop();let out=$('#analysis')
@@ -773,7 +785,7 @@ function accountPage(){
  </div>`)
 }
 window.addEventListener('beforeunload',e=>{if(account?.dirty||busy){e.preventDefault();e.returnValue=''}})
-window.addEventListener('pagehide',stop)
+window.addEventListener('pagehide',()=>$('#acoustic')?resetSamples():stop())
 document.addEventListener('visibilitychange',()=>{if(document.hidden){stop();if($('#acoustic')){resetSamples()}}})
 document.addEventListener('click',async e=>{
  const el=e.target.closest('[data-do]');if(!el||busy)return
@@ -808,6 +820,8 @@ document.addEventListener('click',async e=>{
  case 'play':return play()
  case 'hint':$('#help').textContent=levels[data.run.g].hint;return
  case 'mark':return mark(+arg)
+ case 'discardAudio':
+  stop();$('#sound').textContent='ההקלטה בוטלה ונמחקה מהתרגיל.';$('[data-do=mic]').focus();return
  case 'mic':return mic()
  case 'recognize':return recognize()
  case 'compare':return textAnalysis()
