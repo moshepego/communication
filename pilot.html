@@ -12,17 +12,40 @@ const feedback=[['בהירות ההנחיות','ברורות','חלקית','דר
 let state=null,demo=false,local=true,view='',pending=null
 function warn(){local=false;document.getElementById('notice').textContent='השמירה בדפדפן חסומה. רענון עלול למחוק את ההתקדמות. אפשר להוריד דוח בסוף.'}
 function read(){try{return localStorage.getItem(key)}catch{warn();return null}}
-let saved=read()
-try{state=JSON.parse(saved);if(state&&(!Array.isArray(state.rows)||state.rows.length>12||![0,1].includes(state.group)||!state.rows.every(x=>outcomes.includes(x))))throw Error()}catch{state=null;document.getElementById('notice').textContent='לא ניתן לקרוא את השמירה. התחלה חדשה תחליף אותה.'}
+let saved=read(),damaged=false
+function restore(){
+ state=null
+ if(saved===null)return
+ try{
+  const x=JSON.parse(saved)
+  if(!x||!Array.isArray(x.rows)||x.rows.length>12||![0,1].includes(x.group)||
+    !x.rows.every(v=>outcomes.includes(v))||typeof x.finished!=='boolean'||
+    !Array.isArray(x.feedback)||x.feedback.length>feedback.length||
+    !x.feedback.every((v,i)=>v===''||feedback[i].slice(1).includes(v))||
+    ('surveyOpen' in x&&typeof x.surveyOpen!=='boolean'))throw Error()
+  state=x
+ }catch{damaged=true}
+}
+restore()
+function unchanged(){
+ if(!local)return true
+ const latest=read()
+ if(!local||latest===saved)return true
+ alert('המידע השתנה בחלון אחר. הפעולה בוטלה והמסך יתרענן.')
+ location.reload()
+ return false
+}
 function save(){
- if(demo||!local)return
- if(saved!==read()){alert('המידע השתנה בחלון אחר. המסך יתרענן.');location.reload();throw Error('conflict')}
+ if(demo||!local||damaged)return
+ if(!unchanged())throw Error('conflict')
+ if(!local)return
  try{let next=JSON.stringify(state);localStorage.setItem(key,next);saved=next}catch{warn()}
 }
 const btn=(name,fn,style='')=>'<button class="'+style+'" onclick="'+fn+'">'+name+'</button>'
 function render(title,html){app.innerHTML='<h1 tabindex="-1">'+title+'</h1>'+html;app.querySelector('h1').focus();scrollTo(0,0)}
 function home(){
- if(demo){demo=false;state=JSON.parse(saved||'null')}
+ if(demo){demo=false;restore()}
+ if(damaged)return render('השמירה אינה קריאה',`<p>השמירה המקורית לא שונתה. נסו לרענן או להיעזר במנחה לפני מחיקה. מחיקה תאפשר להתחיל מחדש ותאבד את הנתונים השמורים.</p><div class="row">${btn('הדגמה למבוגר','start(true)')}${btn('מחיקת השמירה הפגומה','erase()','danger')}</div>`)
  view='home'
  render('קוראים מילים ביחד',`<div class="intro"><h2>שני סבבים קצרים · 12 מילים</h2><p>לילדים שכבר קוראים מילים מנוקדות. בסבב הראשון מתרגלים יחד. בשני בודקים איך הולך עם מילים אחרות.</p><b>אפשר לעצור בכל שלב. אין תחרות ואין ציון לילד.</b></div>
  ${state?'<p>במכשיר הזה יש התנסות אחת. הושלמו '+state.rows.length+' מתוך 12. המשיכו רק אם זו ההתנסות שלכם.</p><div class="row">'+btn(state.finished?'לדוח השמור':'המשך ההתנסות','resume()','go')+btn('מחיקת ההתנסות','erase()','danger')+'</div>':'<div class="row">'+btn('להתחלת התנסות','consent()','go')+btn('הדגמה למבוגר','start(true)')+'</div>'}
@@ -32,7 +55,7 @@ function consent(){render('לפני שמתחילים',`<p>זו בדיקת שימ
  <div class="note">התוצאות נשמרות במכשיר ללא הצפנה. אפשר למחוק במסך הבית. מי שמשתמש באותו דפדפן יוכל לצפות בהן.</div>
  <form onsubmit="event.preventDefault();start(false)"><label><input required type="checkbox"> אני הורה או אפוטרופוס ומסכים לשמירה המקומית המתוארת.</label><label><input required type="checkbox"> הסברתי לילד שאפשר לעצור והוא מעוניין לנסות.</label><button class="go">מתחילים</button></form><br>${btn('חזרה','home()')}`)}
 function start(test){demo=test;state={group:crypto.getRandomValues(new Uint8Array(1))[0]%2,rows:[],finished:false,feedback:[]};save();step()}
-function resume(){if(state.finished)report();else if(state.rows.length===12)survey();else step()}
+function resume(){if(state.finished)report();else if(state.surveyOpen||state.rows.length===12)survey();else step()}
 const word=i=>pairs[i%6][i<6?state.group:1-state.group]
 function step(){
  pending=null;view='step';let i=state.rows.length,second=i>=6
@@ -46,10 +69,21 @@ function mark(j){pending=j;document.getElementById('choices').innerHTML='<b>סו
 function advance(){if(pending===null||view!=='step')return;state.rows.push(outcomes[pending]);pending=null;save()
  if(state.rows.length===6){render('כל הכבוד, סיימנו סבב!', '<p>אפשר לנוח. בסבב הבא יהיו שש מילים אחרות. אפשר לדלג על כל מילה.</p><div class="row">'+btn('לסבב השני','step()','go')+btn('הפסקה','pause()')+btn('תיקון','undo()')+'</div>')}
  else resume()}
-function undo(){if(state.rows.length){state.rows.pop();save();step()}}
+function undo(){if(state.rows.length){state.surveyOpen=false;state.rows.pop();save();step()}}
 function pause(){render('עוצרים כאן',`<p>אישרנו ${state.rows.length} מילים מתוך 12. סימון שלא אושר לא נשמר.</p><div class="row">${btn('ממשיכים','resume()','go')}${btn(demo?'יציאה מההדגמה':'חזרה לבית','home()')}${btn('סיום מוקדם ומשוב','survey()')}</div>`)}
-function survey(){render('תודה על הזמן שלכם',`<p>משוב קצר להורה. אפשר להשאיר כל סעיף ריק.</p>${feedback.map(([name,...opts],i)=>'<label>'+name+'<select id="f'+i+'"><option value="">ללא תשובה</option>'+opts.map(o=>'<option>'+o+'</option>').join('')+'</select></label>').join('')}<div class="row">${btn('סיום וצפייה בדוח','finish()','go')}${state.rows.length?btn('תיקון הסימון האחרון','undo()'):''}${state.rows.length<12?btn('המשך הפעילות','step()'):''}</div>`)}
-function finish(){state.feedback=feedback.map((_,i)=>document.getElementById('f'+i).value);state.finished=true;save();report()}
+function continuePractice(){
+ state.surveyOpen=false;state.feedback=[];save();step()
+}
+function survey(){
+ if(!state.surveyOpen){state.surveyOpen=true;save()}
+ render('תודה על הזמן שלכם',`<p>משוב קצר להורה. אפשר להשאיר כל סעיף ריק.</p>${feedback.map(([name,...opts],i)=>'<label>'+name+'<select id="f'+i+'"><option value="">ללא תשובה</option>'+opts.map(o=>'<option>'+o+'</option>').join('')+'</select></label>').join('')}<div class="row">${btn('סיום וצפייה בדוח','finish()','go')}${state.rows.length?btn('תיקון הסימון האחרון','undo()'):''}${state.rows.length<12?btn('חזרה לתרגול ואיפוס המשוב','continuePractice()'):''}</div>`)
+ feedback.forEach((_,i)=>{
+  const field=document.getElementById('f'+i)
+  field.value=state.feedback[i]||''
+  field.onchange=()=>{state.feedback=feedback.map((_,k)=>document.getElementById('f'+k).value);save()}
+ })
+}
+function finish(){state.feedback=feedback.map((_,i)=>document.getElementById('f'+i).value);state.surveyOpen=false;state.finished=true;save();report()}
 function payload(){return {version:'pilot-1',mode:demo?'הדגמה':'התנסות',completed:state.rows.length===12,group:state.group,items:state.rows.map((result,i)=>({round:i<6?1:2,word:word(i),result})),feedback:feedback.map(([q,...opts],i)=>[q,opts.includes(state.feedback?.[i])?state.feedback[i]:'ללא תשובה'])}}
 function report(){
  let data=payload()
@@ -61,7 +95,12 @@ function report(){
  <div class="controls"><p>${demo?'תוצאות ההדגמה אינן נשמרות.':'הקובץ כולל את הסימונים והמשוב המוצגים. הוא אינו מוצפן. הורדה אינה שולחת אותו לאיש.'}</p><div class="row">${demo?'':btn('הורדת נתונים (JSON)','download()','go')+btn('הדפסה / PDF','window.print()')}${btn('חזרה לבית','home()')}</div></div>`)
 }
 function download(){let a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify(payload(),null,2)],{type:'application/json'}));a.download='reading-pilot.json';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),5000)}
-function erase(){if(confirm('למחוק את ההתנסות במכשיר הזה?')){try{localStorage.removeItem(key);state=null;saved=null;home()}catch{warn()}}}
-window.onstorage=e=>{if(e.key===key||!e.key)location.reload()}
+function erase(){if(confirm('למחוק את ההתנסות במכשיר הזה?')){if(!unchanged())return
+ try{
+  if(local)localStorage.removeItem(key)
+  if(local){saved=null;damaged=false;state=null;home()}
+  else{state=null;restore();home();document.getElementById('notice').textContent='אין גישה לאחסון. לא ניתן לאשר מחיקה בדפדפן.'}
+ }catch{warn()}}}
+window.onstorage=e=>{if(local&&(e.key===key||!e.key))location.reload()}
 home()
 </script></html>
