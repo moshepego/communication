@@ -23,11 +23,24 @@ function clean(x){
  if(!Array.isArray(meets)||meets.length>200)throw Error('נתוני מפגש לא תקינים')
  return {rows,plan,run,meets:meets.map(validateMeet),coach:validateCoach(x.coach??[])}
 }
-function load(){try{data=clean(JSON.parse(localStorage.getItem(storage)||'null')||empty())}catch{data=empty();localOK=false;notice('השמירה המקומית אינה זמינה. התרגול זמני בלבד.')}}
+let snapshot=null
+function verifyLocal(){
+ if(localStorage.getItem(storage)!==snapshot){
+  load()
+  map()
+  throw Error('הנתונים השתנו בחלון אחר. הגרסה האחרונה נטענה. הפעולה האחרונה לא נשמרה, נסו שוב.')
+ }
+}
+function load(){try{snapshot=localStorage.getItem(storage);localOK=true;data=clean(JSON.parse(snapshot||'null')||empty())}catch{data=empty();localOK=false;notice('השמירה המקומית אינה זמינה. התרגול זמני בלבד.')}}
 load()
 function save(){
  if(account){account.dirty=true;return}
- if(localOK)try{localStorage.setItem(storage,JSON.stringify(data))}catch{localOK=false}
+ if(localOK)try{
+  verifyLocal()
+  const next=JSON.stringify(data)
+  localStorage.setItem(storage,next)
+  snapshot=next
+ }catch(err){if(err.name==='Error')throw err;localOK=false}
  if(!localOK)notice('השמירה אינה זמינה. התוצאות זמניות בלבד.')
 }
 const B=(text,action,cls='')=>'<button class="'+cls+'" data-do="'+action+'">'+text+'</button>'
@@ -623,7 +636,7 @@ document.addEventListener('click',async e=>{
  case 'exportReport':return file('journey-report',data.rows.map(r=>{let d=new Date(r.time);d.setHours(0,0,0,0);return {...r,time:+d}}))
  case 'exportPlan':return file('journey-plan',selection())
  case 'clearPlan':case 'setPlan':data.plan=action==='setPlan'?selection():null;save();return map()
- case 'reset':if(confirm('למחוק את המסע המקומי של הפרופיל הזה?')){localStorage.removeItem(storage);data=empty();map()}return
+ case 'reset':if(confirm('למחוק את המסע המקומי של הפרופיל הזה?')){verifyLocal();localStorage.removeItem(storage);load();map()}return
  case 'generate':$('#generated').innerHTML='<code class="note">'+hex(random(32))+'</code><label><input type="checkbox" id="ack"> שמרתי את המפתח ומאשר העלאת נתוני הדמה המוצפנים</label>'+B('פתיחת חשבון','register','primary');return
  }
  busy=true;el.disabled=true
