@@ -285,7 +285,7 @@ function coach(){
  show('map',hero('מדברים עם נוּר','<p>מקשיבים, משחקים ומספרים יחד. מתחילים בניסיון עצמאי ומציעים רמז רק אם צריך.</p>'+B('שיחה עם נוּר','talk','primary')+' '+B('תמונה אחת, שלוש משימות','compareIntro')+' '+B('תרגול צלילים','sound'))+
  '<div class="box"><h2>לפני התרגול</h2><p>להתנסות של מבוגרים בנתוני דמה. הסימונים מתארים תגובה במשימה, ללא אבחון. אם יש חשש, לא מחכים לתזכורת. באובדן יכולת שכבר נרכשה פנו בהקדם לרופא ילדים. בשינוי דיבור פתאומי פנו מיד לשירותי חירום. אפשר לעצור בכל רגע.</p>'+B('יש חשש לשמיעה, לנסיגה או לקושי מתמשך','care')+'</div>'+caution()+
  '<div class="box"><h2>הצעה למפגש הקרוב</h2><p>התחילו בתחום הראשון. ההצעה מבוססת על 28 הימים האחרונים בלבד. הסדר מתעדכן לאחר כל סימון לפי היקף התרגול, הצורך בעזרה וחזרות אחרי יממה.</p>'+
- plan.map(({g,due,count},n)=>'<article><b>'+(n+1)+' · '+domains[g]+'</b><small>'+(due?'חזרה מאוחרת על פריט שנדרש בו סיוע':count<3?'היכרות · '+count+' מתוך 3 תצפיות':'תרגול לפי הניסיונות האחרונים')+'</small>'+B('מתחילים','probe:'+g,n?'':'primary')+'</article>').join('')+'</div>'+
+ plan.map(({g,due,count},n)=>'<article><b>'+(n+1)+' · '+domains[g]+'</b><small>'+(due?'חזרה מאוחרת על פריט שנדרש בו סיוע':count<3?'היכרות · '+count+' מתוך 3 תצפיות':'תרגול לפי הניסיונות האחרונים')+'</small>'+B('מתחילים · '+domains[g],'probe:'+g,n?'':'primary')+'</article>').join('')+'</div>'+
  B('דפוסים ושיטות לאורך זמן','methods')+' '+B('מפגש נוסף בהדרכת הורה','language'))
 }
 let item=null
@@ -300,7 +300,7 @@ function probe(g,picture,step){
  show('map',`<div class="box"><small>${domains[g]}${step===undefined?'':' · משימה '+(step+1)+' מתוך 3'}</small><h1>${q}</h1>
  ${g===0?'<div class="symbols">'+choices.map(j=>'<button aria-label="'+stimuli[j][1]+'" data-do="choosePic:'+j+'">'+stimuli[j][0]+'</button>').join('')+'</div>':'<div class="target">'+(g===2?stimuli[i][4]+' ':'')+pic+'</div>'}
  <p role="status" id="answer"></p><p>${['הקריאו את השאלה. אפשר להצביע בלי לדבר.','אל תגידו את שם התמונה מראש. קבלו גם מילה מתאימה בשפת הבית. אם המושג אינו מוכר, דלגו.','אפשר לתאר במילים או בסמלים. כל תיאור מתאים שמחבר דמות ופעולה מתקבל.'][g]}</p>
- <div id="cues">${delayedPrompt(g,i)?'<div class="note">חזרה אחרי יממה לפחות. חכו לתגובה בלי לתת רמז. אם כבר עזרתם בלי ניסיון עצמאי, סמנו ״לא ניתן להעריך״.</div>'+B('ניסינו לבד והיה קשה · הצגת רמזים','showHints'):cueButtons(preferred)}</div>
+ <div id="cues" tabindex="-1" role="group" aria-label="רמז למבוגר">${delayedPrompt(g,i)?'<div class="note">חזרה אחרי יממה לפחות. חכו לתגובה בלי לתת רמז. אם כבר עזרתם בלי ניסיון עצמאי, סמנו ״לא ניתן להעריך״.</div>'+B('ניסינו לבד והיה קשה · הצגת רמזים','showHints'):cueButtons(preferred)}</div>
  <h2>סימון המבוגר</h2><div class="row"><button data-do="result:0" class="primary" id="success">הצליח ללא עזרה</button>${B('עדיין קשה','result:2')}${B('לא ניתן להעריך','result:3')}</div></div>${B('עצירה','coach')}`)
 }
 function cue(h){
@@ -309,6 +309,8 @@ function cue(h){
  $('#cues').textContent=h===1?(g===2?'מה אפשר לעשות עם הדבר הזה? ':'')+meaning:
  ['אמרו שוב לאט ״איפה '+name+'?״','השמיעו את תחילת המילה ״'+first+'״','התחילו ב״אני רואה…״. דוגמה אפשרית אחרי הניסיון: '+sentence][g]
  $('#success').disabled=false;$('#success').textContent='הצליח אחרי הרמז'
+ $('#cues').setAttribute('aria-label','רמז למבוגר · '+$('#cues').textContent)
+ $('#cues').focus()
 }
 function recordCoach(v){
  if(!item)return
@@ -594,6 +596,7 @@ function coachEvent(action,arg){
   item.tried=true
   $('#cues').innerHTML=cueButtons(item.preferred)
   $('#success').disabled=true
+  $('#cues button.primary').focus()
   return
  case 'cue':return cue(+arg)
  case 'choosePic':$('#answer').textContent=+arg===item.i?'מצאתם!':'ננסה להקשיב שוב?';return
