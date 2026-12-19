@@ -23,7 +23,7 @@ function clean(x){
  if(!Array.isArray(meets)||meets.length>200)throw Error('נתוני מפגש לא תקינים')
  return {rows,plan,run,meets:meets.map(validateMeet),coach:validateCoach(x.coach??[])}
 }
-let snapshot=null
+let snapshot=null,localPending=false,validSnapshot=false
 function verifyLocal(){
  if(localStorage.getItem(storage)!==snapshot){
   load()
@@ -31,7 +31,7 @@ function verifyLocal(){
   throw Error('הנתונים השתנו בחלון אחר. הגרסה האחרונה נטענה. הפעולה האחרונה לא נשמרה, נסו שוב.')
  }
 }
-function load(){try{snapshot=localStorage.getItem(storage);localOK=true;data=clean(JSON.parse(snapshot||'null')||empty())}catch{data=empty();localOK=false;notice('השמירה המקומית אינה זמינה. התרגול זמני בלבד.')}}
+function load(){localPending=false;validSnapshot=false;try{snapshot=localStorage.getItem(storage);localOK=true;data=clean(JSON.parse(snapshot||'null')||empty());validSnapshot=true}catch{data=empty();localOK=false;notice('השמירה המקומית אינה זמינה. התרגול זמני בלבד.')}}
 load()
 function save(){
  if(account){account.dirty=true;return}
@@ -41,7 +41,23 @@ function save(){
   localStorage.setItem(storage,next)
   snapshot=next
  }catch(err){if(err.name==='Error')throw err;localOK=false}
- if(!localOK)notice('השמירה אינה זמינה. התוצאות זמניות בלבד.')
+ if(!localOK){
+  localPending=true
+  notice('השמירה אינה זמינה. התוצאות זמניות בלבד.')
+ }
+}
+function retryLocal(){
+ if(account||!localPending)return
+ if(!validSnapshot||localStorage.getItem(storage)!==snapshot)
+  return notice('העותק המקומי השתנה או אינו קריא. שמרו גיבוי מוצפן לפני רענון.')
+ const next=JSON.stringify(clean(data))
+ try{localStorage.setItem(storage,next)}
+ catch{return notice('השמירה עדיין אינה זמינה. אפשר לפנות מקום או לגבות לקובץ.')}
+ snapshot=next;localOK=true;localPending=false
+ map();notice('ההתקדמות נשמרה במכשיר.')
+}
+function pendingWarning(){
+ return !account&&localPending?'<aside class="note" role="alert">יש התקדמות שלא נשמרה. רענון או סגירה עלולים למחוק אותה. '+B('ניסיון שמירה נוסף','retryLocal')+B('גיבוי מוצפן','backupPage')+'</aside>':''
 }
 const B=(text,action,cls='')=>'<button class="'+cls+'" data-do="'+action+'">'+text+'</button>'
 function stop(){
@@ -66,7 +82,7 @@ function show(name,html){
  if(name!=='chat')chat=null; samples=[]
  stop();screen=name
  document.querySelectorAll('nav button').forEach(el=>el.setAttribute('aria-current',el.dataset.do===name))
- app.innerHTML=html+'<footer><small>'+(account?(account.dirty?'יש שינויים במכשיר הזה. עברו לחשבון לשמירה בשרת.':'חשבון מסונכרן לגרסה '+account.rev):'תרגול מקומי · '+(profile==='guest'?'אורח':'פרופיל משפחתי'))+'</small></footer>'
+ app.innerHTML=pendingWarning()+html+'<footer><small>'+(account?(account.dirty?'יש שינויים במכשיר הזה. עברו לחשבון לשמירה בשרת.':'חשבון מסונכרן לגרסה '+account.rev):'תרגול מקומי · '+(profile==='guest'?'אורח':'פרופיל משפחתי'))+'</small></footer>'
  const h=$('h1');if(h){h.tabIndex=-1;h.focus()}scrollTo(0,0)
 }
 function hero(title,body){return '<div class="hero"><div><h1>'+title+'</h1>'+body+'</div>'+$('#owl').innerHTML+'</div>'}
@@ -1117,7 +1133,7 @@ function accountPage(){
  ${B('יצירת מפתח חדש','generate')}<div id="generated"></div><hr>${B('מחיקת המסע המקומי','reset','danger')}`}
  </div>`)
 }
-window.addEventListener('beforeunload',e=>{if(account?.dirty||busy){e.preventDefault();e.returnValue=''}})
+window.addEventListener('beforeunload',e=>{if(account?.dirty||busy||localPending){e.preventDefault();e.returnValue=''}})
 window.addEventListener('pagehide',()=>$('#acoustic')?resetSamples():stop())
 document.addEventListener('visibilitychange',()=>{if(document.hidden){stop();if($('#acoustic')){resetSamples()}}})
 document.addEventListener('click',async e=>{
@@ -1170,13 +1186,15 @@ document.addEventListener('click',async e=>{
  case 'exportReport':return file('journey-report',data.rows.map(r=>{let d=new Date(r.time);d.setHours(0,0,0,0);return {...r,time:+d}}))
  case 'exportPlan':return file('journey-plan',selection())
  case 'clearPlan':case 'setPlan':data.plan=action==='setPlan'?selection():null;save();return map()
- case 'reset':if(confirm('למחוק את המסע המקומי של הפרופיל הזה?')){verifyLocal();localStorage.removeItem(storage);load();map()}return
+ case 'retryLocal':return retryLocal()
+ case 'reset':if(localPending)return notice('שמרו את התרגול לפני איפוס.');if(confirm('למחוק את המסע המקומי של הפרופיל הזה?')){verifyLocal();localStorage.removeItem(storage);load();map()}return
  case 'backupPage':return backupPage()
  case 'backupKey':
   $('#backupTools').innerHTML='<p>מפתח גיבוי אישי</p><code id="copySecret" class="note" dir="ltr">'+hex(random(32))+'</code><label><input type="checkbox" id="backupAck"> שמרתי את המפתח בנפרד</label>'+B('הורדת גיבוי מוצפן','exportCopy')
   return
  case 'generate':$('#generated').innerHTML='<code class="note">'+hex(random(32))+'</code><label><input type="checkbox" id="ack"> שמרתי את המפתח ומאשר העלאת נתוני הדמה המוצפנים</label>'+B('פתיחת חשבון','register','primary');return
  }
+ if(localPending&&['login','register'].includes(action))return notice('יש תרגול זמני. נסו לשמור שוב או גבו לקובץ לפני רענון וכניסה.')
  busy=true;el.disabled=true
  if(action==='exportCopy')return await exportCopy()
  if(action==='restoreCopy')return await restoreCopy()
