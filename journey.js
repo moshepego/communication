@@ -328,17 +328,31 @@ function recordCoach(v){
  const {g,i,h,step,tried}=item;item=null
  data.coach.push({g,i,h,v:h&&v===0?1:v,t:Date.now(),...(tried&&h?{tried:true}:{})});save()
  const next=step===undefined?'':step<2?B('למשימה הבאה','compareStep:'+(i*3+step+1),'primary'):B('להשוואת התצפיות','methods','primary')
- show('map',hero('תודה על הניסיון!',next+'<p>'+(step===0?'עכשיו אפשר לתאר מה קורה עם החפץ.':step===1?'עכשיו אפשר לבקש מהילד להצביע על החפץ.':['אפשר לנסות הוראה דומה בסידור השולחן.','נסו לשיים חפץ אחר בבית בלי להקדים רמז.','הרחיבו את המסר של הילד במילה אחת.','אין צורך לדרוש חזרה. אם יש ספק, התייעצו עם קלינאית.'][g])+'</p>'+B('לתוכנית המעודכנת','coach',next?'':'primary')+' '+(step===2?'':B('לדוח','methods'))+' '+B('ביטול הסימון האחרון',step===undefined?'undoCoach':'undoCoach:'+(i*3+step)))+caution())
+ show('map',hero('תודה על הניסיון!',next+(step===2?practiceSuggestion(i):'')+'<p>'+(step===2?'אפשר גם לסיים כאן.':step===0?'עכשיו אפשר לתאר מה קורה עם החפץ.':step===1?'עכשיו אפשר לבקש מהילד להצביע על החפץ.':['אפשר לנסות הוראה דומה בסידור השולחן.','נסו לשיים חפץ אחר בבית בלי להקדים רמז.','הרחיבו את המסר של הילד במילה אחת.','אין צורך לדרוש חזרה. אם יש ספק, התייעצו עם קלינאית.'][g])+'</p>'+B('לתוכנית המעודכנת','coach',next?'':'primary')+' '+(step===2?'':B('לדוח','methods'))+' '+B('ביטול הסימון האחרון',step===undefined?'undoCoach':'undoCoach:'+(i*3+step)))+caution())
 }
 // Use existing journal entries so saved profiles and encrypted backups remain compatible.
 const compareOrder=[1,2,0]
+function practiceSuggestion(i,now=Date.now()){
+ const rows=data.coach.slice(-3)
+ const [pic,name,meaning,first,actor,sentence]=stimuli[i]
+ const complete=rows.length===3&&rows.every((r,j)=>r.i===i&&r.g===compareOrder[j]&&r.v!==3&&r.t<=now&&now-r.t<=15*60000)
+ const [naming,expression,understanding]=rows
+ let task
+ if(!complete)task='חלק מהתצפיות חסרות או רחוקות בזמן. אפשר לחזור ביום אחר בלי לשנות את רמת הקושי.'
+ else if(understanding.v!==0)task='הבנה · הניחו שתי תמונות בלבד זו לצד זו, '+pic+' ותמונה אחרת. בקשו להצביע על '+name+'. אפשר להדגים ולהפסיק.'
+ else if(naming.v!==0)task='שליפה · ביום אחר הציגו שוב '+pic+' וחכו למילה. אם צריך, נסו רמז אחד כמו ״'+meaning+'״ או התחלה של המילה ״'+first+'״.'
+ else if(expression.v!==0)task='הבעה · הציגו '+actor+' '+pic+' והדגימו ״'+sentence+'״. אפשר להצביע על הדמות ולהוסיף פעולה במילה או בסמל.'
+ else task='הרחבה · נסו להמציא יחד מה יקרה אחר כך. אפשר להוסיף לסיפור מקום או דמות חדשה.'
+ return '<div id="practiceSuggestion" class="note"><b>רעיון להמשך ללא ניקוד</b><p>'+task+'</p></div>'
+}
 function recentPicture(i,now=Date.now()){
- const recent=data.coach.filter(r=>r.i===i&&r.g<3&&r.t>=now-7*DAY&&r.t<=now)
+ const recent=data.coach.filter(r=>r.i===i&&r.g<3&&r.t>=now-7*DAY&&r.t<=now).sort((a,b)=>a.t-b.t)
  return compareOrder.map(g=>recent.filter(r=>r.g===g).at(-1))
 }
 function choosePicture(){
  // Favor an untouched picture so the naming prompt isn't preceded by its label.
- const history=data.coach.filter(r=>r.g<3)
+ const now=Date.now()
+ const history=data.coach.filter(r=>r.g<3&&r.t<=now).sort((a,b)=>a.t-b.t)
  return stimuli.map((_,i)=>i).sort((a,b)=>history.findLastIndex(r=>r.i===a)-history.findLastIndex(r=>r.i===b))[0]
 }
 function comparisonIntro(){
