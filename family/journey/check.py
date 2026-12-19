@@ -15,6 +15,15 @@ with sync_playwright() as a:
   const row=(i,d,help=1,g=0)=>({g,i,time:now-d*DAY,help})
   data.rows=[row(4,1),row(6,3),row(5,2),row(6,4,0),row(0,-1),row(1,5,1,1)]
   const round=readingRound(0,now)
+  data.rows=[row(7,1),row(7,4),row(6,3),row(5,2),row(1,29),row(1,1),row(2,.5),row(2,1),row(7,-1,0)]
+  if(readingRound(0,now).join()!=='7,6,0'||recurringReading(0,data.rows,now).length!==1)return false
+  if(!readingReport(data.rows,now).includes(levels[0].words[7])||readingReport([],now).includes(levels[0].words[7]))return false
+  data.rows.push(row(7,0,0))
+  if(recurringReading(0,data.rows,now).length)return false
+  data.rows=[row(8,29)]
+  if(readingRound(0,now).join()!=='0,1,2')return false
+  data.rows=Array.from({length:6},(_,i)=>row(i,29))
+  if(recommend())return false
   data.rows=[row(4,1),row(5,.99),row(4,0,0)]
   const early=readingRound(0,now)
   data.rows=levels[0].words.map((_,i)=>row(i,i+1,i===8?0:1))
@@ -49,7 +58,9 @@ with sync_playwright() as a:
    assert p.evaluate("readingHint().split('. ').at(-1).replaceAll(' · ',data.run.g?' ':'')===target()")
   for i in range(3):click('mark:0')
  click('progress');assert 'נעזרתם' in p.inner_text('main')
+ assert p.locator('#readingSupport').is_visible()
  click('clinic')
+ assert p.locator('#readingSupport').is_visible()
  def download(k):
   with p.expect_download() as d:click(k)
   return d.value.path()

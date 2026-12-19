@@ -77,7 +77,8 @@ function model(rows){
  return a/(a+b)
 }
 function recommend(){
- let evidence=levels.map((_,g)=>({g,rows:by(g)})).filter(x=>x.rows.length>=6&&new Set(x.rows.map(r=>r.i)).size>=3)
+ const now=Date.now()
+ let evidence=levels.map((_,g)=>({g,rows:by(g).filter(r=>r.time<=now&&now-r.time<=28*DAY)})).filter(x=>x.rows.length>=6&&new Set(x.rows.map(r=>r.i)).size>=3)
  return evidence.sort((a,b)=>model(b.rows)-model(a.rows))[0]
 }
 // Structured parent-mediated practice. Records are fixed choices only.
@@ -723,15 +724,38 @@ function map(){
  '<div class="grid">'+levels.map((l,g)=>{let n=by(g).length;return `<article><b><span class="stamp">${l.icon}</span> ${l.name}</b><small>${l.prompt}</small><progress aria-label="התקדמות לפרס" max="3" value="${Math.min(n,3)}"></progress><span>${n>=3?'🏅 '+rewards[g]+' · '+n+' כוכבים':n+' מתוך 3 בדרך לפרס'}</span>${B('כניסה לשלב '+(g+1),'start:'+g,'primary')}</article>`}).join('')+'</div>')
 }
 const hints=['חכו לניסיון עצמאי לפני שתציעו רמז','הדגימו פעם אחת ונסו שוב יחד','הציעו בחירה בין שתי אפשרויות']
+function recurringReading(g,rows,now){
+ const items=new Map()
+ for(const r of by(g,rows).filter(r=>r.time<=now&&now-r.time<=28*DAY).sort((a,b)=>a.time-b.time)){
+  if(!items.has(r.i))items.set(r.i,new Map())
+  items.get(r.i).set(new Date(r.time).toDateString(),r)
+ }
+ return [...items.values()].map(days=>[...days.values()].slice(-2))
+  .filter(pair=>pair.length===2&&pair.every(r=>r.help)&&pair[1].time-pair[0].time>=DAY)
+  .map(pair=>pair[1]).sort((a,b)=>a.time-b.time)
+}
+function readingReport(rows,now=Date.now()){
+ const sections=[0,1].map(g=>{
+  const repeats=recurringReading(g,rows,now)
+  if(!repeats.length)return ''
+  const list=repeats.map(r=>levels[g].words[r.i]+' ('+new Date(r.time).toLocaleDateString('he-IL')+')')
+  return '<article><h3>'+levels[g].name+'</h3><p>'+list.join(' · ')+'</p><p>'+
+   (g?'נסו לקרוא מילה בכל פעם ואחר כך לחבר למשפט.':'נסו להצביע על כל הברה ואז לקרוא ברצף.')+'</p></article>'
+ }).join('')
+ return '<section id="readingSupport"><h2>עזרה חוזרת בקריאה</h2><p>ב־28 הימים האחרונים נבדק הסימון האחרון בכל יום לכל פריט. מוצגים פריטים שסומנו עם עזרה בשני ימי התרגול האחרונים שלהם בהפרש של יממה לפחות, לצד התאריך האחרון. הסימון מתאר את העזרה שניתנה ואינו מזהה את הסיבה לקושי.</p>'+
+ (sections||'<p>אין כרגע פריטים שעומדים בתנאים האלה.</p>')+'</section>'
+}
 function readingRound(g,now=Date.now()){
  const history=by(g).filter(r=>r.time<=now).sort((a,b)=>a.time-b.time)
  const latest=new Map(history.map(r=>[r.i,r]))
  const ids=levels[g].words.map((_,i)=>i)
  const fresh=ids.filter(i=>!latest.has(i))
  const seen=ids.filter(i=>latest.has(i)).sort((a,b)=>latest.get(a).time-latest.get(b).time)
- const due=seen.filter(i=>latest.get(i).help&&now-latest.get(i).time>=DAY)
+ const due=seen.filter(i=>latest.get(i).help&&now-latest.get(i).time>=DAY&&now-latest.get(i).time<=28*DAY)
+ const priority=recurringReading(g,history,now).find(r=>now-r.time>=DAY)
+ if(priority)due.unshift(...due.splice(due.indexOf(priority.i),1))
  // Reserve space for a new item and rotate familiar examples when possible.
- const review=seen.filter(i=>!latest.get(i).help&&now-latest.get(i).time>=DAY)
+ const review=seen.filter(i=>!latest.get(i).help&&now-latest.get(i).time>=DAY&&now-latest.get(i).time<=28*DAY)
  return [...new Set([...due.slice(0,2),...fresh.slice(0,1),...review.slice(0,1),...fresh,...due,...seen])].slice(0,3)
 }
 function readingHint(){
@@ -850,14 +874,14 @@ function charts(rows,monthly){
 }
 function progress(){
  const r=recommend()
- show('progress','<div class="box"><h1>ההתקדמות במסע</h1><h2>הצעה אישית לתרגול</h2><div class="note">'+(r?'כדאי לנסות שוב את '+levels[r.g].name+'. נעזרתם ב־'+r.rows.filter(x=>x.help).length+' מתוך '+r.rows.length+' משימות. '+B('לתרגול','start:'+r.g):'נדרשות שש משימות שנוסו בשלושה פריטים שונים לפחות באותו שלב. בינתיים בחרו שלב במפה.')+'</div><details><summary>איך ההמלצה נבחרת?</summary>מודל בייסיאני פשוט לומד מסימוני ההורה. הוא מתחיל במשקל שווה להצלחה ולעזרה ומפחית את משקל הנתונים בחצי כל 30 יום. מבין התחומים עם מספיק נתונים מוצע התחום עם ההסתברות הגבוהה ביותר לעזרה. דילוגים אינם נכללים. השוואה זו תלויה במשימות שנבחרו ואינה אבחון.</details>'+charts(data.rows,false)+'<br>'+charts(data.rows,true)+'<p>התקופה האחרונה עדיין בעיצומה. הדוח כולל רק את עולם המסע.</p>'+B('הדפסה','print')+'</div>')
+ show('progress','<div class="box"><h1>ההתקדמות במסע</h1><h2>הצעה אישית לתרגול</h2><div class="note">'+(r?'כדאי לנסות שוב את '+levels[r.g].name+'. נעזרתם ב־'+r.rows.filter(x=>x.help).length+' מתוך '+r.rows.length+' משימות. '+B('לתרגול','start:'+r.g):'נדרשות שש משימות שנוסו בשלושה פריטים שונים לפחות באותו שלב. בינתיים בחרו שלב במפה.')+'</div><details><summary>איך ההמלצה נבחרת?</summary>מודל בייסיאני פשוט לומד מסימוני ההורה ב־28 הימים האחרונים. הוא מתחיל במשקל שווה להצלחה ולעזרה ומפחית את משקל הנתונים בחצי כל 30 יום. מבין התחומים עם מספיק נתונים מוצע התחום עם ההסתברות הגבוהה ביותר לעזרה. דילוגים אינם נכללים. השוואה זו תלויה במשימות שנבחרו ואינה אבחון.</details>'+readingReport(data.rows)+charts(data.rows,false)+'<br>'+charts(data.rows,true)+'<p>התקופה האחרונה עדיין בעיצומה. הדוח כולל רק את עולם המסע.</p>'+B('הדפסה','print')+'</div>')
 }
 function clinic(){
  const rows=preview||data.rows
  show('clinic',`<div class="box"><h1>שולחן הקלינאית</h1><p>${preview?'דוח חיצוני לצפייה זמנית בלבד':'נתוני המסע הפעיל'} · ${rows.length} סימונים</p>
- <div class="grid">${levels.map((l,g)=>{let a=by(g,rows),last=new Map(a.map(r=>[r.i,r])),weak=[...last.values()].filter(r=>r.help)
+ <div class="grid">${levels.map((l,g)=>{let a=by(g,rows).filter(r=>r.time<=Date.now()).sort((a,b)=>a.time-b.time),last=new Map(a.map(r=>[r.i,r])),weak=[...last.values()].filter(r=>r.help)
  return '<article><b>'+l.name+'</b><span>עצמאיות '+a.filter(r=>!r.help).length+' · עם עזרה '+a.filter(r=>r.help).length+'</span><small>עזרה בניסיון האחרון בפריט</small>'+(weak.map(r=>l.words[r.i]).join(' · ')||'אין פריטים מסומנים')+'</article>'}).join('')}</div>
- ${charts(rows,false)}
+ ${readingReport(rows)}${charts(rows,false)}
  ${!preview?B("דוח שיטות ותחומי שפה","methods"):""}
  ${!preview&&data.meets.length?B("דוחות מפגשי שפה להדפסה","historyMeet"):""}
  <div class="controls"><p class="note">קובץ הדוח אינו מוצפן. דוחות מפגשי השפה זמינים בהדפסה בנפרד. הקובץ כולל תאריכים, מזהי משימות וסימוני עזרה בלבד. לשיתוף ידני בהסכמה ובערוץ מוגן.</p>
