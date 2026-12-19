@@ -1046,8 +1046,51 @@ async function reconcile(a){
  if(!confirm('לשלב '+(remote.base.coach.length-a.base.coach.length)+' סימונים מהשרת עם '+(merged.coach.length-remote.base.coach.length)+' מהמכשיר? לאחר מכן יש לשמור בשרת.'))return
  data=merged;Object.assign(a,remote,{dirty:true})
 }
+const backupType='nur-backup-v1'
+function backupPage(){
+ show('account','<div class="box"><h1>גיבוי ושחזור</h1><p>הגיבוי כולל את התרגול הפעיל, משימת הבית והיומנים, ללא הקלטות, תמלולים או פרטי כניסה. הקובץ מוצפן במכשיר. שמרו את המפתח בנפרד במנהל סיסמאות. אין דרך לשחזר מפתח שאבד.</p>'+
+ B('יצירת מפתח לגיבוי','backupKey')+'<div id="backupTools"></div><hr><h2>שחזור לעותק חדש</h2><p>העותק יישמר בדפדפן הזה ללא הצפנה. השתמשו במכשיר פרטי בלבד. החשבון והפרופיל הנוכחי לא ישתנו.</p>'+
+ '<label>קובץ גיבוי<input id="backupFile" type="file" accept=".json"></label><label>מפתח הגיבוי<input id="restoreKey" type="password" dir="ltr" autocomplete="off"></label>'+
+ B('בדיקה ושחזור','restoreCopy')+'<div id="copyLink" role="status"></div>'+B('חזרה לחשבון','account')+'</div>')
+}
+async function backupCrypto(secret){
+ if(!/^[a-f0-9]{64}$/.test(secret))throw Error('נדרש מפתח גיבוי מלא של 64 תווים.')
+ const raw=Uint8Array.from(secret.match(/../g),pair=>parseInt(pair,16))
+ return crypto.subtle.importKey('raw',raw,'AES-GCM',false,['encrypt','decrypt'])
+}
+async function exportCopy(){
+ if(!$('#backupAck').checked)throw Error('שמרו את המפתח בנפרד ואשרו לפני ההורדה.')
+ const key=await backupCrypto($('#copySecret').textContent),iv=random(12)
+ const cipher=await crypto.subtle.encrypt({name:'AES-GCM',iv,additionalData:enc(backupType)},key,enc(JSON.stringify(clean(data))))
+ file(backupType,{iv:b64(iv),cipher:b64(cipher)})
+ $('#backupTools').textContent='ההורדה התבקשה. ודאו שהקובץ והמפתח נשמרו בנפרד.'
+}
+async function restoreCopy(){
+ const selected=$('#backupFile').files[0]
+ if(!selected||selected.size>1000000)throw Error('בחרו קובץ גיבוי מתאים.')
+ let restored
+ try{
+  const key=await backupCrypto($('#restoreKey').value.trim())
+  const {type,value}=JSON.parse(await selected.text())
+  if(type!==backupType||value.iv.length!==16)throw Error()
+  const plain=await crypto.subtle.decrypt({name:'AES-GCM',iv:bytes(value.iv),additionalData:enc(type)},key,bytes(value.cipher))
+  restored=clean(JSON.parse(new TextDecoder().decode(plain)))
+ }catch{throw Error('לא ניתן לפתוח את הגיבוי. בדקו את הקובץ והמפתח.')}
+ if(!confirm('לשמור עותק מקומי חדש ללא הצפנה? משימות משחק · '+restored.rows.length+' | תצפיות · '+restored.coach.length+' | מפגשים · '+restored.meets.length))return
+ const id='copy-'+hex(random(16)),slot='journey-1-'+id
+ try{
+  if(localStorage.getItem(slot)!==null)throw Error()
+  localStorage.setItem(slot,JSON.stringify(restored))
+ }catch{throw Error('לא ניתן לשמור עותק חדש במכשיר. בדקו את שטח האחסון.')}
+ $('#restoreKey').value=''
+ const link=document.createElement('a')
+ link.href='#'+id;link.target='_blank';link.rel='noopener'
+ link.textContent='פתיחת העותק המשוחזר בלשונית חדשה'
+ $('#copyLink').append(link,document.createTextNode(' · שמרו את כתובת העותק במועדפים בדפדפן הזה.'),document.createElement('br'))
+ link.focus()
+}
 function accountPage(){
- show('account',`<div class="box"><h1>חשבון המסע</h1><p>גרסת ניסוי פרטית. השתמשו בנתוני דמה. לכל ילד חשבון נפרד. הסנכרון ידני וכולל את המסע, מפגשי השפה וסימוני הרמזים והצלילים, ללא קול, תמלול או שמות.</p>
+ show('account',`<div class="box"><h1>חשבון המסע</h1>${B('גיבוי ושחזור במכשיר','backupPage')}<p>גרסת ניסוי פרטית. השתמשו בנתוני דמה. לכל ילד חשבון נפרד. הסנכרון ידני וכולל את המסע, מפגשי השפה וסימוני הרמזים והצלילים, ללא קול, תמלול או שמות.</p>
  ${account?`<div class="note">גרסה ${account.rev} · ${account.dirty?'יש שינויים שטרם סונכרנו':'אין שינויים מקומיים בחשבון'}</div><p>לאחר תרגול שמרו במכשיר הזה. במכשיר השני טענו מהשרת. חיבור החשבון מסתיים ברענון או ביציאה.</p><div class="row">${B('שמירה מוצפנת בשרת','push','primary')}${account.dirty?B('שילוב סימונים חדשים משני מכשירים','reconcile'):''}${B('טעינה מהשרת','pull')}${B('יציאה לחשבון המקומי','logout')}${B('מחיקת החשבון מהשרת','delete','danger')}</div>`:
  `<div class="note">הגישה באמצעות מפתח אישי. כל מי שמחזיק במפתח יכול לקרוא, לשנות או למחוק את החשבון. שמרו במנהל סיסמאות. אין שחזור מפתח.</div>
  <label>מפתח חשבון<input type="password" id="secret" autocomplete="off" dir="ltr"></label>${B('כניסה לחשבון קיים','login','primary')}<hr>
@@ -1107,9 +1150,15 @@ document.addEventListener('click',async e=>{
  case 'exportPlan':return file('journey-plan',selection())
  case 'clearPlan':case 'setPlan':data.plan=action==='setPlan'?selection():null;save();return map()
  case 'reset':if(confirm('למחוק את המסע המקומי של הפרופיל הזה?')){verifyLocal();localStorage.removeItem(storage);load();map()}return
+ case 'backupPage':return backupPage()
+ case 'backupKey':
+  $('#backupTools').innerHTML='<p>מפתח גיבוי אישי</p><code id="copySecret" class="note" dir="ltr">'+hex(random(32))+'</code><label><input type="checkbox" id="backupAck"> שמרתי את המפתח בנפרד</label>'+B('הורדת גיבוי מוצפן','exportCopy')
+  return
  case 'generate':$('#generated').innerHTML='<code class="note">'+hex(random(32))+'</code><label><input type="checkbox" id="ack"> שמרתי את המפתח ומאשר העלאת נתוני הדמה המוצפנים</label>'+B('פתיחת חשבון','register','primary');return
  }
  busy=true;el.disabled=true
+ if(action==='exportCopy')return await exportCopy()
+ if(action==='restoreCopy')return await restoreCopy()
  if(action==='register'){
  if(!$('#ack').checked)return notice('יש לשמור את המפתח ולאשר במפורש.')
  const a=await keys($('code').textContent);await push(a,data);account=a
