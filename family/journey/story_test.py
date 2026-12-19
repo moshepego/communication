@@ -111,5 +111,19 @@ with sync_playwright() as a:
   click('oralMenu')
  click('oral:0');click('oralNext');click('oralEasy');question('פעם אחת')
  assert p.evaluate('localStorage.length===0')
+ click('oralMenu');click('bridge');click('board')
+ for i in range(8):
+  click('requestPic:'+str(i))
+  assert p.inner_text('#question')
+  if i<6:
+   click('scene:'+str(i));click('helpScene:'+str(i));click('exampleScene:'+str(i));click('bridgeEnding:'+str(i))
+   question('אחר כך');click('board')
+ click('bridge');click('earMenu')
+ for i in range(4):
+  click('ear:'+str(i));first=p.inner_text('h1')
+  for k in range(1,4):click('earStep:'+str(4*i+k))
+  assert first==p.inner_text('h1')
+  click('heard:'+str(i%3));click('earMenu')
+ assert p.evaluate('localStorage.length===0')
  assert not errors,errors
  print('PASS story corrections, boundaries, stopping, picture choices and local privacy')

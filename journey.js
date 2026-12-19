@@ -346,7 +346,7 @@ function recordCoach(v){
  const {g,i,h,step,tried}=item;item=null
  data.coach.push({g,i,h,v:h&&v===0?1:v,t:Date.now(),...(tried&&h?{tried:true}:{})});save()
  const next=step===undefined?'':step<2?B('למשימה הבאה','compareStep:'+(i*3+step+1),'primary'):B('להשוואת התצפיות','methods','primary')
- show('map',hero('תודה על הניסיון!',next+(step===2?practiceSuggestion(i):'')+'<p>'+(step===2?'אפשר גם לסיים כאן.':step===0?'עכשיו אפשר לתאר מה קורה עם החפץ.':step===1?'עכשיו אפשר לבקש מהילד להצביע על החפץ.':['אפשר לנסות הוראה דומה בסידור השולחן.','נסו לשיים חפץ אחר בבית בלי להקדים רמז.','הרחיבו את המסר של הילד במילה אחת.','אין צורך לדרוש חזרה. אם יש ספק, התייעצו עם קלינאית.'][g])+'</p>'+B('לתוכנית המעודכנת','coach',next?'':'primary')+' '+(step===2?'':B('לדוח','methods'))+' '+B('ביטול הסימון האחרון',step===undefined?'undoCoach':'undoCoach:'+(i*3+step)))+caution())
+ show('map',hero('תודה על הניסיון!',next+(step===2?practiceSuggestion(i)+B('סיפור על אותה תמונה','scene:'+i):'')+'<p>'+(step===2?'אפשר גם לסיים כאן.':step===0?'עכשיו אפשר לתאר מה קורה עם החפץ.':step===1?'עכשיו אפשר לבקש מהילד להצביע על החפץ.':['אפשר לנסות הוראה דומה בסידור השולחן.','נסו לשיים חפץ אחר בבית בלי להקדים רמז.','הרחיבו את המסר של הילד במילה אחת.','אין צורך לדרוש חזרה. אם יש ספק, התייעצו עם קלינאית.'][g])+'</p>'+B('לתוכנית המעודכנת','coach',next?'':'primary')+' '+(step===2?'':B('לדוח','methods'))+' '+B('ביטול הסימון האחרון',step===undefined?'undoCoach':'undoCoach:'+(i*3+step)))+caution())
 }
 // Use existing journal entries so saved profiles and encrypted backups remain compatible.
 const compareOrder=[1,2,0]
@@ -556,8 +556,56 @@ const oralGames=[
  ['החבר רוצה לשתות. איך נברר מה הוא אוהב?','אפשר להציע שתי אפשרויות.','מה תרצה לשתות, מים או מיץ?'],
  ['החבר אמר שלא הבין את כללי המשחק. מה נגיד לו ואיך נבדוק אם עכשיו ברור יותר?','נסביר כלל אחד ואז נשאל שאלה.','כל אחד מניח קלף בתורו. רוצה שננסה יחד?']]
 ]
+// Parent-led prototypes. No voice capture, diagnostic scoring or persisted language labels.
+const bridgeScenes=[
+ ['לקראת שבת נשאר תפוח אחד ושני ילדים רוצים לטעום.','איך אפשר לחלק אותו?','נחתוך לפלחים או נכין סלט פירות?','נכין סלט פירות לכל המשפחה.'],
+ ['הכדור התגלגל לחצר של השכן.','מה אפשר לומר לשכן?','איך נבקש רשות?','אפשר בבקשה לקבל את הכדור בחזרה?'],
+ ['מצאנו ספר על הספסל ליד בית הכנסת.','איך נוכל להשיב אותו לבעליו?','איפה אולי כתוב השם?','נבדוק אם כתוב שם בתוך הספר.'],
+ ['חבר רוצה תור באופניים בחצר.','איך נדע מתי מתחלפים?','אולי נספור סיבובים?','אחרי סיבוב אחד נתחלף.'],
+ ['בחוץ יורד גשם ולחבר אין מטרייה.','מה אפשר להציע לחבר?','אפשר ללכת יחד?','נלך יחד מתחת למטרייה.'],
+ ['מכינים מרק לשבת והגזר נגמר.','מה נוכל לעשות כדי להכין את המרק?','אפשר לבחור ירק אחר?','נוסיף תפוח אדמה במקום הגזר.']
+]
+const soundSets=[
+ ['ס בתחילת מילה','סוּס','סַל','סֵפֶר'],
+ ['ס בסוף מילה','כּוֹס','פַּנָּס','כִּיס'],
+ ['שׁ בתחילת מילה','שַׁבָּת','שׁוּלְחָן','שֶׁמֶשׁ'],
+ ['שׁ בסוף מילה','דְּבַשׁ','רֹאשׁ','קַשׁ']
+]
+function bridgeHome(){
+ show('map',hero('מהתמונה לשיחה','<p>הדגמה למבוגרים בנתוני דמה. בוחרים דרך להשתתף. אפשר לעצור בכל רגע.</p>'+
+ B('לבקש בסמלים','board','primary')+B('שליפה, הבעה והבנה','compareIntro')+B('להקשיב לצלילים','earMenu'))+
+ '<section class="box"><h2>סיפור בשניים</h2><p>בחרו חפץ מוכר. חכו לתגובה וקבלו גם מחווה או תשובה בשפת הבית.</p><div class="row">'+stimuli.map(([pic,n],i)=>B(pic+' '+n,'scene:'+i)).join('')+'</div></section>'+
+ '<section class="box"><h2>עברית, יידיש או שפה אחרת?</h2><p>שאלו באיזו שפה נוח לדבר היום. אפשר לתרגם בעל פה. אם המילה זרה, דלגו. מבטא שונה או השתהות לבדם אינם מעידים על קושי.</p>'+B('מתי לחזור לתרגול?','coach')+B('למפה','map')+'</section>')
+}
+function requestBoard(i){
+ const message=Number.isInteger(i)?['אפשר לקבל '+stimuli[i]?.[1]+' בבקשה?','אפשר עזרה?','אני רוצה הפסקה.'][i<6?0:i-5]:''
+ show('map','<section class="box"><h1>מה מתאים לי?</h1><p>אפשר להצביע או לבחור סמל. למבוגר · חכו ליוזמה והגיבו לבקשה גם בלי דיבור.</p><div class="row">'+
+ [...stimuli.map(([pic,n])=>pic+' '+n),'🤝 עזרה','✋ הפסקה'].map((v,j)=>B(v,'requestPic:'+j)).join('')+
+ '</div><h2 id="question" aria-live="polite">'+message+'</h2>'+(message?B('להשמעה','speakChat','primary')+B('בחירה חדשה','board'):'')+
+ (i<6?B('סיפור על הבחירה שלי','scene:'+i):'')+B('סיום','bridge')+'</section>')
+}
+function scene(i,stage=0){
+ const [story,q,hint,model]=bridgeScenes[i], [pic,n]=stimuli[i]
+ const prompts=[story+' '+q,hint,model,'ומה יקרה אחר כך? אפשר להמציא סוף משלנו.']
+ show('map','<section class="box"><small>סיפור בשניים · '+n+'</small><div class="target">'+pic+'</div><h1 id="question">'+prompts[stage]+'</h1>'+
+ B('להשמעה','speakChat')+'<p>'+['המתינו כמה שניות. אם הילד ענה, חזרו על דבריו והוסיפו פרט אחד.','קבלו גם הצבעה או רעיון שונה.','זו רק דוגמה. אין צורך לחזור אחריה.','החליפו תפקידים. עכשיו הילד יכול לשאול אתכם שאלה.'][stage]+'</p>'+
+ (stage<3?B('יש רעיון · מה הלאה?','bridgeEnding:'+i,'primary')+(stage<2?B(stage?'דוגמה':'רמז',(stage?'exampleScene:':'helpScene:')+i):''):B('ננסה שוב','scene:'+i))+
+ B('לוח בקשות','board')+B('סיום','bridge')+'</section>')
+}
+function earMenu(){
+ show('map',hero('מקשיבים יחד','<p>בחרו צליל ומיקום. אמרו כל מילה פעם אחת והזמינו חיקוי רק אם מתאים. המילה הראשונה חוזרת בסוף אחרי שתי מילים אחרות.</p><div class="row">'+soundSets.map(([name],i)=>B(name,'ear:'+i)).join('')+'</div><p>השוו לפי ההגייה בבית. אין הקלטה, ציון או שמירה ביומן. במקרה של ספק אפשר לדלג.</p>'+B('חזרה','bridge')))
+}
+function ear(i,k){
+ const [label,a,b,c]=soundSets[i]
+ show('map','<section class="box"><small>'+label+' · '+(k+1)+' מתוך 4</small><h1>'+[a,b,c,a][k]+'</h1>'+
+ (k<3?'<p>חכו לתגובה. אין צורך לתקן.</p>'+B('המילה הבאה','earStep:'+(4*i+k+1),'primary'):
+ '<p>להורה · איך נשמעה המילה ביחס לפעם הראשונה?</p>'+['דומה','שונה','אין מספיק מידע'].map((t,j)=>B(t,'heard:'+j)).join(''))+B('עצירה','earMenu')+'</section>')
+}
+function heard(j){
+ show('map',hero('סיימנו להקשיב','<p>'+['אפשר לנסות את המילה במשפט טבעי ביום אחר.','נסו ביום אחר כששקט ונוח. הבדל בין שתי הפקות אינו מספיק למסקנה.','אפשר לסיים כאן ולבחור בפעם אחרת מילה מוכרת יותר.'][j]+'</p><p>אם יש חשש מתמשך לגבי מובנות הדיבור, כדאי לפנות לקלינאית תקשורת.</p>'+B('צליל אחר','earMenu')+B('סיום','bridge')))
+}
 function oralMenu(){
- show('map',hero('משחקים בעל פה','<p>המבוגר מקריא או משמיע. הילד עונה בקול או בתנועה. מחכים כמה שניות לפני שמציעים עזרה. אין צורך לקרוא או להקליד.</p><div class="row">'+oralGames.map(([name],i)=>B(name,'oral:'+i,'primary')).join('')+'</div><p>אין הקלטה או שמירת תשובות במשחקים האלה.</p>'+B('למפה','map')))
+ show('map',hero('משחקים בעל פה','<p>המבוגר מקריא או משמיע. הילד עונה בקול או בתנועה. מחכים כמה שניות לפני שמציעים עזרה. אין צורך לקרוא או להקליד.</p><div class="row">'+B('מהתמונה לשיחה','bridge','primary')+oralGames.map(([name],i)=>B(name,'oral:'+i,'primary')).join('')+'</div><p>אין הקלטה או שמירת תשובות במשחקים האלה.</p>'+B('למפה','map')))
 }
 let oralRound
 function oralPlay(i,step){
@@ -1380,6 +1428,17 @@ document.addEventListener('click',async e=>{
  try{
  if(['coach','compareIntro','compareStart','compareStep','probe','cue','choosePic','showHints','result','undoCoach','methods','familyMenu','familyTopic','talk','speakChat','voiceChat','nextChat','idea','finishStory','storyBack','storyChoice','sound','sampleSound','resetSamples'].includes(action))return coachEvent(action,arg)
  switch(action){
+ case 'bridge':return bridgeHome()
+ case 'board':return requestBoard()
+ case 'requestPic':return requestBoard(+arg)
+ case 'scene':return scene(+arg)
+ case 'helpScene':return scene(+arg,1)
+ case 'exampleScene':return scene(+arg,2)
+ case 'bridgeEnding':return scene(+arg,3)
+ case 'earMenu':return earMenu()
+ case 'ear':return ear(+arg,0)
+ case 'earStep':return ear(Math.floor(+arg/4),+arg%4)
+ case 'heard':return heard(+arg)
  case 'oralMenu':return oralMenu()
  case 'oral':return oralPlay(+arg)
  case 'oralHint':return oralPlay(undefined,'hint')
