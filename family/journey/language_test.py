@@ -1,9 +1,10 @@
+import os
 from playwright.sync_api import sync_playwright
 with sync_playwright() as a:
  b=a.chromium.launch(executable_path='/usr/bin/chromium',args=['--no-sandbox'])
  p=b.new_page(viewport={'width':340,'height':785});p.set_default_timeout(2200)
  errors=[];p.on('pageerror',lambda e:errors.append(str(e)))
- p.goto('http://localhost:3000/journey.html#/language')
+ p.goto('http://localhost:'+os.getenv('PORT','3000')+'/journey.html#/language')
  def click(k):
   p.locator('[data-do="'+k+'"]').first.click()
   assert p.evaluate('document.documentElement.scrollWidth<=innerWidth'),k

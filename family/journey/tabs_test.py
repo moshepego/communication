@@ -1,3 +1,4 @@
+import os
 from playwright.sync_api import sync_playwright
 with sync_playwright() as a:
  b=a.chromium.launch(executable_path='/usr/bin/chromium',args=['--no-sandbox'])
@@ -5,7 +6,7 @@ with sync_playwright() as a:
  first,second=[ctx.new_page() for _ in range(2)]
  for p in (first,second):
   p.set_default_timeout(2500)
-  p.goto('http://localhost:3000/journey.html#tabtest')
+  p.goto('http://localhost:'+os.getenv('PORT','3000')+'/journey.html#tabtest')
  def click(p,k):p.locator('[data-do="'+k+'"]').first.click()
  click(first,'start:0');click(first,'mark:1')
  click(second,'start:2')
