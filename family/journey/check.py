@@ -35,6 +35,15 @@ with sync_playwright() as a:
   p.locator('[data-do="'+k+'"]').first.click()
   assert p.evaluate('document.documentElement.scrollWidth<=innerWidth'),k
  assert not p.locator('[data-do^="prize:"]').count()
+ before=p.evaluate('JSON.stringify([data,localStorage])')
+ click('practice:0');click('tryMark:1')
+ assert '״לבד״' in p.inner_text('main')
+ click('practice:0')
+ for i,label in enumerate(['לבד','עם עזרה','דילוג']):
+  click('tryMark:'+str(i*4))
+  assert 'הסימון המתאים בדוגמה הוא ״'+label+'״' in p.inner_text('main')
+  click('practice:'+str(i+1))
+ assert p.evaluate('JSON.stringify([data,localStorage])')==before
  click('parentDay')
  assert 'אין מכסה' in p.inner_text('main')
  assert p.evaluate('''()=>{

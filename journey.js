@@ -781,6 +781,25 @@ function familyDay(now=Date.now()){
   observations:data.coach.filter(r=>today(r.t)&&r.v!==3).length,
   sessions:data.meets.filter(m=>today(m.time)).length}
 }
+const practiceExamples=[
+ ['הצגתם את המילה דָּג. אחרי כמה שניות של המתנה הדמות בסיפור קראה אותה בלי רמז.',0,'המתנה נותנת זמן לחשוב. היא אינה רמז.'],
+ ['הצגתם את המילה חָתוּל. קראתם יחד את ההברה הראשונה ואז הדמות השלימה את המילה.',1,'ההתחלה שנתתם היא עזרה. אפשר לשבח את הניסיון גם כשהשתמשתם ברמז.'],
+ ['בזמן הקריאה נשמע רעש ולא ברור מה נאמר.',2,'כשאין ודאות מדלגים. הדילוג אינו מוסיף תוצאה לדוח הקריאה.']
+]
+function parentPractice(step,answer){
+ const labels=['לבד','עם עזרה','דילוג']
+ const exit=B('חזרה למפה','map')
+ if(step===practiceExamples.length)return show('map',hero('סיימנו את ההדגמה',
+  '<p>התשובות לא נשמרו. בתרגול אפשר לעצור בכל רגע. אם יש חשש להתפתחות השפה, כדאי להתייעץ עם איש מקצוע.</p>'+
+  B('לתוכנית להיום','parentDay','primary')+B('מתי לפנות להערכה?','care')+exit))
+ if(!idx(step,practiceExamples.length))return
+ const [example,expected,why]=practiceExamples[step]
+ const feedback=answer===undefined?'<p>איזה סימון מתאים?</p><div class="row">'+labels.map((label,i)=>B(label,'tryMark:'+(3*step+i))).join('')+'</div>':
+  '<p>בחרתם ״'+labels[answer]+'״.</p><p class="note">הסימון המתאים בדוגמה הוא ״'+labels[expected]+'״. '+why+'</p>'+
+  B(step===2?'סיום ההדגמה':'לדוגמה הבאה','practice:'+(step+1),'primary')+B('לנסות שוב','practice:'+step)
+ show('map',hero('הדגמה להורים · '+(step+1)+' מתוך 3',
+  '<p>תרגול סימון בקריאה עם נתוני דמה בלבד. אין צורך במיקרופון. הבחירות כאן אינן נשמרות.</p><p>'+example+'</p>'+feedback+exit))
+}
 function parentDay(){
  const {games,observations,sessions}=familyDay()
  const m=current(),open=m&&!m.ended
@@ -806,7 +825,7 @@ function parentDay(){
 function map(){
  const rec=recommend()
  show('map',hero('המסע של נוּר',`<b>⭐ ${data.rows.length} כוכבים · ${levels.filter((_,i)=>by(i).length>=3).length} מתוך 4 פרסים</b>
- <p id="tip">${tips[tip]}</p><div class="row">${B('מדברים עם נוּר','coach','primary')}${B('מפגש שפה מודרך','language')}${B('התוכנית להיום · להורים','parentDay')}${B('נוּר, עוד טיפ','tip')}${data.run?B('ממשיכים בסבב','play','primary'):B('יוצאים לדרך','start:'+(data.plan?.g??rec?.g??0),'primary')}</div>`)+
+ <p id="tip">${tips[tip]}</p><div class="row">${B('מדברים עם נוּר','coach','primary')}${B('מפגש שפה מודרך','language')}${B('הדגמה להורים','practice:0')}${B('התוכנית להיום · להורים','parentDay')}${B('נוּר, עוד טיפ','tip')}${data.run?B('ממשיכים בסבב','play','primary'):B('יוצאים לדרך','start:'+(data.plan?.g??rec?.g??0),'primary')}</div>`)+
  (data.plan?'<p class="note">משימת הבית · '+levels[data.plan.g].name+' · '+hints[data.plan.tip]+'</p>':'')+
  '<div class="grid">'+levels.map((l,g)=>{let n=by(g).length;return `<article><b><span class="stamp">${l.icon}</span> ${l.name}</b><small>${l.prompt}</small><progress aria-label="התקדמות לפרס" max="3" value="${Math.min(n,3)}"></progress><span>${n>=3?'🏅 '+rewards[g]+' · '+n+' כוכבים':n+' מתוך 3 בדרך לפרס'}</span>${B('כניסה לשלב '+(g+1),'start:'+g,'primary')}${prizeButton(g)}</article>`}).join('')+'</div>')
 }
@@ -1128,6 +1147,8 @@ document.addEventListener('click',async e=>{
  case 'readPrize':return readPrize()
  case 'prize':return prizeStory(+arg)
  case 'ending':return prizeStory(Math.floor(+arg/2),+arg%2)
+ case 'practice':return parentPractice(+arg)
+ case 'tryMark':return parentPractice(Math.floor(+arg/3),+arg%3)
  case 'parentDay':return parentDay()
  case 'map':return map()
  case 'progress':return progress()
