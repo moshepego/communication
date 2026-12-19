@@ -571,7 +571,8 @@ function inspectSound(y,sr){
  const fail=reason=>({hz:null,reason})
  if(!Number.isFinite(sr)||sr<22050||sr>192000)return fail('קצב הדגימה אינו מתאים. אפשר לסמן ידנית.')
  const len=Math.floor(sr*.025),features=[],power=[],bands=[]
- if(y.length<12*len)return fail('ההקלטה קצרה מדי. נסו שוב אחרי חצי שנייה של שקט.')
+ const quietFrames=Math.round(sr*.5/len)
+ if(y.length<(quietFrames+4)*len)return fail('ההקלטה קצרה מדי. נסו שוב אחרי חצי שנייה של שקט.')
  for(let k=0;k+len<=y.length;k+=len){
   let sum=0,clipped=0
   for(let j=k;j<k+len;j++){
@@ -582,10 +583,10 @@ function inspectSound(y,sr){
   if(clipped>=len*.005)return fail('הקול חזק מדי ועלול להיות מעוות. התרחקו מעט מהמיקרופון.')
   power.push(sum/len)
  }
- const background=Math.max(...power.slice(0,8))
+ const background=Math.max(...power.slice(0,quietFrames))
  if(background>.0001)return fail('נשמע קול בתחילת ההקלטה. חכו בשקט עד שיופיע הסימן להתחיל.')
  const threshold=Math.max(.00004,background*16)
- const first=power.findIndex((v,i)=>i>=8&&v>=threshold)
+ const first=power.findIndex((v,i)=>i>=quietFrames&&v>=threshold)
  if(first<0)return fail('הקול חלש ביחס לרקע. נסו במקום שקט יותר.')
  for(let i=first;i<Math.min(first+8,power.length);i++){
   if(power[i]<threshold)break
@@ -593,6 +594,15 @@ function inspectSound(y,sr){
   let cross=0
   for(let j=1;j<len;j++)if(y[k+j]*y[k+j-1]<0)cross++
   if(cross/len<.075)break
+  // A single sinusoid follows x[n-1]+x[n+1]=2*cos(w)*x[n],
+  // even between spectrum bins. Reject near-exact fits before averaging.
+  let xx=0,xy=0,yy=0
+  for(let j=k+1;j<k+len-1;j++){
+   const x=y[j],neighbors=y[j-1]+y[j+1]
+   xx+=x*x;xy+=x*neighbors;yy+=neighbors*neighbors
+  }
+  if(xx>0&&yy-xy*xy/xx<.00001*xx)
+   return fail('נשמע צליל אחיד מדי להשוואה. כבו צלילי רקע ונסו שוב.')
   let sum=0,total=0,peak=0
   const bins=[]
   for(let f=1000;f<=9500;f+=125){

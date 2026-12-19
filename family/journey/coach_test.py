@@ -23,7 +23,7 @@ with sync_playwright() as a:
  click('methods');click('coach');click('sound');click('sampleSound:0');p.wait_for_selector('audio',timeout=6000)
  assert p.evaluate('spectrum(new Float32Array(48000),48000)===null')
  assert 'לא ניתן' in p.evaluate('contrast([3100,3000,3400])')
- print(p.evaluate("""()=>[3000,7000].map(f=>{let y=Float32Array.from({length:48000},(_,i)=>i<12000?0:.04*[0,250,500,750,1000].reduce((s,k)=>s+Math.sin(2*Math.PI*(f+k)*i/48000),0));return spectrum(y,48000)})"""))
+ print(p.evaluate("""()=>[3000,7000].map(f=>{let y=Float32Array.from({length:48000},(_,i)=>i<26400?0:.04*[0,250,500,750,1000].reduce((s,k)=>s+Math.sin(2*Math.PI*(f+k)*i/48000),0));return spectrum(y,48000)})"""))
  click('result:3');click('coach')
  p.evaluate('''()=>{data.coach=[0,1,2].map(i=>({g:1,h:1,i,v:2,t:Date.now()-(i+2)*DAY}));data.coach.push({g:1,h:0,i:0,v:0,t:Date.now()});coach()}''')
  assert p.evaluate('retention(1,1)')==[1,1]
