@@ -479,6 +479,10 @@ const storyPaths=[
  {match:/^(משחק[ת]?|כדור|רץ|רצה|קפץ|קפצה|לשחק)$/,theme:'משחק משותף',q:'מי עוד יצטרף למשחק?',options:['🐢 צב','🐦 ציפור','🐕 כלב']},
  {match:/^(בוכה|בכה|עצוב[ה]?|פחד|מפחד[ת]?|נבהל[ה]?)$/,theme:'עזרה לחבר',q:'איך אפשר לעזור?',options:['👂 להקשיב','💬 לשאול מה קרה','🫶 להציע חיבוק']},
  {match:/^(הלך|הלכה|טיול|טייל|טיילה|מטייל|מטיילת|לטייל|נסע|נסעה)$/,theme:'טיול',q:'לאן נצא לטיול?',options:['🌳 ליער','🏖️ לים','🏔️ להר']},
+ {match:/^(מציירת?|ציירה?|לצייר|ציור)$/,theme:'ציור',q:'מה יופיע בציור?',options:['🌈 קשת','🏠 בית','🌻 חמנייה']},
+ {match:/^(מחפשת?|חיפשה?|לחפש|איבדה?|אבד|נעלם|נעלמה)$/,theme:'חיפוש',q:'איפה כדאי לחפש קודם?',options:['🌳 ליד העץ','🛏️ מתחת למיטה','🎒 בתוך התיק']},
+ {match:/^(בונה|בנה|בנתה|לבנות|בונים)$/,theme:'בנייה',q:'מה נבנה ביחד?',options:['🏰 ארמון','🌉 גשר','🛖 בקתה']},
+ {match:/^(רוקדת?|רקדה?|לרקוד|ריקוד)$/,theme:'ריקוד',q:'איך נרקוד ביחד?',options:['👏 במחיאות כפיים','🌀 בסיבובים','🐾 בצעדים קטנים']},
  {q:'איך יסתיים הסיפור?',options:['🏠 חוזרים הביתה','👋 נפרדים','🎉 חוגגים']}
 ]
 function chatOptions(){
@@ -488,7 +492,7 @@ function updateChat(){
  stop()
  $('#question').textContent=chat.q
  $('#reply').value='';$('#idea').textContent='';$('#voiceState').textContent=''
- $('#conversationTools').innerHTML='<small>תור '+(chat.turn+1)+' מתוך 3 · אפשר גם לבחור תמונה</small><div class="row">'+chatOptions().map((v,i)=>B(v,'storyChoice:'+i)).join('')+'</div>'+(chat.turn?B('תיקון התור הקודם','storyBack'):'')
+ $('#conversationTools').innerHTML='<small>שלב '+(chat.turn+1)+' מתוך 3 · אפשר גם לבחור תמונה</small><div class="row">'+chatOptions().map((v,i)=>B(v,'storyChoice:'+i)).join('')+'</div>'+(chat.turn?B('תיקון התור הקודם','storyBack'):'')
  $('#question').focus()
 }
 function chatBack(){
@@ -538,7 +542,7 @@ function nextChat(){
  const chooseAnimal=chat.turn===0||chat.turn===1&&repair>=0&&names.length>0
  const choices=chooseAnimal?names:paths
  if((chat.turn<2||repair>=0)&&choices.length>1&&phrase.includes('או')){
-  const prompts=['רעב','עייפות','משחק','עצוב','טיול']
+  const prompts=['רעב','עייפות','משחק','עצוב','טיול','ציור','לחפש','לבנות','ריקוד']
   const box=$('#idea')
   $('#reply').value=''
   box.textContent=chooseAnimal?'מי יהיה במרכז הסיפור? ':'במה נתחיל? '
@@ -574,6 +578,12 @@ function nextChat(){
   chat.topic=word?'ה'+word:'החיה שבסיפור'
   chat.q=(correction?'בסדר, נעבור לסיפור על ':'נפגשנו עם ')+chat.topic+'! מה קורה עכשיו?'
   chat.turn=1
+  if(word&&paths.length===1&&!phrase.includes('או')){
+   chat.history.push({turn:1,topic:chat.topic,q:chat.q,path:chat.path})
+   chat.path=path
+   chat.q='נמשיך את הסיפור על '+chat.topic+'. '+storyPaths[path].q
+   chat.turn=2
+  }
  }else{
   chat.path=path<0?storyPaths.length-1:path
   chat.q='נמשיך את הסיפור על '+chat.topic+'. '+storyPaths[chat.path].q

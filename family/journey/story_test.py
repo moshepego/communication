@@ -43,6 +43,15 @@ with sync_playwright() as a:
  say('הוא לא רוצה לישון אבל הוא רוצה לשחק');question('למשחק')
  say('די');click('talk');say('לא חתול או כלב');question('הכלב')
  say('הוא רעב או אוכל');question('ארוחה')
+ say('די')
+ for sentence,topic,q in [('החתולה מציירת','החתולה','בציור'),('הכלב איבד מפתח','הכלב','לחפש'),('הארנב בונה','הארנב','נבנה'),('הציפור רוקדת','הציפור','נרקוד')]:
+  click('talk');say(sentence);question(topic);question(q)
+  click('storyBack');question(topic);question('מה קורה')
+  click('storyBack');question('את מי')
+  say('די')
+ click('talk');say('החתול לא רוקד');question('מה קורה')
+ say('הוא מצייר או בונה');p.locator('#idea button').last.click();question('נבנה')
+ click('storyChoice:1');assert 'גשר' in p.inner_text('main')
  assert p.evaluate('localStorage.length===0')
  assert not errors,errors
  print('PASS story corrections, boundaries, stopping, picture choices and local privacy')
