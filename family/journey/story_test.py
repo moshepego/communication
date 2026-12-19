@@ -159,5 +159,10 @@ with sync_playwright() as a:
   click('judge29:'+str(3*i+j));assert 'יש התאמה' in p.inner_text('body')
   if i<4:click('lab29:'+str(i+1))
  assert p.evaluate('localStorage.length===0')
+ click('map');click('oralMenu');click('toneGame')
+ click('toneDemo:1');assert 'גבוה יותר' in p.inner_text('#tonePlot')
+ click('toneDemo:0');assert 'נמוך יותר' in p.inner_text('#tonePlot')
+ assert p.evaluate('melody32(new Float32Array(16000),16000)===null')
+ p.evaluate('stop()');assert not p.inner_text('#tonePlot')
  assert not errors,errors
  print('PASS story corrections, boundaries, stopping, picture choices and local privacy')
