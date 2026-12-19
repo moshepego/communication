@@ -310,7 +310,7 @@ function caution(){
 }
 function coach(){
  const plan=[0,1,2].map(planFor).sort((a,b)=>b.weight-a.weight||a.lastAt-b.lastAt)
- show('map',hero('מדברים עם נוּר','<p>מקשיבים, משחקים ומספרים יחד. מתחילים בניסיון עצמאי ומציעים רמז רק אם צריך.</p>'+B('שיחה עם נוּר','talk','primary')+' '+B('תמונה אחת, שלוש משימות','compareIntro')+' '+B('תרגול צלילים','sound'))+
+ show('map',hero('מדברים עם נוּר','<p>מקשיבים, משחקים ומספרים יחד. מתחילים בניסיון עצמאי ומציעים רמז רק אם צריך.</p>'+B('משחקים בעל פה','oralMenu','primary')+B('סיפורי שבת וחסד','familyMenu','primary')+' '+B('שיחה עם נוּר','talk')+' '+B('תמונה אחת, שלוש משימות','compareIntro')+' '+B('תרגול צלילים','sound'))+
  '<div class="box"><h2>לפני התרגול</h2><p>להתנסות של מבוגרים בנתוני דמה. הסימונים מתארים תגובה במשימה, ללא אבחון. אם יש חשש, לא מחכים לתזכורת. באובדן יכולת שכבר נרכשה פנו בהקדם לרופא ילדים. בשינוי דיבור פתאומי פנו מיד לשירותי חירום. אפשר לעצור בכל רגע.</p>'+B('יש חשש לשמיעה, לנסיגה או לקושי מתמשך','care')+'</div>'+caution()+
  '<div class="box"><h2>הצעה למפגש הקרוב</h2><p>התחילו בתחום הראשון. ההצעה מבוססת על 28 הימים האחרונים בלבד. הסדר מתעדכן לאחר כל סימון לפי היקף התרגול, הצורך בעזרה וחזרות אחרי יממה.</p>'+
  plan.map(({g,due,count},n)=>'<article><b>'+(n+1)+' · '+domains[g]+'</b><small>'+(due?'חזרה מאוחרת על פריט שנדרש בו סיוע':count<3?'היכרות · '+count+' מתוך 3 תצפיות':'תרגול לפי הניסיונות האחרונים')+'</small>'+B('מתחילים · '+domains[g],'probe:'+g,n?'':'primary')+'</article>').join('')+'</div>'+
@@ -449,10 +449,167 @@ function methods(){
  '<p>החזרה הבאה באותו תחום ובאותו פריט נספרת רק לאחר 24 שעות ועם ניסיון עצמאי מתועד. גם דילוג או חזרה מוקדמת סוגרים את התצפית הקודמת. הסיכומים כוללים את כל התקופות. להעדפת רמז משווים ב־28 הימים האחרונים את החזרה המאוחרת האחרונה לכל שיטה בכל פריט משותף, משלושה פריטים ומעלה. אלה תצפיות ביתיות ואינן הוכחה ליעילות.</p>'+B('הדפסה','print')+' '+B('חזרה לתוכנית','coach')+'</div>')
 }
 let chat=null
-function talk(){
- chat={turn:0,helped:false,rich:false,history:[],path:0,topic:'',q:'בואו נמציא סיפור. את מי נפגוש היום, כלב, חתול או חיה אחרת?'}
- show('chat',hero('שיחה עם נוּר','<p>סיפור משותף עם אפשרות לשאלת המשך. נוּר מגיב למילים מוכרות בשיחה מודרכת. אפשר להקליד במקום לדבר.</p>')+
- '<div class="box"><label>סגנון השיחה<select id="chatMode"><option value="auto">התאמה במהלך השיחה</option><option value="short">מילה או הצבעה</option><option value="sentence">משפט קצר</option><option value="expand">הרחבת הסיפור</option></select></label><small>אפשר לשנות בכל רגע. הבחירה תקפה לסיפור הזה בלבד.</small><h2 id="question" tabindex="-1" aria-live="polite"></h2><div id="conversationTools"></div>'+B('הקראה מקומית','speakChat')+'<label>התשובה שלכם<input id="reply" maxlength="100" autocomplete="off"></label><div class="row">'+B('המשך השיחה','nextChat','primary')+B('אפשר רעיון?','idea')+'</div><p id="idea" role="status"></p><details><summary>מענה קולי בעברית</summary><p>זיהוי הדיבור של הדפדפן עשוי לשלוח קול לספק חיצוני. להתנסות מבוגר בלבד, בלי פרטים מזהים. התמלול מוצג לתיקון לפני המשך ולא נשמר במסע.</p>'+B('אני מבוגר ומאשר תמלול של התור הזה','voiceChat')+'<p role="status" id="voiceState"></p></details></div>'+B('סיום ומחיקת השיחה','coach'))
+// Local nearest-neighbour retrieval. Only approved themes may reach the story.
+const examples=[
+ 'הבטן שלו מקרקרת|הבטן שלה מקרקרת|רוצה משהו לאכול|מחפש משהו טעים|מכינים כריך במטבח',
+ 'העיניים שלו נעצמות|העיניים שלה נעצמות|נכנס למיטה|מתחת לשמיכה|מפהק כל הזמן',
+ 'בועט לשער|משחקים תופסת|מתנדנד בנדנדה|מחבואים עם חברים',
+ 'דמעות בעיניים|מרגיש לבד|צריך חיבוק|מתגעגע לאמא',
+ 'יוצאים לדרך|יצאו להרפתקה|ארז תיק לטיול|הולכים ליער',
+ 'לקחה צבעים ודף|צבעים על הדף|מכחול ביד|צובע בצבעים',
+ 'לא מוצא את המפתח|איפה המפתח|מחפשים בכל מקום|מפתח הלך לאיבוד',
+ 'מגדל מקוביות|שם קובייה על קובייה|מרכיבה בית מקוביות',
+ 'זז לפי הקצב|מסתובבת עם המוזיקה|קופצת לצלילי השיר'
+]
+const topicPrompts=['רעב','עייפות','משחק','עצוב','טיול','ציור','לחפש','לבנות','ריקוד']
+const topicModel=(()=>{
+ const tokens=s=>new Set(s.split(' ').filter(w=>w.length>1&&!['את','על','עם','שלו','שלה','הוא','היא','לא','כל','של'].includes(w)))
+ const docs=examples.flatMap((group,i)=>group.split('|').map(s=>({i,terms:tokens(s)})))
+ const df=new Map()
+ for(const d of docs)for(const t of d.terms)df.set(t,(df.get(t)||0)+1)
+ const weight=t=>(1+Math.log((docs.length+1)/(1+(df.get(t)||0))))**2
+ const sum=terms=>[...terms].reduce((n,t)=>n+weight(t),0)
+ return text=>{
+  if(/(^| )(בלי|אין|או|ולא|לא)( |$)/.test(text)&&!/^((הוא|היא) )?לא מוצא את המפתח$/.test(text))return -1
+  const query=tokens(text),scores=examples.map(()=>0)
+  for(const {i,terms} of docs){
+   const overlap=[...terms].filter(t=>query.has(t))
+   if(overlap.length<2)continue
+   scores[i]=Math.max(scores[i],sum(overlap)/Math.sqrt(sum(query)*sum(terms)))
+  }
+  const [best,next]=[...scores].sort((a,b)=>b-a)
+  return best>=.68&&best-next>=.18?scores.indexOf(best):-1
+ }
+})()
+function suggestTopic(i){
+ const box=$('#idea')
+ $('#reply').value=''
+ box.textContent='האם הסיפור הוא על '+storyPaths[i].theme+'? '
+ for(const [label,value] of [['כן, נמשיך',topicPrompts[i]],['רעיון אחר','']]){
+  const button=document.createElement('button')
+  button.textContent=label
+  button.onclick=()=>{
+   box.textContent=''
+   $('#reply').value=value
+   if(value)nextChat(true)
+   else $('#reply').focus()
+  }
+  box.append(button)
+ }
+ box.querySelector('button').focus()
+}
+const styleKey=storage+'-support'
+function styleVotes(){
+ try{
+  const votes=JSON.parse(localStorage.getItem(styleKey)||'[]')
+  return Array.isArray(votes)?votes.filter(v=>idx(v,3)).slice(-6):[]
+ }catch{return []}
+}
+function preferredStyle(){
+ if(account)return 'sentence'
+ const votes=styleVotes()
+ const counts=[0,1,2].map(i=>votes.filter(v=>v===i).length)
+ const winner=counts.findIndex(n=>n>=2&&n>votes.length/2)
+ return ['short','sentence','expand'][winner]||'sentence'
+}
+function voteStyle(i){
+ if(account)return
+ try{
+  if(i===3)localStorage.removeItem(styleKey)
+  else if(idx(i,3))localStorage.setItem(styleKey,JSON.stringify([...styleVotes(),i].slice(-6)))
+  $('#styleFeedback').textContent=i===3?'הבחירות נמחקו.':'הבחירה נשמרה בדפדפן הזה.'
+ }catch{notice('לא ניתן לשמור את הבחירה במכשיר.')}
+}
+const familyTopics=[
+ {name:'לכבוד שבת',icon:'🕯️',scene:'יום שישי. בבית כבר מריחים את החלות, והשולחן עוד ריק.',ask:'מה נביא לשולחן?',choices:[
+ ['🍞 חלות','חלה|חלות','במה נכסה את החלות?',['בכיסוי רקום','במפה נקייה']],
+ ['🍷 גביע לקידוש','גביע|קידוש','איפה נניח את הגביע?',['ליד החלות','על מגש']]],
+ last:'איך נדע שהשולחן מוכן לשבת?',answers:['נסתכל יחד','נשאל מה חסר']},
+ {name:'הכנסת אורחים',icon:'🚪',scene:'אורחים הגיעו לסעודת שבת. אחד הילדים עומד בשקט ליד הדלת.',ask:'איך נקבל את פניו?',choices:[
+ ['💬 נגיד שבת שלום','שלום|נגיד|נאמר','מה נשאל אחרי הברכה?',['איך קוראים לך?','רוצה לשחק?']],
+ ['🪑 נציע מקום','מקום|כיסא|כסא|לשבת','איפה נציע לו לשבת?',['לידנו','ליד המשפחה שלו']]],
+ last:'איך נדע מה נעים לאורח?',answers:['נשאל בעדינות','נחכה לתשובה']},
+ {name:'השבת אבדה',icon:'🧣',scene:'בדרך הביתה ראינו חפץ שנשאר על הספסל ליד בית הכנסת.',ask:'מה מצאנו?',choices:[
+ ['🧣 צעיף','צעיף','איזה סימן מיוחד יש בצעיף?',['פס כחול','כוכב רקום']],
+ ['📖 סידור','סידור|סדור','מה בולט בכריכה של הסידור?',['אותיות זהב','מדבקה ירוקה']]],
+ last:'למי נוכל לספר כדי לעזור למצוא את הבעלים?',answers:['להורה','לגבאי']},
+ {name:'עזרה בבית',icon:'🧺',scene:'עוד מעט יוצאים לבקר את סבא וסבתא. בחדר נשארו דברים על הרצפה.',ask:'מה נסדר יחד?',choices:[
+ ['🧩 משחקים','משחקים|פאזל|קוביות','איפה נשים את המשחקים?',['בקופסה','בסל']],
+ ['📚 ספרים','ספרים|ספר','איך נסדר את הספרים?',['לפי הגודל','לפי הצבע']]],
+ last:'מה אפשר לומר למי שעזר לנו?',answers:['תודה רבה','היה נעים יחד']}
+]
+const oralGames=[
+ ['הבנת הוראות',
+ ['נמחא כף פעם אחת.','הדגימו לאט עם הידיים.','אפשר לחקות יחד מחיאת כף אחת.'],
+ ['ניגע באף ואז נמחא כף.','מה עושים קודם? נתחיל באף.','געו באף, עצרו לרגע ואז מחאו כף.'],
+ ['לפני שניגע בראש, ננופף לשלום.','מה בא קודם, הנפנוף או הנגיעה?','קודם מנופפים לשלום ואחר כך נוגעים בראש.']],
+ ['שליפת מילים',
+ ['מה שותים כשצמאים?','אפשר למזוג מהברז. המילה מתחילה בצליל מַ.','מים. אפשר לקבל מים בבקשה?'],
+ ['איך קוראים ללחם הקלוע שעל שולחן השבת?','המילה מתחילה בצליל חַ.','חלה. החלה מונחת על השולחן.'],
+ ['איך קוראים לספר שמתפללים ממנו בימי חול?','המילה מתחילה בצליל סִ.','סידור. פתחתי את הסידור.']],
+ ['בניית משפטים',
+ ['שרה מוזגת מים. מה שרה עושה?','אפשר להתחיל במילים ״שרה מוזגת…״','שרה מוזגת מים.'],
+ ['יוסף מביא כיסא לאורח. איך נספר מי הביא מה ולמי?','יוסף הביא… למי הוא הביא?','יוסף הביא כיסא לאורח.'],
+ ['הגיעו עוד אורחים. הוספנו כיסאות. איך נחבר את שני הדברים בעזרת המילה כי?','הוספנו כיסאות כי…','הוספנו כיסאות כי הגיעו עוד אורחים.']],
+ ['שיחה עם חבר',
+ ['חבר הגיע הביתה. איך נקבל את פניו?','אפשר לברך אותו לשלום.','שלום, טוב שבאת!'],
+ ['החבר רוצה לשתות. איך נברר מה הוא אוהב?','אפשר להציע שתי אפשרויות.','מה תרצה לשתות, מים או מיץ?'],
+ ['החבר אמר שלא הבין את כללי המשחק. מה נגיד לו ואיך נבדוק אם עכשיו ברור יותר?','נסביר כלל אחד ואז נשאל שאלה.','כל אחד מניח קלף בתורו. רוצה שננסה יחד?']]
+]
+function oralMenu(){
+ show('map',hero('משחקים בעל פה','<p>המבוגר מקריא או משמיע. הילד עונה בקול או בתנועה. מחכים כמה שניות לפני שמציעים עזרה. אין צורך לקרוא או להקליד.</p><div class="row">'+oralGames.map(([name],i)=>B(name,'oral:'+i,'primary')).join('')+'</div><p>אין הקלטה או שמירת תשובות במשחקים האלה.</p>'+B('למפה','map')))
+}
+let oralRound
+function oralPlay(i,step){
+ if(i!==undefined)oralRound={i,n:0,level:1,help:0}
+ const r=oralRound,game=oralGames[r.i]
+ if(step==='hint')r.help=Math.min(2,r.help+1)
+ if(step==='next'||step==='easy'){
+  if(++r.n===3)return show('map',hero('סיימנו יחד · '+game[0],'<p>נחליף תפקידים! עכשיו הילד יכול לתת הוראה או לשאול שאלה, והמבוגר יענה.</p>'+B('משחק נוסף','oralMenu','primary')+B('למפה','map')))
+  r.level=step==='easy'?Math.max(1,r.level-1):Math.min(3,r.level+1)
+  r.help=0
+ }
+ const [q,h,m]=game[r.level]
+ show('map',hero(game[0],'<small>תור '+(r.n+1)+' מתוך 3</small><h2 id="question">'+q+'</h2>'+B('להשמעה','speakChat')+
+ (r.help?'<p>'+(r.help===1?'רמז · '+h:'דוגמה · '+m)+'</p>':'')+
+ (r.help<2?B(r.help?'לדוגמה':'רמז','oralHint'):'')+
+ '<p>להורה · אפשר לקבל גם תשובה אחרת שמתאימה. מה מתאים עכשיו?</p><div class="row">'+B('עוד צעד','oralNext','primary')+B('ננסה פשוט יותר','oralEasy')+B('סיום','oralMenu')+'</div>'))
+}
+function familyMenu(){
+ show('chat','<section class="box"><h1>מספרים יחד עם נוּר</h1><p>בוחרים סיפור מהבית ומהקהילה. אפשר לספר במילים שלכם או להצביע. יש הרבה תשובות טובות.</p><div class="grid">'+familyTopics.map((t,i)=>'<article><b>'+t.icon+' '+t.name+'</b><p>'+t.scene+'</p>'+B('נתחיל · '+t.name,'familyTopic:'+i,'primary')+'</article>').join('')+'</div></section>'+B('סיפור חופשי על חיות','talk')+B('חזרה למפה','map'))
+}
+function familyPrompt(){
+ const t=familyTopics[chat.family],branch=t.choices[chat.branch]
+ const question=chat.turn===0?t.ask:chat.turn===1?(branch?.[2]||'מה נעשה עכשיו?'):t.last
+ const options=chat.turn===0?t.choices.map(c=>c[0]):chat.turn===1?(branch?.[3]||['נבקש עזרה','נחשוב יחד']):t.answers
+ const style=chat.helped?'short':chatStyle()
+ const lead=chat.turn===0?t.scene:(chat.picks.at(-1)?'בחרנו יחד · '+chat.picks.at(-1):t.name)
+ const detail=style==='expand'?' למה בחרתם כך?':style==='sentence'?' אפשר להתחיל ב״אפשר…״':''
+ const prompt=style==='short'?t.name+' · '+question+' '+options.join(' או ')+'?':lead+' '+question+detail
+ return {prompt,options}
+}
+function familyAnswer(reply,picture){
+ const t=familyTopics[chat.family],{options}=familyPrompt()
+ let pick=options.indexOf(reply)
+ if(chat.turn===0&&pick<0&&!/(^| )(לא|בלי|או|אין)( |$)/.test(reply)){
+  const hits=t.choices.map((c,i)=>new RegExp('(^| )[וה]?('+c[1]+')( |$)').test(reply)?i:-1).filter(i=>i>=0)
+  if(hits.length===1)pick=hits[0]
+ }
+ if(pick<0&&/(^| )או( |$)/.test(reply)){
+  $('#idea').textContent='במה נבחר קודם? אפשר גם להצביע על אחת התמונות.'
+  return
+ }
+ if(chat.turn===0)chat.branch=pick
+ chat.picks.push(options[pick]||'')
+ if(!picture&&reply.split(' ').length>=4&&!chat.helped)chat.rich=true
+ if(chat.turn<2){chat.turn++;return updateChat()}
+ const recap=chat.picks.filter(Boolean).join(' · ')
+ show('map',hero('סיפרנו יחד · '+t.name,'<p>'+t.scene+'</p>'+(recap?'<p>מילים מהסיפור שלנו · '+recap+'</p>':'')+'<p>אפשר לספר שוב לפי הסדר. מה היה בהתחלה, מה קרה אחר כך ואיך הסתיים הסיפור?</p>'+B('סיפור נוסף','familyMenu','primary')+B('למפה','map'))+styleFeedback())
+}
+function talk(family){
+ chat={family,picks:[],turn:0,helped:false,rich:false,history:[],path:0,topic:'',q:'בואו נמציא סיפור. את מי נפגוש היום, כלב, חתול או חיה אחרת?'}
+ show('chat','<div class="storyHead"><h1>'+(familyTopics[family]?.name||'שיחה עם נוּר')+'</h1>'+$('#owl').innerHTML+'</div>'+
+ '<div class="box"><label>סגנון השיחה<select id="chatMode"><option value="auto">התאמה במהלך השיחה</option><option value="short">מילה או הצבעה</option><option value="sentence">משפט קצר</option><option value="expand">הרחבת הסיפור</option></select></label><small>אפשר לשנות בכל רגע. שיחה מודרכת להתנסות בנתוני דמה בלבד.</small><h2 id="question" tabindex="-1" aria-live="polite"></h2><div id="conversationTools"></div>'+B('הקראה מקומית','speakChat')+'<label>התשובה שלכם<input id="reply" maxlength="100" autocomplete="off"></label><div class="row">'+B('המשך השיחה','nextChat','primary')+B('אפשר רעיון?','idea')+'</div><p id="idea" role="status"></p><details><summary>מענה קולי בעברית</summary><p>זיהוי הדיבור של הדפדפן עשוי לשלוח קול לספק חיצוני. להתנסות מבוגר בלבד, בלי פרטים מזהים. התמלול מוצג לתיקון לפני המשך ולא נשמר במסע.</p>'+B('אני מבוגר ומאשר תמלול של התור הזה','voiceChat')+'<p role="status" id="voiceState"></p></details></div>'+B('סיום ומחיקת השיחה','coach'))
  $('#chatMode').onchange=()=>{stop();chat.helped=false;$('#idea').textContent='';renderPrompt()}
  $('#reply').addEventListener('keydown',e=>{if(e.key==='Enter'&&!e.isComposing){e.preventDefault();notice('');nextChat()}})
  updateChat()
@@ -500,7 +657,7 @@ const followUps=[
 ]
 function chatStyle(){
  const mode=$('#chatMode').value
- return mode==='auto'?(chat.helped?'short':chat.rich?'expand':'sentence'):mode
+ return mode==='auto'?(chat.helped?'short':chat.rich?'expand':preferredStyle()):mode
 }
 function renderPrompt(){
  const short=chatStyle()==='short'||chat.helped
@@ -508,10 +665,10 @@ function renderPrompt(){
  const two=options.slice(0,2).map(v=>v.replace(/^[^א-ת]+/,'')).join(' או ')
  const question=chat.turn===0?'את מי נפגוש?':chat.turn===1?'מה קורה עכשיו?':chat.turn===2?storyPaths[chat.path].q:followUps[chat.path][0]
  const explicit=$('#chatMode').value
- const model=explicit==='sentence'&&chat.turn<2?[' אפשר להתחיל ב״פגשתי…״',' אפשר להתחיל ב״'+chat.topic+'…״'][chat.turn]:''
+ const model=(explicit==='sentence'||(explicit==='auto'&&preferredStyle()==='sentence'&&styleVotes().length>=2&&!account))&&chat.turn<2?[' אפשר להתחיל ב״פגשתי…״',' אפשר להתחיל ב״'+chat.topic+'…״'][chat.turn]:''
  const invite=chatStyle()==='expand'&&chat.turn===1?' מה גרם לזה?':''
  const prompt=short?(chat.topic?chat.topic+' · ':'')+question+' '+two+'?':chat.q+model+invite
- $('#question').textContent=prompt
+ $('#question').textContent=chat.family===undefined?prompt:familyPrompt().prompt
  $('#conversationTools').innerHTML='<small>'+(chat.turn===3?'שאלת המשך לבחירה':'שלב '+(chat.turn+1)+' מתוך 3')+' · אפשר להצביע או לענות במילים</small><div class="row">'+options.slice(0,short?2:options.length).map((v,i)=>B(v,'storyChoice:'+i)).join('')+'</div>'+(chat.turn?B('תיקון התור הקודם','storyBack'):'')+(chat.turn===3?B('לסיום הסיפור','finishStory'):'')
 }
 function chatHelp(){
@@ -523,9 +680,11 @@ function chatHelp(){
 function finishStory(extra){
  const theme=storyPaths[chat.path].theme
  const summary='סיפרנו על '+chat.topic+'. '+(theme?'דיברנו על '+theme+'. ':'')+(chat.end?'בחרנו בסיום ״'+chat.end+'״. ':'')+(extra?'הוספנו לפרק עוד פרט · '+extra+'. ':'')
- show('map',hero('סיפרנו סיפור יחד','<p>'+summary+'נסו לספר שוב בבית, הפעם בתורות עם ההורה.</p>'+B('סיפור חדש','talk')+' '+B('לתוכנית','coach')))
+ const feedback=styleFeedback()
+ show('map',hero('סיפרנו סיפור יחד','<p>'+summary+'נסו לספר שוב בבית, הפעם בתורות עם ההורה.</p>'+B('סיפור חדש','talk')+' '+B('לתוכנית','coach'))+feedback)
 }
 function chatOptions(){
+ if(chat.family!==undefined)return familyPrompt().options
  if(chat.turn===3)return followUps[chat.path].slice(1).map((v,i)=>['1️⃣ ','2️⃣ '][i]+v)
 
  return chat.turn===0?['🐕 כלב','🐈 חתול','🐇 ארנב','🦕 דינוזאור']:chat.turn===1?['🍽️ רעב','⚽ משחק','😴 עייפות','🌳 טיול']:storyPaths[chat.path].options
@@ -538,6 +697,10 @@ function updateChat(){
 }
 function chatBack(){
  if(!chat.turn)return
+ if(chat.family!==undefined){
+  chat.turn--;chat.picks.pop()
+  return updateChat()
+ }
  const prior=chat.history.pop()
  Object.assign(chat,prior,{end:null})
  updateChat()
@@ -545,6 +708,7 @@ function chatBack(){
 function storyChoice(i){
  const label=chatOptions()[i]
  if(!label)return
+ if(chat.family!==undefined){stop();return familyAnswer(label,true)}
  $('#reply').value=label.split(' ').slice(1).join(' ')
  nextChat(true)
 }
@@ -564,6 +728,7 @@ function nextChat(picture=false){
   chatHelp()
   return
  }
+ if(chat.family!==undefined)return familyAnswer(reply,false)
  if(chat.turn===3){
   const detail=followUps[chat.path].slice(1).find(v=>v===reply)
   return finishStory(detail)
@@ -587,10 +752,14 @@ function nextChat(picture=false){
  const path=paths.at(-1)??-1
  if(!picture&&words.length>=4&&repair<0&&!phrase.includes('או')&&!chat.helped&&
     ((chat.turn===0&&word&&path>=0)||(chat.turn===1&&path>=0)))chat.rich=true
+ if(chat.turn===1&&repair<0&&path<0&&!picture){
+  const guess=topicModel(reply)
+  if(guess>=0)return suggestTopic(guess)
+ }
  const chooseAnimal=chat.turn===0||chat.turn===1&&repair>=0&&names.length>0
  const choices=chooseAnimal?names:paths
  if((chat.turn<2||repair>=0)&&choices.length>1&&phrase.includes('או')){
-  const prompts=['רעב','עייפות','משחק','עצוב','טיול','ציור','לחפש','לבנות','ריקוד']
+  const prompts=topicPrompts
   const box=$('#idea')
   $('#reply').value=''
   box.textContent=chooseAnimal?'מי יהיה במרכז הסיפור? ':'במה נתחיל? '
@@ -782,6 +951,8 @@ function coachEvent(action,arg){
  case 'choosePic':$('#answer').textContent=+arg===item.i?'מצאתם!':'ננסה להקשיב שוב?';return
  case 'result':return recordCoach(+arg)
  case 'methods':return methods()
+ case 'familyMenu':return familyMenu()
+ case 'familyTopic':return talk(+arg)
  case 'talk':return talk()
  case 'speakChat':return speakChat()
  case 'voiceChat':return voiceChat()
@@ -903,10 +1074,13 @@ function parentDay(){
 }
 function map(){
  const rec=recommend()
- show('map',hero('המסע של נוּר',`<b>⭐ ${data.rows.length} כוכבים · ${levels.filter((_,i)=>by(i).length>=3).length} מתוך 4 פרסים</b>
- <p id="tip">${tips[tip]}</p><div class="row">${B('מדברים עם נוּר','coach','primary')}${B('מפגש שפה מודרך','language')}${B('הדגמה להורים','practice:0')}${B('התוכנית להיום · להורים','parentDay')}${B('נוּר, עוד טיפ','tip')}${data.run?B('ממשיכים בסבב','play','primary'):B('יוצאים לדרך','start:'+(data.plan?.g??rec?.g??0),'primary')}</div>`)+
+ const g=data.run?.g??data.plan?.g??rec?.g??0
+ show('map','<div class="home">'+hero('המסע של נוּר',`<p class="counter">בס״ד　·　⭐ ${data.rows.length} כוכבים　·　${levels.filter((_,i)=>by(i).length>=3).length} מתוך 4 פרסים</p>
+ <p>${data.run?'נמשיך מהמקום שבו עצרנו':'נתחיל בשלוש משימות קצרות'} · ${levels[g].name}</p>
+ <div class="row">${data.run?B('ממשיכים בסבב','play','primary'):B('מתחילים לתרגל','start:'+g,'primary')}${B('משחקים בעל פה','oralMenu','primary')}${B('סיפורי שבת וחסד','familyMenu','primary')}</div><small>להדגמה עם נתוני דמה בלבד</small>`)+
+ '<div class="quick">'+B('התוכנית להיום','parentDay')+B('הדגמה להורים','practice:0')+B('מדברים עם נוּר','coach')+B('מפגש שפה מודרך','language')+'</div><h2>בוחרים עולם לתרגול</h2></div>'+
  (data.plan?'<p class="note">משימת הבית · '+levels[data.plan.g].name+' · '+hints[data.plan.tip]+'</p>':'')+
- '<div class="grid">'+levels.map((l,g)=>{let n=by(g).length;return `<article><b><span class="stamp">${l.icon}</span> ${l.name}</b><small>${l.prompt}</small><progress aria-label="התקדמות לפרס" max="3" value="${Math.min(n,3)}"></progress><span>${n>=3?'🏅 '+rewards[g]+' · '+n+' כוכבים':n+' מתוך 3 בדרך לפרס'}</span>${B('כניסה לשלב '+(g+1),'start:'+g,'primary')}${prizeButton(g)}</article>`}).join('')+'</div>')
+ '<div class="grid">'+levels.map((l,g)=>{let n=by(g).length;return `<article><b><span class="stamp">${l.icon}</span> ${l.name}</b><small>${l.prompt}</small><progress aria-label="התקדמות לפרס" max="3" value="${Math.min(n,3)}"></progress><span>${n>=3?'🏅 '+rewards[g]+' · '+n+' כוכבים':n+' מתוך 3 בדרך לפרס'}</span>${B('כניסה לשלב '+(g+1),'start:'+g,'primary')}${prizeButton(g)}</article>`}).join('')+'</div><div class="row box"><span id="tip">'+tips[tip]+'</span>'+B('נוּר, עוד טיפ','tip')+'</div>')
 }
 const hints=['חכו לניסיון עצמאי לפני שתציעו רמז','הדגימו פעם אחת ונסו שוב יחד','הציעו בחירה בין שתי אפשרויות']
 function recurringReading(g,rows,now){
@@ -1204,8 +1378,13 @@ document.addEventListener('click',async e=>{
  const [action,arg]=el.dataset.do.split(':');notice('')
  if(!['clinic','print','exportPlan','exportReport'].includes(action))preview=null
  try{
- if(['coach','compareIntro','compareStart','compareStep','probe','cue','choosePic','showHints','result','undoCoach','methods','talk','speakChat','voiceChat','nextChat','idea','finishStory','storyBack','storyChoice','sound','sampleSound','resetSamples'].includes(action))return coachEvent(action,arg)
+ if(['coach','compareIntro','compareStart','compareStep','probe','cue','choosePic','showHints','result','undoCoach','methods','familyMenu','familyTopic','talk','speakChat','voiceChat','nextChat','idea','finishStory','storyBack','storyChoice','sound','sampleSound','resetSamples'].includes(action))return coachEvent(action,arg)
  switch(action){
+ case 'oralMenu':return oralMenu()
+ case 'oral':return oralPlay(+arg)
+ case 'oralHint':return oralPlay(undefined,'hint')
+ case 'oralNext':return oralPlay(undefined,'next')
+ case 'oralEasy':return oralPlay(undefined,'easy')
  case 'language':return language()
  case 'introMeet':return introMeet(+arg)
  case 'newMeet':return newMeet(+arg)
@@ -1228,6 +1407,7 @@ document.addEventListener('click',async e=>{
  case 'ending':return prizeStory(Math.floor(+arg/2),+arg%2)
  case 'practice':return parentPractice(+arg)
  case 'tryMark':return parentPractice(Math.floor(+arg/3),+arg%3)
+ case 'voteStyle':return voteStyle(+arg)
  case 'parentDay':return parentDay()
  case 'map':return map()
  case 'progress':return progress()
@@ -1250,7 +1430,7 @@ document.addEventListener('click',async e=>{
  case 'exportPlan':return file('journey-plan',selection())
  case 'clearPlan':case 'setPlan':data.plan=action==='setPlan'?selection():null;save();return map()
  case 'retryLocal':return retryLocal()
- case 'reset':if(localPending)return notice('שמרו את התרגול לפני איפוס.');if(confirm('למחוק את המסע המקומי של הפרופיל הזה?')){verifyLocal();localStorage.removeItem(storage);load();map()}return
+ case 'reset':if(localPending)return notice('שמרו את התרגול לפני איפוס.');if(confirm('למחוק את המסע המקומי של הפרופיל הזה?')){verifyLocal();localStorage.removeItem(storage);localStorage.removeItem(styleKey);load();map()}return
  case 'backupPage':return backupPage()
  case 'backupKey':
   $('#backupTools').innerHTML='<p>מפתח גיבוי אישי</p><code id="copySecret" class="note" dir="ltr">'+hex(random(32))+'</code><label><input type="checkbox" id="backupAck"> שמרתי את המפתח בנפרד</label>'+B('הורדת גיבוי מוצפן','exportCopy')
@@ -1278,3 +1458,7 @@ document.addEventListener('click',async e=>{
  finally{busy=false;el.disabled=false}
 })
 if(location.hash==='#/coach')coach();else if(location.hash==='#/language')language();else map()
+
+function styleFeedback(){
+ return account?'':'<section class="box" id="styleFeedback"><h2>להורים · מה התאים הפעם?</h2><p>לבחירתכם, נשמור רק את שש הבחירות האחרונות בפרופיל המקומי בדפדפן, ללא תוכן השיחה. אחרי שתי בחירות לפחות, רוב ברור ישפיע על תחילת השיחה האוטומטית. אפשר לשנות בכל שיחה.</p><div class="row">'+['מילה או הצבעה','משפט קצר','הרחבת הסיפור','מחיקת ההעדפות'].map((x,i)=>B(x,'voteStyle:'+i)).join('')+'</div></section>'
+}

@@ -79,5 +79,37 @@ with sync_playwright() as a:
  assert 'גשר' not in p.inner_text('#question')
  say('די');assert p.evaluate('chat===null')
  assert p.evaluate('localStorage.length===0')
+ assert p.evaluate('''()=>['הבטן שלו מקרקרת','העיניים שלה נעצמות','מגדל מקוביות','אין מגדל מקוביות','מגדל','משהו אחר'].map(topicModel)''')==[0,1,7,-1,-1,-1]
+ for n in range(2):
+  click('talk');say('חתול');say('הבטן שלו מקרקרת')
+  assert 'ארוחה' in p.inner_text('#idea')
+  p.locator('#idea button').last.click();question('מה קורה')
+  say('הבטן שלו מקרקרת');p.locator('#idea button').first.click()
+  question('ארוחה');click('storyChoice:0');click('voteStyle:0')
+  assert p.evaluate('preferredStyle()')==('sentence' if n==0 else 'short')
+  assert p.evaluate('localStorage.length===1 && localStorage.getItem(styleKey)===JSON.stringify(styleVotes())')
+ p.reload();click('talk');question('כלב או חתול')
+ click('storyChoice:0');click('storyChoice:0');click('storyChoice:0');click('voteStyle:3')
+ assert p.evaluate('localStorage.length===0')
+ click('map')
+ for i,expected in enumerate([['נכסה','נניח'],['הברכה','לשבת'],['סימן','כריכה'],['המשחקים','הספרים']]):
+  click('familyMenu');click('familyTopic:'+str(i))
+  click('storyChoice:0');question(expected[0]);click('storyBack')
+  click('storyChoice:1');question(expected[1]);click('idea')
+  click('storyChoice:0');click('storyChoice:1')
+  assert 'סיפרנו יחד' in p.inner_text('h1')
+  click('map')
+ click('familyMenu');click('familyTopic:2');say('מצאנו סידור');question('כריכה')
+ say('די');assert p.evaluate('chat===null && localStorage.length===0')
+ click('map');click('oralMenu')
+ for i in range(4):
+  click('oral:'+str(i))
+  for level in range(1,4):
+   question(p.evaluate(f'oralGames[{i}][{level}][0]'))
+   click('oralHint');click('oralHint');click('oralNext')
+  assert 'סיימנו יחד' in p.inner_text('h1')
+  click('oralMenu')
+ click('oral:0');click('oralNext');click('oralEasy');question('פעם אחת')
+ assert p.evaluate('localStorage.length===0')
  assert not errors,errors
  print('PASS story corrections, boundaries, stopping, picture choices and local privacy')
