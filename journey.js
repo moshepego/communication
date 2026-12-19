@@ -446,7 +446,7 @@ const storyPaths=[
  {match:/^(ישן|ישנה|עיי?ף|עיי?פה|עיי?פות|נרדם|נרדמה|לישון)$/,theme:'שינה וחלומות',q:'איזה חלום יגיע בלילה?',options:['☁️ טיסה בעננים','🌊 יום בים','🎂 יום הולדת']},
  {match:/^(משחק[ת]?|כדור|רץ|רצה|קפץ|קפצה|לשחק)$/,theme:'משחק משותף',q:'מי עוד יצטרף למשחק?',options:['🐢 צב','🐦 ציפור','🐕 כלב']},
  {match:/^(בוכה|בכה|עצוב[ה]?|פחד|מפחד[ת]?|נבהל[ה]?)$/,theme:'עזרה לחבר',q:'איך אפשר לעזור?',options:['👂 להקשיב','💬 לשאול מה קרה','🫶 להציע חיבוק']},
- {match:/^(הלך|הלכה|טיול|טייל|טיילה|לטייל|נסע|נסעה)$/,theme:'טיול',q:'לאן נצא לטיול?',options:['🌳 ליער','🏖️ לים','🏔️ להר']},
+ {match:/^(הלך|הלכה|טיול|טייל|טיילה|מטייל|מטיילת|לטייל|נסע|נסעה)$/,theme:'טיול',q:'לאן נצא לטיול?',options:['🌳 ליער','🏖️ לים','🏔️ להר']},
  {q:'איך יסתיים הסיפור?',options:['🏠 חוזרים הביתה','👋 נפרדים','🎉 חוגגים']}
 ]
 function chatOptions(){
@@ -490,10 +490,38 @@ function nextChat(){
  // Keep only allowlisted story tokens in memory. Never render user text as markup.
  const repair=words.findLastIndex(w=>['בעצם','התכוונתי','במקום','טעיתי','אלא'].includes(w))
  const phrase=words.slice(repair+1)
- const candidates=phrase.flatMap((w,i)=>['לא','בלי','אין'].includes(phrase[i-1])?[]:[w,w.replace(/^ו?[בלמ]?ה?/,'')])
- const word=candidates.findLast(w=>Object.hasOwn(animals,w))
- const event=candidates.findLast(w=>storyPaths.some(s=>s.match?.test(w)))
- const path=storyPaths.findIndex(s=>event&&s.match?.test(event))
+ const candidates=[]
+ let denied=false
+ for(const w of phrase){
+  if(['לא','ולא','בלי','אין','אינו','אינה'].includes(w)){denied=true;continue}
+  if(['או','אבל','ואז','אך','כן'].includes(w)){denied=false;continue}
+  if(denied&&['ממש','כל','כך','רוצה','רוצים','מאוד','בכלל','היה','היתה','הייתה'].includes(w))continue
+  if(!denied)candidates.push(w,w.replace(/^ו?[בלמ]?ה?/,''))
+  denied=false
+ }
+ const names=[...new Set(candidates.filter(w=>Object.hasOwn(animals,w)))]
+ const paths=[...new Set(candidates.map(w=>storyPaths.findIndex(s=>s.match?.test(w))).filter(i=>i>=0))]
+ const word=names.at(-1)
+ const path=paths.at(-1)??-1
+ const chooseAnimal=chat.turn===0||chat.turn===1&&repair>=0&&names.length>0
+ const choices=chooseAnimal?names:paths
+ if((chat.turn<2||repair>=0)&&choices.length>1&&phrase.includes('או')){
+  const prompts=['רעב','עייפות','משחק','עצוב','טיול']
+  const box=$('#idea')
+  $('#reply').value=''
+  box.textContent=chooseAnimal?'מי יהיה במרכז הסיפור? ':'במה נתחיל? '
+  for(const choice of choices){
+   const button=document.createElement('button')
+   button.textContent=chooseAnimal?animals[choice]+' '+choice:storyPaths[choice].theme
+   button.onclick=()=>{
+    $('#reply').value=(repair>=0?'בעצם ':'')+(chooseAnimal?choice:prompts[choice])
+    nextChat()
+   }
+   box.append(button)
+  }
+  box.querySelector('button').focus()
+  return
+ }
  if(chat.turn===2&&repair>=0){
   if(path<0){
    $('#idea').textContent='אפשר לתקן את התור הקודם בכפתור או לומר למשל ״בעצם הוא משחק״.'
