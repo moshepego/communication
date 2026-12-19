@@ -723,11 +723,29 @@ function map(){
  '<div class="grid">'+levels.map((l,g)=>{let n=by(g).length;return `<article><b><span class="stamp">${l.icon}</span> ${l.name}</b><small>${l.prompt}</small><progress aria-label="התקדמות לפרס" max="3" value="${Math.min(n,3)}"></progress><span>${n>=3?'🏅 '+rewards[g]+' · '+n+' כוכבים':n+' מתוך 3 בדרך לפרס'}</span>${B('כניסה לשלב '+(g+1),'start:'+g,'primary')}</article>`}).join('')+'</div>')
 }
 const hints=['חכו לניסיון עצמאי לפני שתציעו רמז','הדגימו פעם אחת ונסו שוב יחד','הציעו בחירה בין שתי אפשרויות']
+function readingRound(g,now=Date.now()){
+ const history=by(g).filter(r=>r.time<=now).sort((a,b)=>a.time-b.time)
+ const latest=new Map(history.map(r=>[r.i,r]))
+ const ids=levels[g].words.map((_,i)=>i)
+ const fresh=ids.filter(i=>!latest.has(i))
+ const seen=ids.filter(i=>latest.has(i)).sort((a,b)=>latest.get(a).time-latest.get(b).time)
+ const due=seen.filter(i=>latest.get(i).help&&now-latest.get(i).time>=DAY)
+ // Reserve space for a new item and rotate familiar examples when possible.
+ const review=seen.filter(i=>!latest.get(i).help&&now-latest.get(i).time>=DAY)
+ return [...new Set([...due.slice(0,2),...fresh.slice(0,1),...review.slice(0,1),...fresh,...due,...seen])].slice(0,3)
+}
+function readingHint(){
+ const {g,ids,n}=data.run
+ if(g===1)return 'קראו מילה בכל פעם, ואז את כל המשפט יחד. '+target().split(' ').join(' · ')
+ if(g!==0)return levels[g].hint
+ const parts=['דָּג','גַּן','תּוּת','חָ · תוּל','כַּ · דּוּר','שָׁ · לוֹם','סֵ · פֶר','גֶּ · שֶׁם','בַּ · יִת'][ids[n]]
+ return (parts.includes('·')?'קראו כל הברה ואז חברו למילה. ':'אמרו את הצליל הראשון ואז קראו את כל המילה. ')+parts
+}
 function start(g){
  if(data.run&&!confirm('להחליף את הסבב הפתוח? תוצאות שאושרו יישמרו.'))return
  let rows=by(g)
  let score=i=>{const r=rows.filter(x=>x.i===i);return r.length?model(r)*(1-.5*Math.exp(-(Date.now()-r.at(-1).time)/3600000)):.55}
- const ids=levels[g].words.map((_,i)=>i).sort((a,b)=>score(b)-score(a)).slice(0,3)
+ const ids=g<2?readingRound(g):levels[g].words.map((_,i)=>i).sort((a,b)=>score(b)-score(a)).slice(0,3)
  data.run={g,ids,n:0};save();play()
 }
 function target(){const {g,ids,n}=data.run;return levels[g].words[ids[n]]}
@@ -935,7 +953,7 @@ document.addEventListener('click',async e=>{
  case 'tip':tip=(tip+1)%tips.length;$('#tip').textContent=tips[tip];return
  case 'start':return start(+arg)
  case 'play':return play()
- case 'hint':$('#help').textContent=levels[data.run.g].hint;return
+ case 'hint':$('#help').textContent=readingHint();return
  case 'mark':return mark(+arg)
  case 'discardAudio':
   stop();$('#sound').textContent='ההקלטה בוטלה ונמחקה מהתרגיל.';$('[data-do=mic]').focus();return

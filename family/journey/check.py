@@ -10,6 +10,18 @@ with sync_playwright() as a:
   p.goto('http://localhost:'+os.getenv('PORT','3128')+'/journey.html')
   return p
  p=new(360)
+ assert p.evaluate('''()=>{
+  const now=Date.now()
+  const row=(i,d,help=1,g=0)=>({g,i,time:now-d*DAY,help})
+  data.rows=[row(4,1),row(6,3),row(5,2),row(6,4,0),row(0,-1),row(1,5,1,1)]
+  const round=readingRound(0,now)
+  data.rows=[row(4,1),row(5,.99),row(4,0,0)]
+  const early=readingRound(0,now)
+  data.rows=levels[0].words.map((_,i)=>row(i,i+1,i===8?0:1))
+  const mixed=readingRound(0,now)
+  data.rows=[]
+  return round.join()==='6,5,0'&&early.join()==='0,1,2'&&mixed.join()==='7,6,8'
+ }''')
  def click(k):
   p.locator('[data-do="'+k+'"]').first.click()
   assert p.evaluate('document.documentElement.scrollWidth<=innerWidth'),k
@@ -20,6 +32,10 @@ with sync_playwright() as a:
  for i in range(3):click('mark:1')
  for g in [0,1,2,3]:
   click('map');click('start:'+str(g))
+  if g in (0,1):
+   click('hint')
+   assert ' · ' in p.inner_text('#help')
+   assert p.evaluate("readingHint().split('. ').at(-1).replaceAll(' · ',data.run.g?' ':'')===target()")
   for i in range(3):click('mark:0')
  click('progress');assert 'נעזרתם' in p.inner_text('main')
  click('clinic')
