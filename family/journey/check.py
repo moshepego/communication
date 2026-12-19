@@ -35,6 +35,31 @@ with sync_playwright() as a:
   p.locator('[data-do="'+k+'"]').first.click()
   assert p.evaluate('document.documentElement.scrollWidth<=innerWidth'),k
  assert not p.locator('[data-do^="prize:"]').count()
+ click('parentDay')
+ assert 'אין מכסה' in p.inner_text('main')
+ assert p.evaluate('''()=>{
+  const now=new Date(2026,10,6,0,1).getTime()
+  data.rows=[{time:now-120000},{time:now},{time:now+1}]
+  data.coach=[{t:now,v:3},{t:now,v:1}]
+  data.meets=[{time:now},{time:now-120000}]
+  const d=familyDay(now)
+  data=empty()
+  return d.games===1&&d.observations===1&&d.sessions===1
+ }''')
+ p.evaluate('''()=>{
+  data.run={g:1,ids:[0,1,2],n:1}
+  data.plan={g:2,tip:1}
+  data.meets=[{goal:0,seed:0,start:0,time:Date.now(),steps:[0],hint:0,ended:false}]
+  parentDay()
+ }''')
+ assert 'משימת הבית' in p.inner_text('main')
+ assert p.locator('[data-do="stepMeet"]').count()==1
+ assert not p.locator('main [data-do^="start:"]').count()
+ click('play')
+ assert p.evaluate('data.run.n===1&&current().steps.length===1')
+ click('map');click('parentDay');click('stepMeet')
+ assert p.evaluate('data.run.n===1&&current().steps.length===1')
+ p.evaluate('data=empty();map()')
  click('tip');click('start:0');click('hint');p.locator('summary').first.click();click('mic');p.wait_for_timeout(1200);click('mic')
  p.wait_for_selector('audio')
  print(p.inner_text('#sound'))

@@ -133,7 +133,7 @@ function promptFor(m,n){
 }
 function language(){
  const m=current(),open=m&&!m.ended
- show('map',hero('מפגש שפה עם נוּר','<p>חמישה משימות קצרות עם מבוגר. הילד יכול לדבר, להצביע, לסמן או להשתמש באמצעי התקשורת הרגיל שלו.</p>'+B('מתי לפנות להערכה?','care')+' '+B('שיחה ותוכנית אישית','coach'))+
+ show('map',hero('מפגש שפה עם נוּר','<p>חמש משימות קצרות עם מבוגר. הילד יכול לדבר, להצביע, לסמן או להשתמש באמצעי התקשורת הרגיל שלו.</p>'+B('מתי לפנות להערכה?','care')+' '+B('שיחה ותוכנית אישית','coach'))+
  '<div class="box"><b>לפני שמתחילים</b><p>זו גרסת תרגול ניסיונית. הנתונים נשמרים במסע המקומי או בחשבון בסנכרון ידני. התוכנה אינה מאבחנת או קובעת תדירות טיפול. נסו קודם כמבוגרים. אין צורך בשם או בהקלטה. עוצרים אם הילד מסרב או מתוסכל.</p>'+
  (open?'<div class="note">'+goals[m.goal][1]+' · '+m.steps.length+' מתוך 5 סומנו</div><div class="row">'+B('ממשיכים במשחק','stepMeet','primary')+B('סיום מוקדם','endMeet')+'</div>':
  '<h2>מה נרצה לתרגל?</h2><div class="grid">'+goals.map(([icon,title,desc],g)=>'<article><b>'+icon+' '+title+'</b><small>'+desc+'</small>'+B('בחירה והדגמה','introMeet:'+g,'primary')+'</article>').join('')+'</div>')+'</div>'+
@@ -775,10 +775,38 @@ function prizeStory(g,ending){
  show('map',hero(icon+' '+rewards[g],audio+'<div id="prizeText">'+body+'</div>'+'<p>סיפור לבחירה ללא ניקוד. אפשר לעצור בכל רגע.</p>'+B('חזרה למפה','map')))
 }
 const prizeButton=g=>by(g).length>=3?B('לסיפור הפרס · '+rewards[g],'prize:'+g):''
+function familyDay(now=Date.now()){
+ const today=t=>t<=now&&new Date(t).toDateString()===new Date(now).toDateString()
+ return {games:data.rows.filter(r=>today(r.time)).length,
+  observations:data.coach.filter(r=>today(r.t)&&r.v!==3).length,
+  sessions:data.meets.filter(m=>today(m.time)).length}
+}
+function parentDay(){
+ const {games,observations,sessions}=familyDay()
+ const m=current(),open=m&&!m.ended
+ const run=data.run,plan=data.plan,rec=recommend()
+ const g=plan?.g??rec?.g??0
+ const activity=games+observations+sessions
+ const next=run||open?'אפשר להמשיך מאותה נקודה כשתרצו.':
+  plan?'משימת הבית שנבחרה קודמת להצעת המערכת.':
+  rec?'ההצעה מבוססת על סימוני העזרה ב־28 הימים האחרונים.':'אפשר להתחיל במילה אחת או לבחור משחק שפה.'
+ show('map','<div class="box"><h1>היום עם נוּר · להורים</h1>'+
+ '<p>להתנסות בנתוני דמה בלבד. ההצעה גמישה ואינה קובעת תדירות טיפול.</p>'+
+ '<h2>מה כבר עשינו היום?</h2><p id="dayCounts">משימות משחק שסומנו · '+games+'<br>תצפיות שפה וצליל ללא דילוג · '+observations+'<br>מפגשי שפה שהתחילו היום · '+sessions+'</p>'+
+ '<p>'+(activity?'אפשר לסיים כאן ולחזור ביום אחר.':'אפשר לבחור פעילות אחת קצרה. אין מכסה יומית.')+'</p>'+
+ '<h2>מה מתאים עכשיו?</h2><p>'+next+'</p>'+
+ (plan?'<p class="note">משימת הבית · '+levels[plan.g].name+' · '+hints[plan.tip]+'</p>':'')+
+ (run?B('המשך בסבב · '+levels[run.g].name+' · משימה '+(run.n+1)+' מתוך 3','play','primary'):'')+
+ (open?B('המשך במפגש · '+goals[m.goal][1]+' · '+m.steps.length+' מתוך 5 סומנו','stepMeet','primary'):'')+
+ (!run&&(!open||plan)?B('לסבב קצר · '+levels[g].name,'start:'+g,'primary'):'')+
+ (!open?B('לבחירת משחק שפה','language'):'')+
+ '<h2>איך לעזור?</h2><ol><li>הציעו בחירה וחכו לתגובה במילים, בהצבעה או בסמל.</li><li>אם צריך, תנו רמז אחד וחכו שוב. סמנו עזרה גם אם התשובה הצליחה אחריו.</li><li>כשיש ספק דלגו. אם הילד מבקש לעצור או מתעייף, סיימו.</li></ol>'+
+ B('מתי להתייעץ?','care')+B('חזרה למפה','map')+'</div>')
+}
 function map(){
  const rec=recommend()
  show('map',hero('המסע של נוּר',`<b>⭐ ${data.rows.length} כוכבים · ${levels.filter((_,i)=>by(i).length>=3).length} מתוך 4 פרסים</b>
- <p id="tip">${tips[tip]}</p><div class="row">${B('מדברים עם נוּר','coach','primary')}${B('מפגש שפה מודרך','language')}${B('נוּר, עוד טיפ','tip')}${data.run?B('ממשיכים בסבב','play','primary'):B('יוצאים לדרך','start:'+(data.plan?.g??rec?.g??0),'primary')}</div>`)+
+ <p id="tip">${tips[tip]}</p><div class="row">${B('מדברים עם נוּר','coach','primary')}${B('מפגש שפה מודרך','language')}${B('התוכנית להיום · להורים','parentDay')}${B('נוּר, עוד טיפ','tip')}${data.run?B('ממשיכים בסבב','play','primary'):B('יוצאים לדרך','start:'+(data.plan?.g??rec?.g??0),'primary')}</div>`)+
  (data.plan?'<p class="note">משימת הבית · '+levels[data.plan.g].name+' · '+hints[data.plan.tip]+'</p>':'')+
  '<div class="grid">'+levels.map((l,g)=>{let n=by(g).length;return `<article><b><span class="stamp">${l.icon}</span> ${l.name}</b><small>${l.prompt}</small><progress aria-label="התקדמות לפרס" max="3" value="${Math.min(n,3)}"></progress><span>${n>=3?'🏅 '+rewards[g]+' · '+n+' כוכבים':n+' מתוך 3 בדרך לפרס'}</span>${B('כניסה לשלב '+(g+1),'start:'+g,'primary')}${prizeButton(g)}</article>`}).join('')+'</div>')
 }
@@ -1057,6 +1085,7 @@ document.addEventListener('click',async e=>{
  case 'readPrize':return readPrize()
  case 'prize':return prizeStory(+arg)
  case 'ending':return prizeStory(Math.floor(+arg/2),+arg%2)
+ case 'parentDay':return parentDay()
  case 'map':return map()
  case 'progress':return progress()
  case 'clinic':return clinic()
