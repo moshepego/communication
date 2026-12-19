@@ -132,6 +132,14 @@ with sync_playwright() as a:
  click('pick29:1');question('לבד');click('pick29:0');click('dialog29')
  click('moment:1');p.fill('#answer29','לא מים');click('send29');question('רעיון')
  p.fill('#answer29','די');click('send29')
+ assert p.evaluate('dailyConversation(new Date(2026,5,4))!==dailyConversation(new Date(2026,5,5))')
+ click('moment:0');p.fill('#answer29','מפה, בעצם מגש');click('level29:0')
+ assert p.input_value('#answer29')=='מפה, בעצם מגש'
+ p.press('#answer29','Enter');question('להגיש אותן')
+ click('undo29');question('מפה');click('pick29:0')
+ p.fill('#answer29','לבד');click('pick29:0');question('יחד')
+ click('undo29');p.fill('#answer29','אני לא יודעת');click('send29');question('יחד או לבד')
+ p.fill('#answer29','אני רוצה הפסקה בבקשה');click('send29')
  click('moment:2')
  p.evaluate("""()=>{window.SpeechRecognition=class {
  get processLocally(){return true} set processLocally(x){}
