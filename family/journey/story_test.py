@@ -129,7 +129,12 @@ with sync_playwright() as a:
  assert p.evaluate('new Set(moments.flatMap((_,i)=>Array.from({length:9},(_,j)=>turnPrompt(i,Math.floor(j/3),j%3,0)))).size')>=200
  click('moment:0');click('level29:0');question('מפה')
  p.fill('#answer29','אני רוצה את המגש');click('send29');question('להגיש אותן')
- click('pick29:1');question('לבד');click('pick29:0');click('dialog29')
+ click('pick29:1');question('לבד');click('pick29:0');question('שמחנו');click('undo29');click('pick29:1');question('הפתעה')
+ click('sequence31');click('card31:2');assert p.inner_text('#clue31')
+ for k in range(3):click('card31:'+str(k))
+ question('הפתעה');click('map')
+ p.locator('.spotlight button').click();click('frame31');assert p.inner_text('#frame31')
+ click('dialog29')
  click('moment:1');p.fill('#answer29','לא מים');click('send29');question('רעיון')
  p.fill('#answer29','די');click('send29')
  assert p.evaluate('dailyConversation(new Date(2026,5,4))!==dailyConversation(new Date(2026,5,5))')

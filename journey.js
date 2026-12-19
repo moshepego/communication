@@ -656,16 +656,38 @@ function dialogMenu(){
  B('הקשבה לס׳ ושׁ׳','sound')+B('בדיקת דוגמאות לקלינאית','lab29'))+
  '<section class="box"><h2>על מה נדבר?</h2><div class="row">'+moments.map(([title],i)=>B(title,'moment:'+i)).join('')+'</div>'+B('חזרה','oralMenu')+'</section>')
 }
+const sceneIcons=['🧵 🍽️','💧 🪑','🏷️ 🔍','⚽ 🪢','🧥 ☂️','🥖 🫓','🎨 📖','📄 🖍️','📦 🧹','🍎 🍪','🥕 🧅','🪑 💺','🍞 🍐','🌷 🍅','🧦 👕','🧢 🍶','🧱 🪑','🐘 🚂','🎵 📖','🍽️ 🥛','🚏 🕰️','💌 🎈','✉️ 🎨','🌀 🎶'].map(s=>s.split(' '))
 function render29(){
  const {i,t,l,c}=round29
  const [title,,a,b]=moments[i]
  const options=[[a,b],['יחד','לבד'],['בשמחה','בהפתעה']][t]
- show('dialog29','<section class="box"><small>'+title+' · '+(t+1)+' מתוך 3 · '+['בחירה','משפט','הסבר'][l]+'</small><h1 id="question">'+turnPrompt(i,t,l,c,round29.partner)+'</h1><div class="row">'+B('להשמעה','speakChat')+(l?B('שאלה פשוטה','level29:0'):'')+(l<2?B('עוד אתגר','level29:2'):'')+'</div>'+
+ const icons=[sceneIcons[i],['👥','👤'],['😊','🎁']][t]
+ const steps=['בוחרים רעיון','מתכננים','מספרים סוף']
+ show('dialog29','<section class="box studio"><div class="row"><b>'+title+'</b><small>תור '+(t+1)+' מתוך 3</small></div>'+
+ '<div class="trail">'+steps.map((s,j)=>'<span class="'+(j<=t?'lit':'')+'">'+(j<t?'✓ ':'')+s+'</span>').join('')+'</div>'+
+ '<div class="storyHead">'+$('#owl').innerHTML+'<h1 id="question">'+turnPrompt(i,t,l,c,round29.partner)+'</h1></div>'+
+ '<div class="row">'+B('להשמעה','speakChat')+(l?B('שאלה פשוטה','level29:0'):'')+(l<2?B('עוד אתגר','level29:2'):'')+'</div>'+
+ '<div class="twins">'+options.map((v,j)=>B('<span aria-hidden="true">'+icons[j]+'</span>'+v,'pick29:'+j)).join('')+'</div>'+
+ '<div class="row">'+B('רעיון אחר','pick29:2')+B('רמז למשפט','frame31')+'</div><p role="status" id="frame31"></p>'+
  '<label>תשובת דמה בעברית<input id="answer29" maxlength="120" autocomplete="off"></label><div class="row">'+B('המשך','send29','primary')+B('תמלול מקומי באישור מבוגר','listen29')+'</div><p id="status29" role="status"></p>'+
- '<p>אפשר גם לבחור רעיון</p><div class="row">'+options.map((v,j)=>B(v,'pick29:'+j)).join('')+B('רעיון אחר','pick29:2')+'</div><small>תרגול למבוגר בלבד. אין להכניס פרטים מזהים. בדקו את התמלול לפני המשך.</small>'+(t?B('לתיקון התשובה הקודמת','undo29'):'')+B('סיום','dialog29')+'</section>')
+ '<small>תרגול למבוגר בלבד. אין להכניס פרטים מזהים. בדקו את התמלול לפני המשך.</small>'+(t?B('לתיקון התשובה הקודמת','undo29'):'')+B('סיום','dialog29')+'</section>')
  $('#answer29').addEventListener('keydown',e=>{
   if(e.key==='Enter'&&!e.isComposing&&!e.repeat){e.preventDefault();advance29()}
  })
+}
+function recap31(){
+ const {i,c,partner,end,order}=round29
+ const [,event,,,x,y]=moments[i]
+ const cards=[event,(c===2?'חשבנו על רעיון משלנו':'החלטנו '+[x,y][c])+[' יחד',' לבד',''][partner],['שמחנו מאוד','חיכתה לנו הפתעה','המצאנו סוף משלנו'][end]]
+ const icons=['🌱',sceneIcons[i][c]||'💡',['😊','🎁','✨'][end]]
+ const story=['בהתחלה','אחר כך','בסוף'].map((w,k)=>w+' '+cards[k]+'.').join(' ')
+ const buttons=B('עוד שיחה','dialog29','primary')+B('למפה','map')
+ if(!order)return show('dialog29',hero('הסיפור שלנו','<p id="question">'+story+'</p>'+B('להשמעה','speakChat')+B('משחק סדר הסיפור','sequence31','primary')+B('לתיקון הסוף','undo29'))+
+ '<section class="box"><h2>משחק בבית</h2><p>נסו לספר את הסיפור בלי המסך. המבוגר ישנה פרט אחד בכוונה ויזמין את הילד לתקן אותו.</p>'+buttons+'</section>')
+ if(order.length===3)return show('dialog29',hero('סידרנו את הסיפור!','<p id="question">'+story+'</p>'+B('להשמעה','speakChat')+B('לשחק שוב','sequence31')+buttons))
+ show('dialog29','<section class="box studio"><small>סדר הסיפור · '+order.length+' מתוך 3</small><h1 id="question">'+['מה קרה בהתחלה?','מה החלטנו לעשות?','איך הסיפור נגמר?'][order.length]+'</h1>'+B('להשמעה','speakChat')+
+ '<ol>'+order.map(j=>'<li>'+cards[j]+'</li>').join('')+'</ol><p role="status" id="clue31"></p>'+
+ round29.deck.filter(j=>!order.includes(j)).map(j=>'<div class="row tile31">'+B(icons[j]+' '+cards[j],'card31:'+j)+B('השמעה','hear31:'+j)+'</div>').join('')+B('חזרה לסיפור','recap31')+'</section>')
 }
 function advance29(pick){
  const r=round29
@@ -681,7 +703,7 @@ function advance29(pick){
   }
   // A clear revision supersedes earlier wording. Never infer a choice from negation alone.
   const last=phrase.split(/(?:^| )(?:בעצם|אלא|התכוונתי|עדיף) /).at(-1).split(' ')
-  const options=r.t===0?moments[r.i].slice(2,4):['יחד','לבד']
+  const options=[moments[r.i].slice(2,4),['יחד','לבד'],['בשמחה','בהפתעה']][r.t]
   const matches=options.map(w=>last.some(v=>v===w||v==='ה'+w||(w==='יחד'&&v==='ביחד')))
   pick=matches[0]===matches[1]||last.some(w=>['לא','בלי','במקום','ולא','אולי'].includes(w))?2:matches[0]?0:1
   r.l=last.length<2?0:last.length>=5?2:1
@@ -689,10 +711,9 @@ function advance29(pick){
  r.history.push(before)
  if(r.t===0)r.c=pick
  if(r.t===1)r.partner=pick
+ if(r.t===2){r.end=pick;r.order=null}
  if(++r.t<3)return render29()
- const [,event,,,x,y]=moments[r.i]
- const recap=event+'. '+(r.c===2?'הצעתם רעיון משלכם.':'בחרנו '+[x,y][r.c]+[' יחד.',' לבד.','.'][r.partner])
- show('map',hero('עכשיו תורכם לשאול','<p>'+recap+'</p><p>להורה · בקשו לספר מחדש מה קרה בהתחלה ואיך זה נגמר. אפשר גם להמחיז את הסיפור בבית.</p>'+B('עוד שיחה','dialog29','primary')+B('למפה','map')))
+ return recap31()
 }
 async function listen29(){
  stop()
@@ -804,10 +825,10 @@ function voiceChat(){
  r.start();out.textContent='מקשיבים…'
  }catch{out.textContent='תמלול אינו זמין כאן. אפשר להקליד.'}
 }
-function speakChat(){
+function speakChat(text){
  stop();const voice=window.speechSynthesis?.getVoices().find(v=>v.localService&&/^he/i.test(v.lang))
  if(!voice)return notice('אין קול עברי מקומי. המבוגר יכול להקריא את השאלה.')
- const u=new SpeechSynthesisUtterance($('#question').textContent);u.voice=voice;u.lang=voice.lang;u.rate=.86;window.speechSynthesis.speak(u)
+ const u=new SpeechSynthesisUtterance(text||$('#question').textContent);u.voice=voice;u.lang=voice.lang;u.rate=.86;window.speechSynthesis.speak(u)
 }
 const animals={כלב:'🐕',חתול:'🐈',ארנב:'🐇',ינשוף:'🦉',פיל:'🐘',ציפור:'🐦',דוב:'🐻',סוס:'🐎',צב:'🐢',דינוזאור:'🦕',אריה:'🦁',דג:'🐟',כלבה:'🐕',חתולה:'🐈',פרפר:'🦋'}
 const storyPaths=[
@@ -1258,7 +1279,7 @@ function map(){
  show('map','<div class="home">'+hero('המסע של נוּר',`<p class="counter">בס״ד　·　⭐ ${data.rows.length} כוכבים　·　${levels.filter((_,i)=>by(i).length>=3).length} מתוך 4 פרסים</p>
  <p>${data.run?'נמשיך מהמקום שבו עצרנו':'נתחיל בשלוש משימות קצרות'} · ${levels[g].name}</p>
  <div class="row">${data.run?B('ממשיכים בסבב','play','primary'):B('מתחילים לתרגל','start:'+g,'primary')}${B('משחקים בעל פה','oralMenu','primary')}${B('סיפורי שבת וחסד','familyMenu','primary')}</div><small>להדגמה עם נתוני דמה בלבד</small>`)+
- '<div class="quick">'+B('התוכנית להיום','parentDay')+B('הדגמה להורים','practice:0')+B('מדברים עם נוּר','coach')+B('מפגש שפה מודרך','language')+'</div><h2>בוחרים עולם לתרגול</h2></div>'+
+ '<div class="row spotlight">'+B('השיחה של היום · '+moments[dailyConversation()][0]+' ←','moment:'+dailyConversation(),'primary')+'<small>שלושה תורות ומשחק לסידור הסיפור</small></div><div class="quick">'+B('התוכנית להיום','parentDay')+B('הדגמה להורים','practice:0')+B('מדברים עם נוּר','coach')+B('מפגש שפה מודרך','language')+'</div><h2>בוחרים עולם לתרגול</h2></div>'+
  (data.plan?'<p class="note">משימת הבית · '+levels[data.plan.g].name+' · '+hints[data.plan.tip]+'</p>':'')+
  '<div class="grid">'+levels.map((l,g)=>{let n=by(g).length;return `<article><b><span class="stamp">${l.icon}</span> ${l.name}</b><small>${l.prompt}</small><progress aria-label="התקדמות לפרס" max="3" value="${Math.min(n,3)}"></progress><span>${n>=3?'🏅 '+rewards[g]+' · '+n+' כוכבים':n+' מתוך 3 בדרך לפרס'}</span>${B('כניסה לשלב '+(g+1),'start:'+g,'primary')}${prizeButton(g)}</article>`}).join('')+'</div><div class="row box"><span id="tip">'+tips[tip]+'</span>'+B('נוּר, עוד טיפ','tip')+'</div>')
 }
@@ -1572,6 +1593,21 @@ document.addEventListener('click',async e=>{
  case 'earStep':return ear(Math.floor(+arg/4),+arg%4)
  case 'heard':return heard(+arg)
  case 'dialog29':return dialogMenu()
+ case 'frame31':
+  $('#frame31').textContent=['אני בוחר או בוחרת ב… כי…','אני רוצה לעשות את זה… כי…','בסוף קרה משהו… ואז…'][round29.t]
+  return
+ case 'sequence31':
+  round29.order=[]
+  round29.deck=[[1,0,2],[2,0,1],[1,2,0],[2,1,0]][Math.floor(Math.random()*4)]
+  return recap31()
+ case 'recap31':round29.order=null;return recap31()
+ case 'hear31':return speakChat(el.previousElementSibling.textContent.replace(/^[^א-ת]+/,''))
+ case 'card31':
+  if(+arg!==round29.order.length){
+   $('#clue31').textContent=['חפשו את המצב לפני שבחרנו מה לעשות.','חפשו את ההחלטה שלנו.','מה קרה בסוף?'][round29.order.length]
+   return
+  }
+  round29.order.push(+arg);return recap31()
  case 'moment':round29={i:+arg,t:0,l:['short','sentence','expand'].indexOf(preferredStyle()),c:-1,history:[]};return render29()
  case 'level29':{
   const draft=$('#answer29').value
