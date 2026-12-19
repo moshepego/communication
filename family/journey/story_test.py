@@ -125,5 +125,26 @@ with sync_playwright() as a:
   assert first==p.inner_text('h1')
   click('heard:'+str(i%3));click('earMenu')
  assert p.evaluate('localStorage.length===0')
+ click('map');click('oralMenu');click('dialog29')
+ assert p.evaluate('new Set(moments.flatMap((_,i)=>Array.from({length:9},(_,j)=>turnPrompt(i,Math.floor(j/3),j%3,0)))).size')>=200
+ click('moment:0');click('level29:0');question('מפה')
+ p.fill('#answer29','אני רוצה את המגש');click('send29');question('להגיש אותן')
+ click('pick29:1');question('לבד');click('pick29:0');click('dialog29')
+ click('moment:1');p.fill('#answer29','לא מים');click('send29');question('רעיון')
+ p.fill('#answer29','די');click('send29')
+ click('moment:2')
+ p.evaluate("""()=>{window.SpeechRecognition=class {
+ get processLocally(){return true} set processLocally(x){}
+ static async available(){return 'available'}
+ start(){this.onresult({results:[[{transcript:'סימן',confidence:.95}]]})} abort(){}
+ }}""")
+ click('listen29');assert p.input_value('#answer29')=='סימן'
+ click('send29');question('לברר')
+ click('dialog29');click('lab29')
+ assert p.evaluate('cases29.map(pair29)')==[1,-1,0,-1,-1]
+ for i,j in enumerate([1,2,0,2,2]):
+  click('judge29:'+str(3*i+j));assert 'יש התאמה' in p.inner_text('body')
+  if i<4:click('lab29:'+str(i+1))
+ assert p.evaluate('localStorage.length===0')
  assert not errors,errors
  print('PASS story corrections, boundaries, stopping, picture choices and local privacy')

@@ -79,6 +79,7 @@ function stop(){
  window.speechSynthesis?.cancel()
 }
 function show(name,html){
+ if(name!=='dialog29')round29=null
  if(name!=='chat')chat=null; samples=[]
  stop();screen=name
  document.querySelectorAll('nav button').forEach(el=>el.setAttribute('aria-current',el.dataset.do===name))
@@ -604,8 +605,118 @@ function ear(i,k){
 function heard(j){
  show('map',hero('סיימנו להקשיב','<p>'+['אפשר לנסות את המילה במשפט טבעי ביום אחר.','נסו ביום אחר כששקט ונוח. הבדל בין שתי הפקות אינו מספיק למסקנה.','אפשר לסיים כאן ולבחור בפעם אחרת מילה מוכרת יותר.'][j]+'</p><p>אם יש חשש מתמשך לגבי מובנות הדיבור, כדאי לפנות לקלינאית תקשורת.</p>'+B('צליל אחר','earMenu')+B('סיום','bridge')))
 }
+// Each scene provides three turns at three levels. Only authored text reaches the DOM.
+const moments=[
+ ['הכנות לשבת','החלות מוכנות','מפה','מגש','לכסות את החלות','להגיש אותן'],
+ ['הכנסת אורחים','האורחים הגיעו','מים','כיסא','להציע משקה','להציע מקום לשבת'],
+ ['השבת אבדה','מצאנו סידור','שם','סימן','לבדוק את הכריכה','לברר למי הוא שייך'],
+ ['בחצר','חבר עומד לבד','כדור','חבל','לשחק בכדור','לקפוץ בחבל'],
+ ['בדרך לחיידר','מתחיל לרדת גשם','מעיל','מטרייה','ללבוש מעיל','לפתוח מטרייה'],
+ ['במאפייה','נכנסנו למאפייה','לחמנייה','פיתה','להכין כריך','למלא פיתה בירקות'],
+ ['ביקור אצל סבתא','הגענו לביקור','ציור','סיפור','להראות ציור','לספר מה קרה השבוע'],
+ ['בסוכה','בונים קישוטים','נייר','צבעים','לקפל שרשרת','לצייר קישוט'],
+ ['לקראת פסח','מסדרים את החדר','קופסה','מטאטא','לאסוף משחקים','לטאטא את הרצפה'],
+ ['משלוח מנות','מכינים משלוח לשכנים','תפוח','עוגייה','לצרף פרי','לצרף עוגייה'],
+ ['בשוק','מכינים מרק','גזר','בצל','לקנות גזר','לבחור בצל'],
+ ['בבית הכנסת','מחפשים מקום פנוי','ספסל','כיסא','לשבת על הספסל','לשבת ליד המעבר'],
+ ['הפסקת אוכל','חבר שכח אוכל','לחם','פרי','להציע כריך','להציע פרי'],
+ ['בגינה','רוצים לשתול משהו','פרחים','עגבניות','לשתול פרחים','לגדל ירקות'],
+ ['עזרה בבית','הכביסה יבשה','גרביים','חולצות','למצוא זוגות','לקפל חולצות'],
+ ['בדרך לטיול','אורזים תיק','כובע','בקבוק','להתכונן לשמש','להביא מים'],
+ ['שעת משחק','האחים רוצים לבנות יחד','קוביות','כיסאות','לבנות מגדל','לבנות בית למשחק'],
+ ['ספרייה','מחפשים ספר','חיות','רכבות','ללמוד על חיות','לקרוא על נסיעה'],
+ ['מתכוננים לשינה','עוד מעט הולכים לישון','שיר','סיפור','לשיר שיר','לקרוא סיפור'],
+ ['ארוחת בוקר','עורכים שולחן','צלחות','כוסות','להגיש אוכל','למזוג מים'],
+ ['באוטובוס','מחכים בתחנה','שלט','שעון','לבדוק את מספר הקו','לבדוק מה השעה'],
+ ['יום הולדת','מכינים הפתעה','ברכה','בלון','לכתוב איחולים','לקשט את החדר'],
+ ['ביקור חולים','חבר נשאר בבית','מכתב','ציור','לכתוב לחבר','לצייר בשבילו'],
+ ['חנוכה','מתכנסים אחרי ההדלקה','סביבון','שיר','לסובב סביבון','לשיר לכבוד החג']
+]
+function turnPrompt(i,t,l,choice=-1,partner=2){
+ const [,event,a,b,x,y]=moments[i],plan=choice===0?x:choice===1?y:'להמשיך עם הרעיון שלך'
+ const lead=['בחרנו לעשות את זה יחד. ','בחרנו לנסות לבד. ',''][partner]
+ return [
+  [event+'. '+a+' או '+b+'?',event+'. מה נבחר להביא או לחפש?',event+'. מה נבחר ולמה?'],
+  ['רוצים '+plan+' יחד או לבד?','בחרנו '+plan+'. ננסה יחד או לבד, ומדוע?','בחרנו '+plan+'. איך נסביר לחבר אם נרצה לפעול יחד או לבד?'],
+  [lead+'רצינו '+plan+'. איך זה נגמר, בשמחה או בהפתעה?',lead+'מה קרה בסוף אחרי שהחלטנו '+plan+'?',lead+'רצינו '+plan+'. מה היה קורה אילו בחרנו אחרת?']
+ ][t][l]
+}
+let round29=null
+function dialogMenu(){
+ round29=null
+ show('map',hero('שיחה בשלושה תורות','<p>בחרו מצב מהיום שלכם. נור יציע שאלה לפי התשובה. אפשר לשנות את הרמה בכל תור. הטקסט זמני בלבד.</p>'+B('הקשבה לס׳ ושׁ׳','sound')+B('בדיקת דוגמאות לקלינאית','lab29'))+
+ '<section class="box"><h2>על מה נדבר?</h2><div class="row">'+moments.map(([title],i)=>B(title,'moment:'+i)).join('')+'</div>'+B('חזרה','oralMenu')+'</section>')
+}
+function render29(){
+ const {i,t,l,c}=round29
+ const [title,,a,b]=moments[i]
+ const options=[[a,b],['יחד','לבד'],['בשמחה','בהפתעה']][t]
+ show('dialog29','<section class="box"><small>'+title+' · '+(t+1)+' מתוך 3 · '+['בחירה','משפט','הסבר'][l]+'</small><h1 id="question">'+turnPrompt(i,t,l,c,round29.partner)+'</h1><div class="row">'+B('להשמעה','speakChat')+(l?B('שאלה פשוטה','level29:0'):'')+(l<2?B('עוד אתגר','level29:2'):'')+'</div>'+
+ '<label>תשובת דמה בעברית<input id="answer29" maxlength="120" autocomplete="off"></label><div class="row">'+B('המשך','send29','primary')+B('תמלול מקומי באישור מבוגר','listen29')+'</div><p id="status29" role="status"></p>'+
+ '<p>אפשר גם לבחור רעיון</p><div class="row">'+options.map((v,j)=>B(v,'pick29:'+j)).join('')+B('רעיון אחר','pick29:2')+'</div><small>תרגול למבוגר בלבד. אין להכניס פרטים מזהים. בדקו את התמלול לפני המשך.</small>'+B('סיום','dialog29')+'</section>')
+}
+function advance29(pick){
+ const r=round29
+ if(!r)return
+ const input=$('#answer29').value.normalize('NFD').replace(/[\u0591-\u05c7]/g,'').trim()
+ const words=input.match(/[א-ת]+/g)||[]
+ if(pick===undefined){
+  if(/^(די|עצור|סיום|הפסקה|לא רוצה|מספיק)$/.test(words.join(' ')))return dialogMenu()
+  if(!words.length||/^(לא יודע|לא יודעת|עזרה|קשה לי)$/.test(words.join(' '))){
+   r.l=0;render29();$('#status29').textContent='אפשר להצביע או לבחור רעיון.';return
+  }
+  const matches=moments[r.i].slice(2,4).map(w=>words.some(v=>v===w||v==='ה'+w))
+  pick=matches[0]===matches[1]||words.some(w=>['לא','בלי','במקום'].includes(w))?2:matches[0]?0:1
+  r.l=words.length<2?0:words.length>=5?2:1
+ }else r.l=0
+ if(r.t===0)r.c=pick
+ if(r.t===1)r.partner=words.length?words.includes('לא')?2:words.includes('יחד')?0:words.includes('לבד')?1:2:pick
+ if(++r.t<3)return render29()
+ show('map',hero('עכשיו תורכם לשאול','<p>להורה · חזרו על רעיון ששמעתם והוסיפו פרט אחד. בפעם הבאה נסו אותו במשחק אמיתי.</p>'+B('עוד שיחה','dialog29','primary')+B('למפה','map')))
+}
+async function listen29(){
+ stop()
+ const version=gen,out=$('#status29'),R=window.SpeechRecognition||window.webkitSpeechRecognition
+ const fallback='תמלול עברי מקומי לא זמין. אפשר להקליד או לבחור.'
+ try{
+  if(!R?.available||!('processLocally' in R.prototype))throw Error()
+  const state=await R.available({langs:['he-IL'],processLocally:true})
+  if(gen!==version)return
+  if(state!=='available')throw Error()
+  const rec=recognizer=new R()
+  rec.lang='he-IL';rec.processLocally=true
+  if(rec.processLocally!==true)throw Error()
+  rec.onresult=e=>{
+   if(gen!==version)return
+   const a=e.results[0]?.[0]
+   if(!a?.transcript||!Number.isFinite(a.confidence)||a.confidence<.65){out.textContent='לא ברור מה נאמר. אפשר לנסות שוב.';return}
+   $('#answer29').value=a.transcript.slice(0,120);out.textContent='בדקו את המילים ולחצו על המשך.'
+  }
+  rec.onerror=()=>{if(gen===version)out.textContent=fallback}
+  rec.onend=()=>{if(gen===version&&out.textContent==='מקשיבים…')out.textContent='אפשר לנסות שוב.'}
+  rec.start();out.textContent='מקשיבים…'
+ }catch{if(gen===version)out.textContent=fallback}
+}
+function pair29(s){
+ const [a,b,x,y]=s
+ if(![a,b,x,y].every(Number.isFinite)||a-b<800||Math.abs(x-y)>700)return -1
+ const nearest=v=>Math.abs(v-(a+b)/2)<300||Math.min(Math.abs(v-a),Math.abs(v-b))>1400?-1:Math.abs(v-a)<Math.abs(v-b)?0:1
+ return nearest(x)===nearest(y)?nearest(x):-1
+}
+function compare29(s,i){
+ const k=pair29(s)
+ return k<0?'אין מספיק מידע עקבי להשוואה. נדרשות ארבע דוגמאות ברורות.':
+ 'שתי ההתחלות קרובות יותר לדוגמת '+(k?'שׁ':'ס')+(k===i%2?' שבראש המילה.':' השונה מהיעד. אפשר להקשיב שוב.')+' השוואה אקוסטית בלבד, ללא ציון הגייה.'
+}
+const cases29=[[7500,3500,3720,3610],[7500,3500,7000,3650],[7500,3500,7400,7300],[5500,5200,5300,5400],[7500,3500,5550,5500]]
+function lab29(n=0,answer){
+ const s=cases29[n]
+ show('clinic','<section class="box"><h1>בדיקת כלל ההשוואה</h1><p>נתוני דמה בלבד · '+(n+1)+' מתוך 5. בחרו מה ניתן להסיק ממרכזי התדרים בהרץ. אין כאן הקלטה או תיקוף קליני.</p><p>ס׳ '+s[0]+' · שׁ׳ '+s[1]+'</p><h2>ניסיונות '+s[2]+' ו־'+s[3]+'</h2>'+
+ (answer===undefined?['קרוב לס׳','קרוב לשׁ׳','אין הכרעה'].map((v,j)=>B(v,'judge29:'+(n*3+j))).join(''):
+ '<p>'+((pair29(s)+3)%3===answer?'יש התאמה לכלל.':'יש פער מול הכלל.')+' '+['קרוב לס׳','קרוב לשׁ׳','אין הכרעה'][(pair29(s)+3)%3]+'</p><p>הכלל נמנע מהכרעה כשהדוגמאות קרובות מדי, כשהניסיונות שונים או כשהם סמוכים לאמצע.</p>'+ (n<4?B('לדוגמה הבאה','lab29:'+(n+1)):'סיימנו את הדוגמאות.'))+B('לשולחן הקלינאית','clinic')+'</section>')
+}
 function oralMenu(){
- show('map',hero('משחקים בעל פה','<p>המבוגר מקריא או משמיע. הילד עונה בקול או בתנועה. מחכים כמה שניות לפני שמציעים עזרה. אין צורך לקרוא או להקליד.</p><div class="row">'+B('מהתמונה לשיחה','bridge','primary')+oralGames.map(([name],i)=>B(name,'oral:'+i,'primary')).join('')+'</div><p>אין הקלטה או שמירת תשובות במשחקים האלה.</p>'+B('למפה','map')))
+ show('map',hero('משחקים בעל פה','<p>המבוגר מקריא או משמיע. הילד עונה בקול או בתנועה. מחכים כמה שניות לפני שמציעים עזרה. אין צורך לקרוא או להקליד.</p><div class="row">'+B('שיחה בשלושה תורות','dialog29','primary')+B('מהתמונה לשיחה','bridge','primary')+oralGames.map(([name],i)=>B(name,'oral:'+i,'primary')).join('')+'</div><p>אין הקלטה או שמירת תשובות במשחקים האלה.</p>'+B('למפה','map')))
 }
 let oralRound
 function oralPlay(i,step){
@@ -868,11 +979,11 @@ function sound(){
  const i=records(3).length%6
  item={g:3,i,h:0}
  show('map',`<div class="box"><h1>מה שמענו בתחילת המילה?</h1>
- <p>בדיקת שמע ניסיונית למבוגר. הקליטו באותו קול ובאותו מרחק שתי דוגמאות של צליל ממושך, ואז את המילה. אין להקריא את שם האות.</p>
+ <p>בדיקת שמע ניסיונית למבוגר. הקליטו באותו קול ובאותו מרחק שתי דוגמאות של צליל ממושך, ואז את המילה פעמיים בנפרד. אין להקריא את שם האות.</p>
  <div class="target">${soundWords[i]}</div>
  <p>הקלטה מקומית של עד 3 שניות. המתינו בשקט לסימן ״עכשיו״ לפני כל דוגמה. רק לאחר הסכמה. הדוגמאות נמחקות ביציאה. אין להעביר הקלטות של ילדים לצורך הבדיקה.</p>
- <div class="row">${['ססס','שׁשׁשׁ','מילת התרגול'].map((a,j)=>B('הקלטת '+a,'sampleSound:'+j)).join('')}</div>
- <div class="note" id="acoustic" role="status">נדרשות שלוש הקלטות. הבדיקה משווה תדרים בתחילת הקול בלבד. היא אינה מזהה פונמות באופן קליני.</div>
+ <div class="row">${['ססס','שׁשׁשׁ','מילת התרגול','אותה מילה שוב'].map((a,j)=>B('הקלטת '+a,'sampleSound:'+j)).join('')}</div>
+ <div class="note" id="acoustic" role="status">נדרשות ארבע הקלטות. הבדיקה משווה תדרים בתחילת הקול בלבד. היא אינה מזהה פונמות באופן קליני.</div>
  <div id="listen"></div>${B('עצירה ומחיקת הדוגמאות','resetSamples')}
  <h2>מה שמע המבוגר?</h2><p>אם נשמע צליל אחר, אל תתקנו על סמך המדידה. סמנו ספק כשאין ודאות.</p>
  <div class="row">${B('שמעתי '+(i%2?'שׁ':'ס'),'result:0')}${B('נשמע אחרת','result:2')}${B('לא בטוח','result:3')}</div></div>${B('יציאה בלי סימון','coach')}`)
@@ -955,7 +1066,8 @@ async function sampleSound(j){
  stop();const version=gen,box=$('#acoustic')
  const toggle=on=>document.querySelectorAll('[data-do^="sampleSound:"]').forEach(b=>b.disabled=on)
  $('#listen').replaceChildren()
- const label=['ס׳','שׁ׳','מילת התרגול'][j]
+ const label=['ס׳','שׁ׳','מילת התרגול','אותה מילה שוב'][j]
+ if(j<2){samples[2]=samples[3]=null}
  toggle(true);samples[j]=null;box.textContent='ממתינים למיקרופון…'
  try{
  const s=await navigator.mediaDevices.getUserMedia({audio:true})
@@ -973,7 +1085,7 @@ async function sampleSound(j){
  if(gen!==version)return
  const result=inspectSound(buf.getChannelData(0),buf.sampleRate)
  samples[j]=result.hz
- box.textContent=label+' · '+(result.reason||contrast(samples))
+ box.textContent=label+' · '+(result.reason||compare29(samples,item.i))
  }catch{if(gen===version)box.textContent='לא ניתן לנתח את הקול. אפשר לסמן ידנית.'}finally{ctx?.close();if(gen===version)toggle(false)}
  }
  m.start();box.textContent='מקליטים רקע · המתינו בשקט…'
@@ -1285,7 +1397,7 @@ function progress(){
 }
 function clinic(){
  const rows=preview||data.rows
- show('clinic',`<div class="box"><h1>שולחן הקלינאית</h1><p>${preview?'דוח חיצוני לצפייה זמנית בלבד':'נתוני המסע הפעיל'} · ${rows.length} סימונים</p>
+ show('clinic',`<div class="box"><h1>שולחן הקלינאית</h1>${B("בדיקת כלל ההשוואה","lab29")}<p>${preview?'דוח חיצוני לצפייה זמנית בלבד':'נתוני המסע הפעיל'} · ${rows.length} סימונים</p>
  <div class="grid">${levels.map((l,g)=>{let a=by(g,rows).filter(r=>r.time<=Date.now()).sort((a,b)=>a.time-b.time),last=new Map(a.map(r=>[r.i,r])),weak=[...last.values()].filter(r=>r.help)
  return '<article><b>'+l.name+'</b><span>עצמאיות '+a.filter(r=>!r.help).length+' · עם עזרה '+a.filter(r=>r.help).length+'</span><small>עזרה בניסיון האחרון בפריט</small>'+(weak.map(r=>l.words[r.i]).join(' · ')||'אין פריטים מסומנים')+'</article>'}).join('')}</div>
  ${readingReport(rows)}${charts(rows,false)}
@@ -1439,6 +1551,14 @@ document.addEventListener('click',async e=>{
  case 'ear':return ear(+arg,0)
  case 'earStep':return ear(Math.floor(+arg/4),+arg%4)
  case 'heard':return heard(+arg)
+ case 'dialog29':return dialogMenu()
+ case 'moment':round29={i:+arg,t:0,l:1,c:-1};return render29()
+ case 'level29':round29.l=+arg;return render29()
+ case 'send29':return advance29()
+ case 'pick29':return advance29(+arg)
+ case 'listen29':return listen29()
+ case 'lab29':return lab29(+(arg||0))
+ case 'judge29':return lab29(Math.floor(arg/3),arg%3)
  case 'oralMenu':return oralMenu()
  case 'oral':return oralPlay(+arg)
  case 'oralHint':return oralPlay(undefined,'hint')
