@@ -442,11 +442,11 @@ function speakChat(){
 }
 const animals={כלב:'🐕',חתול:'🐈',ארנב:'🐇',ינשוף:'🦉',פיל:'🐘',ציפור:'🐦',דוב:'🐻',סוס:'🐎',צב:'🐢',דינוזאור:'🦕',אריה:'🦁',דג:'🐟',כלבה:'🐕',חתולה:'🐈',פרפר:'🦋'}
 const storyPaths=[
- {match:/^(רעב[ה]?|רעבים|אכל[ה]?|אוכל[ת]?|אוכלים|ארוחה|בננה|תפוח)$/,q:'מה נכין יחד לארוחה?',options:['🍎 תפוח','🍌 בננה','🥪 כריך']},
- {match:/^(ישן|ישנה|עייף|עייפה|עייפות|נרדם|נרדמה|לישון)$/,q:'איזה חלום יגיע בלילה?',options:['☁️ טיסה בעננים','🌊 יום בים','🎂 יום הולדת']},
- {match:/^(משחק[ת]?|כדור|רץ|רצה|קפץ|קפצה|לשחק)$/,q:'מי עוד יצטרף למשחק?',options:['🐢 צב','🐦 ציפור','🐕 כלב']},
- {match:/^(בוכה|בכה|עצוב[ה]?|פחד|מפחד[ת]?|נבהל[ה]?)$/,q:'איך אפשר לעזור?',options:['👂 להקשיב','💬 לשאול מה קרה','🫶 להציע חיבוק']},
- {match:/^(הלך|הלכה|טיול|טייל|טיילה|לטייל|נסע|נסעה)$/,q:'לאן נצא לטיול?',options:['🌳 ליער','🏖️ לים','🏔️ להר']},
+ {match:/^(רעב[ה]?|רעבים|אכל[ה]?|אוכל[ת]?|אוכלים|ארוחה|בננה|תפוח)$/,theme:'ארוחה',q:'מה נכין יחד לארוחה?',options:['🍎 תפוח','🍌 בננה','🥪 כריך']},
+ {match:/^(ישן|ישנה|עיי?ף|עיי?פה|עיי?פות|נרדם|נרדמה|לישון)$/,theme:'שינה וחלומות',q:'איזה חלום יגיע בלילה?',options:['☁️ טיסה בעננים','🌊 יום בים','🎂 יום הולדת']},
+ {match:/^(משחק[ת]?|כדור|רץ|רצה|קפץ|קפצה|לשחק)$/,theme:'משחק משותף',q:'מי עוד יצטרף למשחק?',options:['🐢 צב','🐦 ציפור','🐕 כלב']},
+ {match:/^(בוכה|בכה|עצוב[ה]?|פחד|מפחד[ת]?|נבהל[ה]?)$/,theme:'עזרה לחבר',q:'איך אפשר לעזור?',options:['👂 להקשיב','💬 לשאול מה קרה','🫶 להציע חיבוק']},
+ {match:/^(הלך|הלכה|טיול|טייל|טיילה|לטייל|נסע|נסעה)$/,theme:'טיול',q:'לאן נצא לטיול?',options:['🌳 ליער','🏖️ לים','🏔️ להר']},
  {q:'איך יסתיים הסיפור?',options:['🏠 חוזרים הביתה','👋 נפרדים','🎉 חוגגים']}
 ]
 function chatOptions(){
@@ -482,19 +482,31 @@ function nextChat(){
   return
  }
  if(/(?:^| )(די|מספיק|עצור|עצרי|תפסיק|תפסיקי|הפסקה|בוא נעצור|בואי נעצור|רוצה לעצור|רוצה להפסיק|לא בא לי|לא רוצה להמשיך|לא רוצה לשחק)(?: |$)/.test(reply)||['לא רוצה','אני לא רוצה','בוא נפסיק','אני רוצה הפסקה','לעצור','להפסיק'].includes(reply))return coach()
- if(/(?:^| )(לא יודע|לא יודעת|אין לי רעיון|אפשר רעיון|עזרה|רמז)(?: |$)/.test(reply)){
+ if(/(?:^| )(לא יודע|לא יודעת|אין לי רעיון|אפשר רעיון|אפשר דוגמה|תעזור לי|תעזרי לי|קשה לי|עזרה|רמז)(?: |$)/.test(reply)){
   $('#reply').value=''
   $('#idea').textContent=chat.turn===2?'אפשר לבחור למשל '+chatOptions()[0]:ideas[chat.turn]
   return
  }
  // Keep only allowlisted story tokens in memory. Never render user text as markup.
- const candidates=words.flatMap((w,i)=>['לא','בלי','אין'].includes(words[i-1])?[]:[w,w.replace(/^ו?[בלמ]?ה?/,'')])
+ const repair=words.findLastIndex(w=>['בעצם','התכוונתי','במקום','טעיתי','אלא'].includes(w))
+ const phrase=words.slice(repair+1)
+ const candidates=phrase.flatMap((w,i)=>['לא','בלי','אין'].includes(phrase[i-1])?[]:[w,w.replace(/^ו?[בלמ]?ה?/,'')])
  const word=candidates.findLast(w=>Object.hasOwn(animals,w))
- const path=storyPaths.findIndex(s=>s.match&&candidates.some(w=>s.match.test(w)))
+ const event=candidates.findLast(w=>storyPaths.some(s=>s.match?.test(w)))
+ const path=storyPaths.findIndex(s=>event&&s.match?.test(event))
+ if(chat.turn===2&&repair>=0){
+  if(path<0){
+   $('#idea').textContent='אפשר לתקן את התור הקודם בכפתור או לומר למשל ״בעצם הוא משחק״.'
+   return
+  }
+  chat.path=path
+  chat.q='נעדכן את הסיפור על '+chat.topic+'. '+storyPaths[path].q
+  return updateChat()
+ }
  if(chat.turn===2){
-  const topic=chat.topic
+  const topic=chat.topic,theme=storyPaths[chat.path].theme
   const end=chatOptions().find(v=>reply===v.split(' ').slice(1).join(' '))
-  return show('map',hero('סיפרנו סיפור יחד','<p>סיפרנו על '+topic+'. '+(end?'בחרנו בסיום ״'+end+'״. ':'')+'נסו לספר שוב בבית, הפעם בתורות עם ההורה.</p>'+B('סיפור חדש','talk')+' '+B('לתוכנית','coach')))
+  return show('map',hero('סיפרנו סיפור יחד','<p>סיפרנו על '+topic+'. '+(theme?'דיברנו על '+theme+'. ':'')+(end?'בחרנו בסיום ״'+end+'״. ':'')+'נסו לספר שוב בבית, הפעם בתורות עם ההורה.</p>'+B('סיפור חדש','talk')+' '+B('לתוכנית','coach')))
  }
  const correction=chat.turn===1&&word&&/(^| )(בעצם|התכוונתי|במקום|טעיתי)( |$)/.test(reply)
  if(!correction)chat.history.push({turn:chat.turn,topic:chat.topic,q:chat.q,path:chat.path})
