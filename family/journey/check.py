@@ -28,10 +28,21 @@ with sync_playwright() as a:
  click('tip');click('start:0');click('hint');p.locator('summary').first.click();click('mic');p.wait_for_timeout(1200);click('mic')
  p.wait_for_selector('audio')
  print(p.inner_text('#sound'))
+ for heard,expected in [('דָּג','תואמות'),('גד','סדר האותיות'),('דגג','חזרה'),('ד','חסרה'),('דב','במקום'),('דג דג','חזרה'),('123','בעברית')]:
+  p.fill('#heard',heard);click('compare')
+  assert expected in p.inner_text('#analysis'),heard
+ assert p.evaluate('data.rows.length===0')
  p.fill('#heard','גן');click('compare');assert 'במקום' in p.inner_text('#analysis')
  for i in range(3):click('mark:1')
  for g in [0,1,2,3]:
   click('map');click('start:'+str(g))
+  if g==1:
+   p.locator('summary').first.click()
+   for heard,expected in [('הדג־שט','תואמות'),('שט הדג','סדר המילים'),('הדגשט','הרווחים'),('הדג','חסרה'),('הדג שט שט','חזרה'),('הדג פרטי שט','נוספה'),('אחד שני שלישי','כמה הבדלים')]:
+    p.fill('#heard',heard);click('compare')
+    assert expected in p.inner_text('#analysis'),heard
+    assert 'פרטי' not in p.inner_text('#analysis')
+   assert 'פרטי' not in p.evaluate('JSON.stringify(localStorage)')
   if g in (0,1):
    click('hint')
    assert ' · ' in p.inner_text('#help')

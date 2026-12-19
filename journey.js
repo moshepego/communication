@@ -768,20 +768,45 @@ function mark(help){
  if(data.run)return play()
  show('map',hero('סיימנו את הסבב!', '<p>'+levels[g].name+' · '+by(g).length+' כוכבים בשלב הזה</p><p>'+(by(g).length>=3?'🏅 באוסף שלך · '+rewards[g]:'אפשר לחזור מתי שנוח.')+'</p>'+B('למפה','map','primary')+' '+B('להתקדמות','progress')))
 }
+function readingFeedback(expected,heard){
+ const same=(a,b)=>a.length===b.length&&a.every((v,i)=>v===b[i])
+ const without=(a,i)=>a.filter((_,j)=>j!==i)
+ function difference(a,b,unit){
+  if(a.length===b.length){
+   const changed=a.map((v,i)=>v===b[i]?-1:i).filter(i=>i>=0)
+   const [i,j]=changed
+   if(changed.length===2&&j===i+1&&a[i]===b[j]&&a[j]===b[i])
+    return 'סדר '+(unit==='אות'?'האותיות':'המילים')+' שונה. עקבו מימין לשמאל וקראו שוב לפי הסדר.'
+   if(changed.length===1){
+    if(unit==='מילה'){
+     const detail=difference([...a[i]],[...b[i]],'אות')
+     if(detail)return 'בדקו את המילה ״'+a[i]+'״. '+detail
+     return 'במקום המילה ״'+a[i]+'״ מופיעה מילה אחרת. נסו לקרוא אותה בנפרד ואז בתוך המשפט.'
+    }
+    return 'במקום האות ״'+a[i]+'״ מופיעה אות אחרת. התבוננו באות במקום '+(i+1)+' מימין וקראו שוב.'
+   }
+  }
+  if(a.length===b.length+1){
+   const i=a.findIndex((_,j)=>same(without(a,j),b))
+   if(i>=0)return 'חסרה בתמלול '+unit+' ״'+a[i]+'״. הצביעו עליה וקראו שוב ברצף.'
+  }
+  if(b.length===a.length+1){
+   const i=b.findIndex((_,j)=>same(without(b,j),a))
+   if(i>=0)return b[i]===b[i+1]||b[i]===b[i-1]?
+    'יש חזרה על '+unit+' בתמלול. נסו לעקוב באצבע ולקרוא פעם אחת ברצף.':
+    'נוספה בתמלול '+unit+'. עברו על הטקסט בקצב נוח.'
+  }
+ }
+ if(same(expected,heard))return 'המילים תואמות ללא ניקוד.'
+ if(expected.join('')===heard.join(''))return 'האותיות תואמות אך החלוקה למילים שונה. בדקו את הרווחים בתמלול.'
+ return difference(expected,heard,'מילה')||'במקום התאמה יחידה נמצאו כמה הבדלים. בדקו את התמלול עם המבוגר ונסו שוב בחלקים קצרים.'
+}
 function textAnalysis(){
- const tokenize=s=>s.normalize('NFD').replace(/[\u0591-\u05c7]/g,'').match(/[א-ת]+/g)||[]
+ const tokenize=s=>s.normalize('NFD').replace(/[\u0591-\u05bd\u05bf\u05c1\u05c2\u05c4\u05c5\u05c7]/g,'').match(/[א-ת]+/g)||[]
  const a=tokenize(target()),b=tokenize($('#heard').value),out=$('#analysis')
  if(!b.length){out.textContent='כתבו מילים בעברית';return}
  if(data.run.g===3){out.textContent='בדגימה זו '+b.length+' מילים ו־'+new Set(b).size+' צורות כתובות שונות. אפשר להרחיב את הסיפור בשאלה ״ומה קרה אחר כך?״';return}
- const d=Array.from({length:a.length+1},(_,i)=>Array.from({length:b.length+1},(_,j)=>i+j))
- for(let i=1;i<=a.length;i++)for(let j=1;j<=b.length;j++)d[i][j]=Math.min(d[i-1][j]+1,d[i][j-1]+1,d[i-1][j-1]+Number(a[i-1]!==b[j-1]))
- let i=a.length,j=b.length,notes=[]
- while(i||j){
- if(i&&j&&d[i][j]===d[i-1][j-1]+Number(a[i-1]!==b[j-1])){if(a[i-1]!==b[j-1])notes.push('במקום '+a[i-1]+' נכתב '+b[j-1]);i--;j--}
- else if(i&&d[i][j]===d[i-1][j]+1)notes.push('חסר בתמלול '+a[--i])
- else notes.push('נוסף בתמלול '+b[--j])
- }
- out.textContent=(notes.reverse().join(' · ')||'התמלול תואם לטקסט')+'. השוואת מילים בלי ניקוד. תמלול שגוי אפשרי, ואין כאן הערכת הגייה.'
+ out.textContent=readingFeedback(a,b)+' ההשוואה מתייחסת לכתב ללא ניקוד. ייתכנו הבדלי כתיב או תמלול. אין כאן הערכת הגייה.'
 }
 async function mic(){
  if(recording?.state==='recording'){recording.stop();return}
