@@ -44,7 +44,32 @@ with sync_playwright() as a:
  assert p.evaluate('data.rows.length===0')
  p.fill('#heard','גן');click('compare');assert 'במקום' in p.inner_text('#analysis')
  for i in range(3):click('mark:1')
- click('prize:0');click('ending:0');click('map')
+ click('prize:0')
+ p.evaluate('''()=>{
+  window.spoken=[]
+  window.voices=[{lang:'he-IL',localService:false},{lang:'en-US',localService:true}]
+  Object.defineProperty(window,'speechSynthesis',{configurable:true,value:{
+   getVoices:()=>voices,speak:u=>spoken.push(u),cancel:()=>window.stops=(window.stops||0)+1}})
+  window.SpeechSynthesisUtterance=class {constructor(text){this.text=text}}
+ }''')
+ click('readPrize')
+ assert 'מבוגר' in p.inner_text('#prizeStatus') and p.evaluate('spoken.length===0')
+ p.evaluate("voices.push({lang:'he-IL',localService:true})")
+ click('readPrize')
+ assert p.evaluate("spoken[0].voice===voices[2] && spoken[0].text.includes('בעקבות הנמלים או אל החמנייה')")
+ click('readPrize')
+ assert 'נעצרה' in p.inner_text('#prizeStatus')
+ click('readPrize')
+ p.evaluate('spoken[0].onend()')
+ assert p.get_attribute('#readPrize','aria-pressed')=='true'
+ previous=p.evaluate('stops')
+ click('ending:0')
+ assert p.evaluate('stops')>previous
+ click('readPrize')
+ assert p.evaluate("spoken.at(-1).text===document.querySelector('#prizeText p').textContent")
+ p.evaluate('spoken.at(-1).onerror()')
+ assert 'מבוגר' in p.inner_text('#prizeStatus')
+ click('map')
  assert p.evaluate('data.rows.length===3 && data.rows.every(r=>r.help)')
  for g in [0,1,2,3]:
   click('map');click('start:'+str(g))

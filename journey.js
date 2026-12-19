@@ -45,6 +45,7 @@ function save(){
 }
 const B=(text,action,cls='')=>'<button class="'+cls+'" data-do="'+action+'">'+text+'</button>'
 function stop(){
+ resetNarration()
  gen++;stream?.getTracks().forEach(t=>t.stop());stream=null
  if(recording?.state==='recording')recording.stop()
  recording=null
@@ -730,13 +731,48 @@ const prizeStories=[
   ['🐢 את הצב','הצב הביא מפה מצוירת על השריון. נוּר גילה בה שביל שמוביל ישר לכוכבים.'],
   ['🦊 את השועל','השועל יצר צל של ינשוף על הסלע. נוּר פרש כנפיים ויחד הציגו הצגה לכל היער.']]
 ]
+function resetNarration(){
+ const button=$('#readPrize')
+ if(!button)return
+ button.textContent='🔊 הקראת הסיפור'
+ button.setAttribute('aria-pressed','false')
+ $('#prizeStatus').textContent=''
+}
+function readPrize(){
+ const button=$('#readPrize'),status=$('#prizeStatus')
+ if(!button)return
+ const playing=button.getAttribute('aria-pressed')==='true'
+ stop()
+ if(playing){status.textContent='ההקראה נעצרה.';return}
+ const version=gen
+ const fallback=()=>{
+  if(version!==gen)return
+  resetNarration()
+  status.textContent='הקראה מקומית בעברית אינה זמינה כרגע. אפשר לנסות שוב או לקרוא יחד עם מבוגר.'
+ }
+ try{
+  const voice=window.speechSynthesis?.getVoices().find(v=>v.localService&&/^(he|iw)(-|$)/i.test(v.lang))
+  if(!voice)return fallback()
+  const choices=Array.from(document.querySelectorAll('#prizeText button[data-do^="ending:"]'),b=>b.textContent.replace(/^[^א-ת]+/,''))
+  const text=$('#prizeText p').textContent+(choices.length?' '+choices.join(' או ')+'?':'')
+  const u=new SpeechSynthesisUtterance(text)
+  u.voice=voice;u.lang=voice.lang;u.rate=.84
+  u.onend=()=>{if(version===gen)resetNarration()}
+  u.onerror=fallback
+  button.textContent='⏹ עצירת ההקראה'
+  button.setAttribute('aria-pressed','true')
+  status.textContent='מקריאים בקול מקומי בעברית.'
+  window.speechSynthesis.speak(u)
+ }catch{fallback()}
+}
 function prizeStory(g,ending){
  if(!idx(g,prizeStories.length)||by(g).length<3)return map()
  const [icon,opening,...choices]=prizeStories[g]
  const done=idx(ending,choices.length)
  const body=done?'<p>'+choices[ending][1]+'</p><p>רוצים להמציא מה קרה אחר כך? אפשר לספר, להצביע או להציג בתנועה.</p>'+B('לבחירת סוף אחר','prize:'+g):
   '<p>'+opening+'</p><div class="row">'+choices.map(([label],j)=>B(label,'ending:'+(2*g+j),'primary')).join('')+'</div>'
- show('map',hero(icon+' '+rewards[g],body+'<p>סיפור לבחירה ללא ניקוד. אפשר לעצור בכל רגע.</p>'+B('חזרה למפה','map')))
+ const audio='<button id="readPrize" data-do="readPrize" aria-pressed="false">🔊 הקראת הסיפור</button><small id="prizeStatus" role="status"></small>'
+ show('map',hero(icon+' '+rewards[g],audio+'<div id="prizeText">'+body+'</div>'+'<p>סיפור לבחירה ללא ניקוד. אפשר לעצור בכל רגע.</p>'+B('חזרה למפה','map')))
 }
 const prizeButton=g=>by(g).length>=3?B('לסיפור הפרס · '+rewards[g],'prize:'+g):''
 function map(){
@@ -1018,6 +1054,7 @@ document.addEventListener('click',async e=>{
  if(!v)return notice('אין קול עברי מקומי במכשיר. הקריאו את השאלה בקול.')
  const u=new SpeechSynthesisUtterance($('h1').textContent);u.lang=v.lang;u.voice=v;u.rate=.84;window.speechSynthesis.cancel();window.speechSynthesis.speak(u);return
  }
+ case 'readPrize':return readPrize()
  case 'prize':return prizeStory(+arg)
  case 'ending':return prizeStory(Math.floor(+arg/2),+arg%2)
  case 'map':return map()
