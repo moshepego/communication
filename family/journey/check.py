@@ -34,6 +34,7 @@ with sync_playwright() as a:
  def click(k):
   p.locator('[data-do="'+k+'"]').first.click()
   assert p.evaluate('document.documentElement.scrollWidth<=innerWidth'),k
+ assert not p.locator('[data-do^="prize:"]').count()
  click('tip');click('start:0');click('hint');p.locator('summary').first.click();click('mic');p.wait_for_timeout(1200);click('mic')
  p.wait_for_selector('audio')
  print(p.inner_text('#sound'))
@@ -43,6 +44,8 @@ with sync_playwright() as a:
  assert p.evaluate('data.rows.length===0')
  p.fill('#heard','גן');click('compare');assert 'במקום' in p.inner_text('#analysis')
  for i in range(3):click('mark:1')
+ click('prize:0');click('ending:0');click('map')
+ assert p.evaluate('data.rows.length===3 && data.rows.every(r=>r.help)')
  for g in [0,1,2,3]:
   click('map');click('start:'+str(g))
   if g==1:
@@ -57,6 +60,20 @@ with sync_playwright() as a:
    assert ' · ' in p.inner_text('#help')
    assert p.evaluate("readingHint().split('. ').at(-1).replaceAll(' · ',data.run.g?' ':'')===target()")
   for i in range(3):click('mark:0')
+ click('map');p.reload()
+ assert p.locator('[data-do^="prize:"]').count()==4
+ click('start:0');click('map')
+ original=p.evaluate('JSON.stringify(data)')
+ for g in range(4):
+  click('prize:'+str(g))
+  click('ending:'+str(2*g))
+  first=p.inner_text('main')
+  click('prize:'+str(g));click('ending:'+str(2*g+1))
+  assert p.inner_text('main')!=first
+  click('map')
+ assert p.evaluate('JSON.stringify(data)')==original
+ click('play')
+ for i in range(3):click('mark:2')
  click('progress');assert 'נעזרתם' in p.inner_text('main')
  assert p.locator('#readingSupport').is_visible()
  click('clinic')

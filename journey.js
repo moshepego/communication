@@ -716,12 +716,35 @@ function coachEvent(action,arg){
  }
 }
 
+const prizeStories=[
+ ['🍂','עלה הזהב נחת על המקור של נוּר. מאחוריו הסתתר שביל זעיר. לאן נלך?',
+  ['🐜 בעקבות הנמלים','הנמלים פתחו שער בקליפת עץ. בפנים חיכתה ספרייה של ספרים בגודל גרגר!'],
+  ['🌻 אל החמנייה','נוּר הניח את העלה על החמנייה. היא הסתובבה אל הירח והאירה את כל השביל.']],
+ ['⛵','המפרש הקסום מתמלא ברוח. נוּר שואל איפה נעגון.',
+  ['🐋 ליד הלווייתן','הלווייתן שר צליל עמוק. המפרש ענה בצליל גבוה, וכך התחיל הקונצרט הראשון של הים.'],
+  ['🏝️ באי הקטן','על החוף מצאנו צדף. כשקירבנו אותו לאוזן שמענו את נוּר מספר את הסיפור שלנו.']],
+ ['🦋','כנפי הפרפר מרימות את נוּר מעל הגינה. נשמע צליל רך. למי נקשיב?',
+  ['💧 לטיפות','טיפה נחתה על עלה ועוד טיפה על פרח. נוּר הצטרף בתיפוף עדין של הכנפיים.'],
+  ['🐝 לדבורה','הדבורה זמזמה מנגינה והובילה אותנו לשדה סגול. כל פרח זמזם תו אחר.']],
+ ['🔥','סביב מדורת הסיפורים נשאר מקום אחד פנוי. את מי נזמין?',
+  ['🐢 את הצב','הצב הביא מפה מצוירת על השריון. נוּר גילה בה שביל שמוביל ישר לכוכבים.'],
+  ['🦊 את השועל','השועל יצר צל של ינשוף על הסלע. נוּר פרש כנפיים ויחד הציגו הצגה לכל היער.']]
+]
+function prizeStory(g,ending){
+ if(!idx(g,prizeStories.length)||by(g).length<3)return map()
+ const [icon,opening,...choices]=prizeStories[g]
+ const done=idx(ending,choices.length)
+ const body=done?'<p>'+choices[ending][1]+'</p><p>רוצים להמציא מה קרה אחר כך? אפשר לספר, להצביע או להציג בתנועה.</p>'+B('לבחירת סוף אחר','prize:'+g):
+  '<p>'+opening+'</p><div class="row">'+choices.map(([label],j)=>B(label,'ending:'+(2*g+j),'primary')).join('')+'</div>'
+ show('map',hero(icon+' '+rewards[g],body+'<p>סיפור לבחירה ללא ניקוד. אפשר לעצור בכל רגע.</p>'+B('חזרה למפה','map')))
+}
+const prizeButton=g=>by(g).length>=3?B('לסיפור הפרס · '+rewards[g],'prize:'+g):''
 function map(){
  const rec=recommend()
  show('map',hero('המסע של נוּר',`<b>⭐ ${data.rows.length} כוכבים · ${levels.filter((_,i)=>by(i).length>=3).length} מתוך 4 פרסים</b>
  <p id="tip">${tips[tip]}</p><div class="row">${B('מדברים עם נוּר','coach','primary')}${B('מפגש שפה מודרך','language')}${B('נוּר, עוד טיפ','tip')}${data.run?B('ממשיכים בסבב','play','primary'):B('יוצאים לדרך','start:'+(data.plan?.g??rec?.g??0),'primary')}</div>`)+
  (data.plan?'<p class="note">משימת הבית · '+levels[data.plan.g].name+' · '+hints[data.plan.tip]+'</p>':'')+
- '<div class="grid">'+levels.map((l,g)=>{let n=by(g).length;return `<article><b><span class="stamp">${l.icon}</span> ${l.name}</b><small>${l.prompt}</small><progress aria-label="התקדמות לפרס" max="3" value="${Math.min(n,3)}"></progress><span>${n>=3?'🏅 '+rewards[g]+' · '+n+' כוכבים':n+' מתוך 3 בדרך לפרס'}</span>${B('כניסה לשלב '+(g+1),'start:'+g,'primary')}</article>`}).join('')+'</div>')
+ '<div class="grid">'+levels.map((l,g)=>{let n=by(g).length;return `<article><b><span class="stamp">${l.icon}</span> ${l.name}</b><small>${l.prompt}</small><progress aria-label="התקדמות לפרס" max="3" value="${Math.min(n,3)}"></progress><span>${n>=3?'🏅 '+rewards[g]+' · '+n+' כוכבים':n+' מתוך 3 בדרך לפרס'}</span>${B('כניסה לשלב '+(g+1),'start:'+g,'primary')}${prizeButton(g)}</article>`}).join('')+'</div>')
 }
 const hints=['חכו לניסיון עצמאי לפני שתציעו רמז','הדגימו פעם אחת ונסו שוב יחד','הציעו בחירה בין שתי אפשרויות']
 function recurringReading(g,rows,now){
@@ -790,7 +813,7 @@ function mark(help){
  if(++p.n===3)data.run=null
  save()
  if(data.run)return play()
- show('map',hero('סיימנו את הסבב!', '<p>'+levels[g].name+' · '+by(g).length+' כוכבים בשלב הזה</p><p>'+(by(g).length>=3?'🏅 באוסף שלך · '+rewards[g]:'אפשר לחזור מתי שנוח.')+'</p>'+B('למפה','map','primary')+' '+B('להתקדמות','progress')))
+ show('map',hero('סיימנו את הסבב!', '<p>'+levels[g].name+' · '+by(g).length+' כוכבים בשלב הזה</p><p>'+(by(g).length>=3?'🏅 באוסף שלך · '+rewards[g]:'אפשר לחזור מתי שנוח.')+'</p>'+prizeButton(g)+B('למפה','map','primary')+' '+B('להתקדמות','progress')))
 }
 function readingFeedback(expected,heard){
  const same=(a,b)=>a.length===b.length&&a.every((v,i)=>v===b[i])
@@ -995,6 +1018,8 @@ document.addEventListener('click',async e=>{
  if(!v)return notice('אין קול עברי מקומי במכשיר. הקריאו את השאלה בקול.')
  const u=new SpeechSynthesisUtterance($('h1').textContent);u.lang=v.lang;u.voice=v;u.rate=.84;window.speechSynthesis.cancel();window.speechSynthesis.speak(u);return
  }
+ case 'prize':return prizeStory(+arg)
+ case 'ending':return prizeStory(Math.floor(+arg/2),+arg%2)
  case 'map':return map()
  case 'progress':return progress()
  case 'clinic':return clinic()
