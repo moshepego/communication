@@ -61,6 +61,7 @@ function pendingWarning(){
 }
 const B=(text,action,cls='')=>'<button class="'+cls+'" data-do="'+action+'">'+text+'</button>'
 function stop(){
+ localJob?.abort();localJob=null
  if(toneContext){toneContext.close();toneContext=null}
  if($('#tonePlot'))$('#tonePlot').textContent='' 
  resetNarration()
@@ -660,6 +661,56 @@ function dialogMenu(){
  '<section class="box"><h2>על מה נדבר?</h2><div class="row">'+moments.map(([title],i)=>B(title,'moment:'+i)).join('')+'</div>'+B('חזרה','oralMenu')+'</section>')
 }
 const sceneIcons=['🧵 🍽️','💧 🪑','🏷️ 🔍','⚽ 🪢','🧥 ☂️','🥖 🫓','🎨 📖','📄 🖍️','📦 🧹','🍎 🍪','🥕 🧅','🪑 💺','🍞 🍐','🌷 🍅','🧦 👕','🧢 🍶','🧱 🪑','🐘 🚂','🎵 📖','🍽️ 🥛','🚏 🕰️','💌 🎈','✉️ 🎨','🌀 🎶'].map(s=>s.split(' '))
+const localAI=document.documentElement.dataset.localAi==='1'&&location.origin==='http://127.0.0.1:8743'
+let localJob
+function localControls(){
+ return localAI?'<section class="note"><b>מעבדה מקומית · נתוני דמה למבוגר בלבד</b><p>הקלטה של עד 6 שניות תעבור רק למנוע במחשב הזה. בדקו את התמלול ואז בקשו פירוש.</p>'+B('אישור והקלטה · Ivrit.ai','record34')+B('פירוש התשובה · DictaLM','interpret34')+B('ביטול ומחיקה','clear34')+'</section>':''
+}
+async function localTurn(audio){
+ if(!localAI||!round29||!$('#answer29'))return
+ stop()
+ const v=gen,out=$('#status29'),input=$('#answer29'),reply=input.value.trim()
+ const job=localJob=new AbortController()
+ let body
+ const valid=()=>v===gen&&input.isConnected&&input.value.trim()===reply
+ try{
+  const choices=[moments[round29.i].slice(2,4),['יחד','לבד'],['בשמחה','בהפתעה']][round29.t]
+  if(audio){
+   out.textContent='ממתינים לאישור מיקרופון…'
+   const s=await navigator.mediaDevices.getUserMedia({audio:true})
+   if(v!==gen){s.getTracks().forEach(t=>t.stop());return}
+   stream=s
+   const m=recording=new MediaRecorder(s),chunks=[]
+   out.textContent='מקליטים עד שש שניות…'
+   await new Promise((resolve,reject)=>{
+    m.ondataavailable=e=>chunks.push(e.data);m.onstop=resolve;m.onerror=reject
+    m.start();setTimeout(()=>{if(m.state==='recording')m.stop()},6000)
+   })
+   s.getTracks().forEach(t=>t.stop())
+   if(!valid())return
+   const ctx=new OfflineAudioContext(1,96000,16000)
+   const buf=await ctx.decodeAudioData(await new Blob(chunks,{type:m.mimeType}).arrayBuffer())
+   body=Int16Array.from(buf.getChannelData(0).subarray(0,96000),x=>Math.max(-1,Math.min(1,x))*32767)
+  }else{
+   if(!/[א-ת]/.test(reply)){out.textContent='כתבו תשובה בעברית לפני הפירוש.';return}
+   body=JSON.stringify({a:choices[0],b:choices[1],question:$('#question').textContent,reply})
+  }
+  if(!valid())return
+  out.textContent='המחשב מעבד את הבקשה. הפעלה ראשונה יכולה לקחת זמן.'
+  const res=await fetch(audio?'/transcribe':'/interpret',{method:'POST',headers:{'X-Nur':'demo'},body,signal:job.signal,credentials:'omit',redirect:'error'})
+  if(!res.ok)throw Error()
+  const result=await res.json()
+  if(!valid())return
+  if(audio){
+   if(!result.text){out.textContent='לא התקבל תמלול ברור. אפשר להקליד.';return}
+   input.value=result.text.slice(0,120);out.textContent='בדקו ותקנו את התמלול לפני ההמשך.'
+  }else if([1,2].includes(result.choice)){
+   const k=result.choice-1
+   out.innerHTML='האם הכוונה היא ״'+choices[k]+'״? '+B('כן, להמשיך','pick29:'+k)+B('לא, אערוך','edit34')
+  }else out.textContent='אין בחירה ברורה. אפשר להמשיך עם רעיון אחר.'
+ }catch{if(v===gen)out.textContent='המנוע המקומי אינו זמין כרגע. אפשר להקליד או לבחור.'}
+ finally{if(v===gen){stream?.getTracks().forEach(t=>t.stop());stream=recording=localJob=null}}
+}
 function render29(){
  const {i,t,l,c}=round29
  const [title,,a,b]=moments[i]
@@ -672,7 +723,7 @@ function render29(){
  '<div class="row">'+B('להשמעה','speakChat')+(l?B('שאלה פשוטה','level29:0'):'')+(l<2?B('עוד אתגר','level29:2'):'')+'</div>'+
  '<div class="twins">'+options.map((v,j)=>B('<span aria-hidden="true">'+icons[j]+'</span>'+v,'pick29:'+j)).join('')+'</div>'+
  '<div class="row">'+B('רעיון אחר','pick29:2')+B('רמז למשפט','frame31')+'</div><p role="status" id="frame31"></p>'+
- '<label>תשובת דמה בעברית<input id="answer29" maxlength="120" autocomplete="off"></label><div class="row">'+B('המשך','send29','primary')+B('תמלול מקומי באישור מבוגר','listen29')+'</div><p id="status29" role="status"></p>'+
+ '<label>תשובת דמה בעברית<input id="answer29" maxlength="120" autocomplete="off"></label><div class="row">'+B('המשך','send29','primary')+(localAI?localControls():B('תמלול מקומי באישור מבוגר','listen29'))+'</div><p id="status29" role="status"></p>'+
  '<small>תרגול למבוגר בלבד. אין להכניס פרטים מזהים. בדקו את התמלול לפני המשך.</small>'+(t?B('לתיקון התשובה הקודמת','undo29'):'')+B('סיום','dialog29')+'</section>')
  $('#answer29').addEventListener('input',()=>{$('#status29').textContent=''})
  $('#answer29').addEventListener('keydown',e=>{
@@ -1035,6 +1086,7 @@ function talk(family){
  updateChat()
 }
 function voiceChat(){
+ if(localAI)return notice("בגרסה המקומית השתמשו בשיחה בשלושה תורות.")
  stop()
  const out=$('#voiceState')
  try{
@@ -1641,6 +1693,7 @@ async function mic(){
  }catch{if(v===gen){stop();box.textContent='הקלטה לא זמינה. אפשר להמשיך בלעדיה.'}}finally{if(v===gen)btn.disabled=false}
 }
 function recognize(){
+ if(localAI)return notice("בגרסה המקומית אפשר להקליד.")
  stop();let out=$('#analysis')
  try{const r=recognizer=new (window.SpeechRecognition||window.webkitSpeechRecognition)();r.lang='he-IL';r.onresult=e=>{$('#heard').value=e.results[0][0].transcript;textAnalysis()};r.onerror=()=>out.textContent='אין תמלול. אפשר להקליד.';r.start();out.textContent='מקשיבים…'}catch{out.textContent='אין תמיכה בתמלול. אפשר להקליד.'}
 }
@@ -1845,6 +1898,10 @@ document.addEventListener('click',async e=>{
  case 'own33':return advance29(undefined,true)
  case 'send29':return advance29()
  case 'pick29':return advance29(+arg)
+ case 'record34':return localTurn(true)
+ case 'interpret34':return localTurn(false)
+ case 'edit34':$('#status29').textContent='';$('#answer29').focus();return
+ case 'clear34':stop();$('#answer29').value='';$('#status29').textContent='נמחק מהמסך. עיבוד שכבר החל במחשב עשוי להסתיים.';return
  case 'listen29':return listen29()
  case 'lab29':return lab29(+(arg||0))
  case 'judge29':return lab29(Math.floor(arg/3),arg%3)
