@@ -81,6 +81,7 @@ function stop(){
  window.speechSynthesis?.cancel()
 }
 function show(name,html){
+ if(party33){party33.reset();party33=null}
  if(name!=='dialog29')round29=null
  if(name!=='chat')chat=null; samples=[]
  stop();screen=name
@@ -673,6 +674,7 @@ function render29(){
  '<div class="row">'+B('רעיון אחר','pick29:2')+B('רמז למשפט','frame31')+'</div><p role="status" id="frame31"></p>'+
  '<label>תשובת דמה בעברית<input id="answer29" maxlength="120" autocomplete="off"></label><div class="row">'+B('המשך','send29','primary')+B('תמלול מקומי באישור מבוגר','listen29')+'</div><p id="status29" role="status"></p>'+
  '<small>תרגול למבוגר בלבד. אין להכניס פרטים מזהים. בדקו את התמלול לפני המשך.</small>'+(t?B('לתיקון התשובה הקודמת','undo29'):'')+B('סיום','dialog29')+'</section>')
+ $('#answer29').addEventListener('input',()=>{$('#status29').textContent=''})
  $('#answer29').addEventListener('keydown',e=>{
   if(e.key==='Enter'&&!e.isComposing&&!e.repeat){e.preventDefault();advance29()}
  })
@@ -691,7 +693,115 @@ function recap31(){
  '<ol>'+order.map(j=>'<li>'+cards[j]+'</li>').join('')+'</ol><p role="status" id="clue31"></p>'+
  round29.deck.filter(j=>!order.includes(j)).map(j=>'<div class="row tile31">'+B(icons[j]+' '+cards[j],'card31:'+j)+B('השמעה','hear31:'+j)+'</div>').join('')+B('חזרה לסיפור','recap31')+'</section>')
 }
-function advance29(pick){
+/*
+js-levenshtein 1.1.6
+MIT License
+
+Copyright (c) 2017 Gustaf Andersson
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.
+
+diff 8.0.3
+BSD 3-Clause License
+
+Copyright (c) 2009-2015, Kevin Decker <kpdecker@gmail.com>
+All rights reserved.
+
+Redistribution and use in source and binary forms, with or without
+modification, are permitted provided that the following conditions are met:
+
+1. Redistributions of source code must retain the above copyright notice, this
+   list of conditions and the following disclaimer.
+
+2. Redistributions in binary form must reproduce the above copyright notice,
+   this list of conditions and the following disclaimer in the documentation
+   and/or other materials provided with the distribution.
+
+3. Neither the name of the copyright holder nor the names of its
+   contributors may be used to endorse or promote products derived from
+   this software without specific prior written permission.
+
+THIS SOFTWARE IS PROVIDED BY THE COPYRIGHT HOLDERS AND CONTRIBUTORS "AS IS"
+AND ANY EXPRESS OR IMPLIED WARRANTIES, INCLUDING, BUT NOT LIMITED TO, THE
+IMPLIED WARRANTIES OF MERCHANTABILITY AND FITNESS FOR A PARTICULAR PURPOSE ARE
+DISCLAIMED. IN NO EVENT SHALL THE COPYRIGHT HOLDER OR CONTRIBUTORS BE LIABLE
+FOR ANY DIRECT, INDIRECT, INCIDENTAL, SPECIAL, EXEMPLARY, OR CONSEQUENTIAL
+DAMAGES (INCLUDING, BUT NOT LIMITED TO, PROCUREMENT OF SUBSTITUTE GOODS OR
+SERVICES; LOSS OF USE, DATA, OR PROFITS; OR BUSINESS INTERRUPTION) HOWEVER
+CAUSED AND ON ANY THEORY OF LIABILITY, WHETHER IN CONTRACT, STRICT LIABILITY,
+OR TORT (INCLUDING NEGLIGENCE OR OTHERWISE) ARISING IN ANY WAY OUT OF THE USE
+OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
+
+canvas-confetti 1.9.4
+ISC License
+
+Copyright (c) 2020, Kiril Vatev
+
+Permission to use, copy, modify, and/or distribute this software for any
+purpose with or without fee is hereby granted, provided that the above
+copyright notice and this permission notice appear in all copies.
+
+THE SOFTWARE IS PROVIDED "AS IS" AND THE AUTHOR DISCLAIMS ALL WARRANTIES
+WITH REGARD TO THIS SOFTWARE INCLUDING ALL IMPLIED WARRANTIES OF
+MERCHANTABILITY AND FITNESS. IN NO EVENT SHALL THE AUTHOR BE LIABLE FOR
+ANY SPECIAL, DIRECT, INDIRECT, OR CONSEQUENTIAL DAMAGES OR ANY DAMAGES
+WHATSOEVER RESULTING FROM LOSS OF USE, DATA OR PROFITS, WHETHER IN AN
+ACTION OF CONTRACT, NEGLIGENCE OR OTHER TORTIOUS ACTION, ARISING OUT OF
+OR IN CONNECTION WITH THE USE OR PERFORMANCE OF THIS SOFTWARE.
+
+*/
+var NurTools=(()=>{var Ie=Object.create;var J=Object.defineProperty;var Ae=Object.getOwnPropertyDescriptor;var Le=Object.getOwnPropertyNames;var Fe=Object.getPrototypeOf,Se=Object.prototype.hasOwnProperty;var Oe=(y,a)=>()=>(a||y((a={exports:{}}).exports,a),a.exports),De=(y,a)=>{for(var n in a)J(y,n,{get:a[n],enumerable:!0})},oe=(y,a,n,o)=>{if(a&&typeof a=="object"||typeof a=="function")for(let l of Le(a))!Se.call(y,l)&&l!==n&&J(y,l,{get:()=>a[l],enumerable:!(o=Ae(a,l))||o.enumerable});return y};var Re=(y,a,n)=>(n=y!=null?Ie(Fe(y)):{},oe(a||!y||!y.__esModule?J(n,"default",{value:y,enumerable:!0}):n,y)),Be=y=>oe(J({},"__esModule",{value:!0}),y);var se=Oe((Ne,ie)=>{"use strict";ie.exports=(function(){function y(a,n,o,l,C){return a<n||o<n?a>o?o+1:a+1:l===C?n:n+1}return function(a,n){if(a===n)return 0;if(a.length>n.length){var o=a;a=n,n=o}for(var l=a.length,C=n.length;l>0&&a.charCodeAt(l-1)===n.charCodeAt(C-1);)l--,C--;for(var p=0;p<l&&a.charCodeAt(p)===n.charCodeAt(p);)p++;if(l-=p,C-=p,l===0||C<3)return C;var P=0,c,g,m,A,R,I,S,B,M,_,w,O,L=[];for(c=0;c<l;c++)L.push(c+1),L.push(a.charCodeAt(p+c));for(var N=L.length-1;P<C-3;)for(M=n.charCodeAt(p+(g=P)),_=n.charCodeAt(p+(m=P+1)),w=n.charCodeAt(p+(A=P+2)),O=n.charCodeAt(p+(R=P+3)),I=P+=4,c=0;c<N;c+=2)S=L[c],B=L[c+1],g=y(S,g,m,M,B),m=y(g,m,A,_,B),A=y(m,A,R,w,B),I=y(A,R,I,O,B),L[c]=I,R=A,A=m,m=g,g=S;for(;P<C;)for(M=n.charCodeAt(p+(g=P)),I=++P,c=0;c<N;c+=2)S=L[c],L[c]=I=y(S,g,I,M,L[c+1]),g=S;return I}})()});var je={};De(je,{confetti:()=>ce,diffArrays:()=>X,distance:()=>ue.default});var ue=Re(se());var q=class{diff(a,n,o={}){let l;typeof o=="function"?(l=o,o={}):"callback"in o&&(l=o.callback);let C=this.castInput(a,o),p=this.castInput(n,o),P=this.removeEmpty(this.tokenize(C,o)),c=this.removeEmpty(this.tokenize(p,o));return this.diffWithOptionsObj(P,c,o,l)}diffWithOptionsObj(a,n,o,l){var C;let p=w=>{if(w=this.postProcess(w,o),l){setTimeout(function(){l(w)},0);return}else return w},P=n.length,c=a.length,g=1,m=P+c;o.maxEditLength!=null&&(m=Math.min(m,o.maxEditLength));let A=(C=o.timeout)!==null&&C!==void 0?C:1/0,R=Date.now()+A,I=[{oldPos:-1,lastComponent:void 0}],S=this.extractCommon(I[0],n,a,0,o);if(I[0].oldPos+1>=c&&S+1>=P)return p(this.buildValues(I[0].lastComponent,n,a));let B=-1/0,M=1/0,_=()=>{for(let w=Math.max(B,-g);w<=Math.min(M,g);w+=2){let O,L=I[w-1],N=I[w+1];L&&(I[w-1]=void 0);let V=!1;if(N){let Z=N.oldPos-w;V=N&&0<=Z&&Z<P}let H=L&&L.oldPos+1<c;if(!V&&!H){I[w]=void 0;continue}if(!H||V&&L.oldPos<N.oldPos?O=this.addToPath(N,!0,!1,0,o):O=this.addToPath(L,!1,!0,1,o),S=this.extractCommon(O,n,a,w,o),O.oldPos+1>=c&&S+1>=P)return p(this.buildValues(O.lastComponent,n,a))||!0;I[w]=O,O.oldPos+1>=c&&(M=Math.min(M,w-1)),S+1>=P&&(B=Math.max(B,w+1))}g++};if(l)(function w(){setTimeout(function(){if(g>m||Date.now()>R)return l(void 0);_()||w()},0)})();else for(;g<=m&&Date.now()<=R;){let w=_();if(w)return w}}addToPath(a,n,o,l,C){let p=a.lastComponent;return p&&!C.oneChangePerToken&&p.added===n&&p.removed===o?{oldPos:a.oldPos+l,lastComponent:{count:p.count+1,added:n,removed:o,previousComponent:p.previousComponent}}:{oldPos:a.oldPos+l,lastComponent:{count:1,added:n,removed:o,previousComponent:p}}}extractCommon(a,n,o,l,C){let p=n.length,P=o.length,c=a.oldPos,g=c-l,m=0;for(;g+1<p&&c+1<P&&this.equals(o[c+1],n[g+1],C);)g++,c++,m++,C.oneChangePerToken&&(a.lastComponent={count:1,previousComponent:a.lastComponent,added:!1,removed:!1});return m&&!C.oneChangePerToken&&(a.lastComponent={count:m,previousComponent:a.lastComponent,added:!1,removed:!1}),a.oldPos=c,g}equals(a,n,o){return o.comparator?o.comparator(a,n):a===n||!!o.ignoreCase&&a.toLowerCase()===n.toLowerCase()}removeEmpty(a){let n=[];for(let o=0;o<a.length;o++)a[o]&&n.push(a[o]);return n}castInput(a,n){return a}tokenize(a,n){return Array.from(a)}join(a){return a.join("")}postProcess(a,n){return a}get useLongestToken(){return!1}buildValues(a,n,o){let l=[],C;for(;a;)l.push(a),C=a.previousComponent,delete a.previousComponent,a=C;l.reverse();let p=l.length,P=0,c=0,g=0;for(;P<p;P++){let m=l[P];if(m.removed)m.value=this.join(o.slice(g,g+m.count)),g+=m.count;else{if(!m.added&&this.useLongestToken){let A=n.slice(c,c+m.count);A=A.map(function(R,I){let S=o[g+I];return S.length>R.length?S:R}),m.value=this.join(A)}else m.value=this.join(n.slice(c,c+m.count));c+=m.count,m.added||(g+=m.count)}}return l}};var Q=class extends q{tokenize(a){return a.slice()}join(a){return a}removeEmpty(a){return a}},le=new Q;function X(y,a,n){return le.diff(y,a,n)}var Y={};(function y(a,n,o,l){var C=!!(a.Worker&&a.Blob&&a.Promise&&a.OffscreenCanvas&&a.OffscreenCanvasRenderingContext2D&&a.HTMLCanvasElement&&a.HTMLCanvasElement.prototype.transferControlToOffscreen&&a.URL&&a.URL.createObjectURL),p=typeof Path2D=="function"&&typeof DOMMatrix=="function",P=(function(){if(!a.OffscreenCanvas)return!1;try{var r=new OffscreenCanvas(1,1),e=r.getContext("2d");e.fillRect(0,0,1,1);var t=r.transferToImageBitmap();e.createPattern(t,"no-repeat")}catch{return!1}return!0})();function c(){}function g(r){var e=n.exports.Promise,t=e!==void 0?e:a.Promise;return typeof t=="function"?new t(r):(r(c,c),null)}var m=(function(r,e){return{transform:function(t){if(r)return t;if(e.has(t))return e.get(t);var s=new OffscreenCanvas(t.width,t.height),u=s.getContext("2d");return u.drawImage(t,0,0),e.set(t,s),s},clear:function(){e.clear()}}})(P,new Map),A=(function(){var r=Math.floor(16.666666666666668),e,t,s={},u=0;return typeof requestAnimationFrame=="function"&&typeof cancelAnimationFrame=="function"?(e=function(f){var d=Math.random();return s[d]=requestAnimationFrame(function i(h){u===h||u+r-1<h?(u=h,delete s[d],f()):s[d]=requestAnimationFrame(i)}),d},t=function(f){s[f]&&cancelAnimationFrame(s[f])}):(e=function(f){return setTimeout(f,r)},t=function(f){return clearTimeout(f)}),{frame:e,cancel:t}})(),R=(function(){var r,e,t={};function s(u){function f(d,i){u.postMessage({options:d||{},callback:i})}u.init=function(i){var h=i.transferControlToOffscreen();u.postMessage({canvas:h},[h])},u.fire=function(i,h,b){if(e)return f(i,null),e;var E=Math.random().toString(36).slice(2);return e=g(function(x){function T(F){F.data.callback===E&&(delete t[E],u.removeEventListener("message",T),e=null,m.clear(),b(),x())}u.addEventListener("message",T),f(i,E),t[E]=T.bind(null,{data:{callback:E}})}),e},u.reset=function(){u.postMessage({reset:!0});for(var i in t)t[i](),delete t[i]}}return function(){if(r)return r;if(!o&&C){var u=["var CONFETTI, SIZE = {}, module = {};","("+y.toString()+")(this, module, true, SIZE);","onmessage = function(msg) {","  if (msg.data.options) {","    CONFETTI(msg.data.options).then(function () {","      if (msg.data.callback) {","        postMessage({ callback: msg.data.callback });","      }","    });","  } else if (msg.data.reset) {","    CONFETTI && CONFETTI.reset();","  } else if (msg.data.resize) {","    SIZE.width = msg.data.resize.width;","    SIZE.height = msg.data.resize.height;","  } else if (msg.data.canvas) {","    SIZE.width = msg.data.canvas.width;","    SIZE.height = msg.data.canvas.height;","    CONFETTI = module.exports.create(msg.data.canvas);","  }","}"].join(`
+`);try{r=new Worker(URL.createObjectURL(new Blob([u])))}catch(f){return typeof console<"u"&&typeof console.warn=="function"&&console.warn("\u{1F38A} Could not load worker",f),null}s(r)}return r}})(),I={particleCount:50,angle:90,spread:45,startVelocity:45,decay:.9,gravity:1,drift:0,ticks:200,x:.5,y:.5,shapes:["square","circle"],zIndex:100,colors:["#26ccff","#a25afd","#ff5e7e","#88ff5a","#fcff42","#ffa62d","#ff36ff"],disableForReducedMotion:!1,scalar:1};function S(r,e){return e?e(r):r}function B(r){return r!=null}function M(r,e,t){return S(r&&B(r[e])?r[e]:I[e],t)}function _(r){return r<0?0:Math.floor(r)}function w(r,e){return Math.floor(Math.random()*(e-r))+r}function O(r){return parseInt(r,16)}function L(r){return r.map(N)}function N(r){var e=String(r).replace(/[^0-9a-f]/gi,"");return e.length<6&&(e=e[0]+e[0]+e[1]+e[1]+e[2]+e[2]),{r:O(e.substring(0,2)),g:O(e.substring(2,4)),b:O(e.substring(4,6))}}function V(r){var e=M(r,"origin",Object);return e.x=M(e,"x",Number),e.y=M(e,"y",Number),e}function H(r){r.width=document.documentElement.clientWidth,r.height=document.documentElement.clientHeight}function Z(r){var e=r.getBoundingClientRect();r.width=e.width,r.height=e.height}function fe(r){var e=document.createElement("canvas");return e.style.position="fixed",e.style.top="0px",e.style.left="0px",e.style.pointerEvents="none",e.style.zIndex=r,e}function de(r,e,t,s,u,f,d,i,h){r.save(),r.translate(e,t),r.rotate(f),r.scale(s,u),r.arc(0,0,1,d,i,h),r.restore()}function he(r){var e=r.angle*(Math.PI/180),t=r.spread*(Math.PI/180);return{x:r.x,y:r.y,wobble:Math.random()*10,wobbleSpeed:Math.min(.11,Math.random()*.1+.05),velocity:r.startVelocity*.5+Math.random()*r.startVelocity,angle2D:-e+(.5*t-Math.random()*t),tiltAngle:(Math.random()*(.75-.25)+.25)*Math.PI,color:r.color,shape:r.shape,tick:0,totalTicks:r.ticks,decay:r.decay,drift:r.drift,random:Math.random()+2,tiltSin:0,tiltCos:0,wobbleX:0,wobbleY:0,gravity:r.gravity*3,ovalScalar:.6,scalar:r.scalar,flat:r.flat}}function me(r,e){e.x+=Math.cos(e.angle2D)*e.velocity+e.drift,e.y+=Math.sin(e.angle2D)*e.velocity+e.gravity,e.velocity*=e.decay,e.flat?(e.wobble=0,e.wobbleX=e.x+10*e.scalar,e.wobbleY=e.y+10*e.scalar,e.tiltSin=0,e.tiltCos=0,e.random=1):(e.wobble+=e.wobbleSpeed,e.wobbleX=e.x+10*e.scalar*Math.cos(e.wobble),e.wobbleY=e.y+10*e.scalar*Math.sin(e.wobble),e.tiltAngle+=.1,e.tiltSin=Math.sin(e.tiltAngle),e.tiltCos=Math.cos(e.tiltAngle),e.random=Math.random()+2);var t=e.tick++/e.totalTicks,s=e.x+e.random*e.tiltCos,u=e.y+e.random*e.tiltSin,f=e.wobbleX+e.random*e.tiltCos,d=e.wobbleY+e.random*e.tiltSin;if(r.fillStyle="rgba("+e.color.r+", "+e.color.g+", "+e.color.b+", "+(1-t)+")",r.beginPath(),p&&e.shape.type==="path"&&typeof e.shape.path=="string"&&Array.isArray(e.shape.matrix))r.fill(pe(e.shape.path,e.shape.matrix,e.x,e.y,Math.abs(f-s)*.1,Math.abs(d-u)*.1,Math.PI/10*e.wobble));else if(e.shape.type==="bitmap"){var i=Math.PI/10*e.wobble,h=Math.abs(f-s)*.1,b=Math.abs(d-u)*.1,E=e.shape.bitmap.width*e.scalar,x=e.shape.bitmap.height*e.scalar,T=new DOMMatrix([Math.cos(i)*h,Math.sin(i)*h,-Math.sin(i)*b,Math.cos(i)*b,e.x,e.y]);T.multiplySelf(new DOMMatrix(e.shape.matrix));var F=r.createPattern(m.transform(e.shape.bitmap),"no-repeat");F.setTransform(T),r.globalAlpha=1-t,r.fillStyle=F,r.fillRect(e.x-E/2,e.y-x/2,E,x),r.globalAlpha=1}else if(e.shape==="circle")r.ellipse?r.ellipse(e.x,e.y,Math.abs(f-s)*e.ovalScalar,Math.abs(d-u)*e.ovalScalar,Math.PI/10*e.wobble,0,2*Math.PI):de(r,e.x,e.y,Math.abs(f-s)*e.ovalScalar,Math.abs(d-u)*e.ovalScalar,Math.PI/10*e.wobble,0,2*Math.PI);else if(e.shape==="star")for(var v=Math.PI/2*3,D=4*e.scalar,j=8*e.scalar,k=e.x,z=e.y,U=5,W=Math.PI/U;U--;)k=e.x+Math.cos(v)*j,z=e.y+Math.sin(v)*j,r.lineTo(k,z),v+=W,k=e.x+Math.cos(v)*D,z=e.y+Math.sin(v)*D,r.lineTo(k,z),v+=W;else r.moveTo(Math.floor(e.x),Math.floor(e.y)),r.lineTo(Math.floor(e.wobbleX),Math.floor(u)),r.lineTo(Math.floor(f),Math.floor(d)),r.lineTo(Math.floor(s),Math.floor(e.wobbleY));return r.closePath(),r.fill(),e.tick<e.totalTicks}function ve(r,e,t,s,u){var f=e.slice(),d=r.getContext("2d"),i,h,b=g(function(E){function x(){i=h=null,d.clearRect(0,0,s.width,s.height),m.clear(),u(),E()}function T(){o&&!(s.width===l.width&&s.height===l.height)&&(s.width=r.width=l.width,s.height=r.height=l.height),!s.width&&!s.height&&(t(r),s.width=r.width,s.height=r.height),d.clearRect(0,0,s.width,s.height),f=f.filter(function(F){return me(d,F)}),f.length?i=A.frame(T):x()}i=A.frame(T),h=x});return{addFettis:function(E){return f=f.concat(E),b},canvas:r,promise:b,reset:function(){i&&A.cancel(i),h&&h()}}}function $(r,e){var t=!r,s=!!M(e||{},"resize"),u=!1,f=M(e,"disableForReducedMotion",Boolean),d=C&&!!M(e||{},"useWorker"),i=d?R():null,h=t?H:Z,b=r&&i?!!r.__confetti_initialized:!1,E=typeof matchMedia=="function"&&matchMedia("(prefers-reduced-motion)").matches,x;function T(v,D,j){for(var k=M(v,"particleCount",_),z=M(v,"angle",Number),U=M(v,"spread",Number),W=M(v,"startVelocity",Number),ye=M(v,"decay",Number),Ce=M(v,"gravity",Number),we=M(v,"drift",Number),re=M(v,"colors",L),be=M(v,"ticks",Number),ae=M(v,"shapes"),Pe=M(v,"scalar"),xe=!!M(v,"flat"),ne=V(v),te=k,K=[],Ee=r.width*ne.x,Te=r.height*ne.y;te--;)K.push(he({x:Ee,y:Te,angle:z,spread:U,startVelocity:W,color:re[te%re.length],shape:ae[w(0,ae.length)],ticks:be,decay:ye,gravity:Ce,drift:we,scalar:Pe,flat:xe}));return x?x.addFettis(K):(x=ve(r,K,h,D,j),x.promise)}function F(v){var D=f||M(v,"disableForReducedMotion",Boolean),j=M(v,"zIndex",Number);if(D&&E)return g(function(W){W()});t&&x?r=x.canvas:t&&!r&&(r=fe(j),document.body.appendChild(r)),s&&!b&&h(r);var k={width:r.width,height:r.height};i&&!b&&i.init(r),b=!0,i&&(r.__confetti_initialized=!0);function z(){if(i){var W={getBoundingClientRect:function(){if(!t)return r.getBoundingClientRect()}};h(W),i.postMessage({resize:{width:W.width,height:W.height}});return}k.width=k.height=null}function U(){x=null,s&&(u=!1,a.removeEventListener("resize",z)),t&&r&&(document.body.contains(r)&&document.body.removeChild(r),r=null,b=!1)}return s&&!u&&(u=!0,a.addEventListener("resize",z,!1)),i?i.fire(v,k,U):T(v,k,U)}return F.reset=function(){i&&i.reset(),x&&x.reset()},F}var G;function ee(){return G||(G=$(null,{useWorker:!0,resize:!0})),G}function pe(r,e,t,s,u,f,d){var i=new Path2D(r),h=new Path2D;h.addPath(i,new DOMMatrix(e));var b=new Path2D;return b.addPath(h,new DOMMatrix([Math.cos(d)*u,Math.sin(d)*u,-Math.sin(d)*f,Math.cos(d)*f,t,s])),b}function ge(r){if(!p)throw new Error("path confetti are not supported in this browser");var e,t;typeof r=="string"?e=r:(e=r.path,t=r.matrix);var s=new Path2D(e),u=document.createElement("canvas"),f=u.getContext("2d");if(!t){for(var d=1e3,i=d,h=d,b=0,E=0,x,T,F=0;F<d;F+=2)for(var v=0;v<d;v+=2)f.isPointInPath(s,F,v,"nonzero")&&(i=Math.min(i,F),h=Math.min(h,v),b=Math.max(b,F),E=Math.max(E,v));x=b-i,T=E-h;var D=10,j=Math.min(D/x,D/T);t=[j,0,0,j,-Math.round(x/2+i)*j,-Math.round(T/2+h)*j]}return{type:"path",path:e,matrix:t}}function Me(r){var e,t=1,s="#000000",u='"Apple Color Emoji", "Segoe UI Emoji", "Segoe UI Symbol", "Noto Color Emoji", "EmojiOne Color", "Android Emoji", "Twemoji Mozilla", "system emoji", sans-serif';typeof r=="string"?e=r:(e=r.text,t="scalar"in r?r.scalar:t,u="fontFamily"in r?r.fontFamily:u,s="color"in r?r.color:s);var f=10*t,d=""+f+"px "+u,i=new OffscreenCanvas(f,f),h=i.getContext("2d");h.font=d;var b=h.measureText(e),E=Math.ceil(b.actualBoundingBoxRight+b.actualBoundingBoxLeft),x=Math.ceil(b.actualBoundingBoxAscent+b.actualBoundingBoxDescent),T=2,F=b.actualBoundingBoxLeft+T,v=b.actualBoundingBoxAscent+T;E+=T+T,x+=T+T,i=new OffscreenCanvas(E,x),h=i.getContext("2d"),h.font=d,h.fillStyle=s,h.fillText(e,F,v);var D=1/t;return{type:"bitmap",bitmap:i.transferToImageBitmap(),matrix:[D,0,0,D,-E*D/2,-x*D/2]}}n.exports=function(){return ee().apply(this,arguments)},n.exports.reset=function(){ee().reset()},n.exports.create=$,n.exports.shapeFromPath=ge,n.exports.shapeFromText=Me})((function(){return typeof window<"u"?window:typeof self<"u"?self:this||{}})(),Y,!1);var ce=Y.exports,qe=Y.exports.create;return Be(je);})();
+// Only ask about one close, unambiguous word. Never grade a transcription.
+function nearChoice33(words,options){
+ if(words.length!==1||words[0].length<4)return -1
+ const hits=options.map(w=>w.length>=4&&NurTools.distance(words[0],w)===1)
+ return hits[0]===hits[1]?-1:hits.indexOf(true)
+}
+function guide33(out,a,b){
+ const single=a.length===1&&b.length===1
+ const parts=NurTools.diffArrays(single?[...a[0]]:a,single?[...b[0]]:b)
+ if(parts.every(p=>!p.added&&!p.removed))return
+ const row=document.createElement('div')
+ row.className='guide33'
+ row.append('בטקסט המקורי · ')
+ for(const part of parts){
+  const el=document.createElement(part.added||part.removed?'mark':'span')
+  el.textContent=part.added?'＋':part.value.join(single?'':' ')
+  row.append(el)
+  if(!single)row.append(' ')
+ }
+ const key=document.createElement('small')
+ key.textContent='סימון צהוב מציין קטע להשוואה. ＋ מציין תוספת בתמלול. אפשר לבדוק יחד מה נאמר.'
+ row.append(key);out.append(row)
+}
+let party33=null
+function celebrate33(){
+ if(matchMedia('(prefers-reduced-motion: reduce)').matches)return
+ const canvas=document.createElement('canvas')
+ canvas.className='party33';canvas.setAttribute('aria-hidden','true')
+ app.append(canvas)
+ const pop=party33=NurTools.confetti.create(canvas,{resize:true,useWorker:false,disableForReducedMotion:true})
+ const done=()=>{canvas.remove();if(party33===pop)party33=null}
+ Promise.resolve(pop({particleCount:45,spread:85,startVelocity:28,ticks:85,origin:{y:.55},colors:['#168270','#ffbe44','#9871db','#ee795c']})).then(done,done)
+}
+function advance29(pick,confirmed=false){
  const r=round29
  if(!r)return
  const before={t:r.t,l:r.l,c:r.c,partner:r.partner}
@@ -708,6 +818,14 @@ function advance29(pick){
   const options=[moments[r.i].slice(2,4),['יחד','לבד'],['בשמחה','בהפתעה']][r.t]
   const matches=options.map(w=>last.some(v=>v===w||v==='ה'+w||(w==='יחד'&&v==='ביחד')))
   pick=matches[0]===matches[1]||last.some(w=>['לא','בלי','במקום','ולא','אולי'].includes(w))?2:matches[0]?0:1
+  if(!confirmed&&pick===2&&words.length===1){
+   const guess=nearChoice33(last,options)
+   if(guess>=0){
+    stop()
+    $('#status29').innerHTML='האם התכוונתם למילה ״'+options[guess]+'״? '+B('כן','pick29:'+guess)+B('לא, להמשיך עם הרעיון שלי','own33')
+    return
+   }
+  }
   r.l=last.length<2?0:last.length>=5?2:1
  }else r.l=0
  r.history.push(before)
@@ -1493,6 +1611,7 @@ function textAnalysis(){
  if(!b.length){out.textContent='כתבו מילים בעברית';return}
  if(data.run.g===3){out.textContent='בדגימה זו '+b.length+' מילים ו־'+new Set(b).size+' צורות כתובות שונות. אפשר להרחיב את הסיפור בשאלה ״ומה קרה אחר כך?״';return}
  out.textContent=readingFeedback(a,b)+' ההשוואה מתייחסת לכתב ללא ניקוד. ייתכנו הבדלי כתיב או תמלול. אין כאן הערכת הגייה.'
+ guide33(out,a,b)
 }
 async function mic(){
  if(recording?.state==='recording'){recording.stop();return}
@@ -1710,7 +1829,9 @@ document.addEventListener('click',async e=>{
    $('#clue31').textContent=['חפשו את המצב לפני שבחרנו מה לעשות.','חפשו את ההחלטה שלנו.','מה קרה בסוף?'][round29.order.length]
    return
   }
-  round29.order.push(+arg);return recap31()
+  round29.order.push(+arg);recap31()
+  if(round29.order.length===3)celebrate33()
+  return
  case 'moment':round29={i:+arg,t:0,l:['short','sentence','expand'].indexOf(preferredStyle()),c:-1,history:[]};return render29()
  case 'level29':{
   const draft=$('#answer29').value
@@ -1721,6 +1842,7 @@ document.addEventListener('click',async e=>{
   if(prev){Object.assign(round29,prev);render29()}
   return
  }
+ case 'own33':return advance29(undefined,true)
  case 'send29':return advance29()
  case 'pick29':return advance29(+arg)
  case 'listen29':return listen29()
