@@ -18,7 +18,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        os: [windows-latest, macos-latest, ubuntu-latest]
+        os: [windows-latest, ubuntu-latest]
     runs-on: ${{ matrix.os }}
     defaults:
       run:
@@ -40,7 +40,6 @@ jobs:
           name: program-${{ matrix.os }}
           path: |
             desktop/release/*.exe
-            desktop/release/*.dmg
             desktop/release/*.AppImage
             desktop/release/*.deb
             desktop/release/*.blockmap
@@ -67,9 +66,40 @@ jobs:
           body: |
             ## להורדה
             - **Windows:** הקובץ שמסתיים ב־`win-x64.exe`
-            - **Mac:** הקובץ שמסתיים ב־`.dmg`
+            - **Mac:** הקובץ שמסתיים ב־`.dmg` (מצטרף לדף הזה מעט אחרי השאר)
             - **Linux:** הקובץ שמסתיים ב־`.AppImage` (או `.deb`)
+
+            ## מה חדש ב־1.1.0
+            - **הקשבה בעברית בתוך התוכנה**, בלי אינטרנט ובלי לשלוח קול לשום מקום
+            - **"מה הילד צריך?"**: ניחוש כוונה מדיבור לא ברור, ומילון לכל ילד
+            - **אימון חזק**, **מילים שנשארות**, **להרחיב את המשפט** ו**נגינת הקול**
+            - גיבוי עם סיסמה, וכפתור אחד שמתחיל את תרגול היום
 
             ההוראות המלאות להתקנה נמצאות בדף הראשי של המאגר.
           make_latest: true
           files: out/*
+
+  # The Mac program is built on its own and joins the release when it is ready,
+  # so a shortage of Mac runners at GitHub does not hold back the others.
+  mac:
+    if: startsWith(github.ref, 'refs/tags/v') || github.ref == 'refs/heads/main'
+    needs: release
+    runs-on: macos-latest
+    defaults:
+      run:
+        working-directory: desktop
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: desktop/package-lock.json
+      - run: npm ci
+      - run: npm run prepare-app
+      - run: npx electron-builder --publish never
+        env:
+          CSC_IDENTITY_AUTO_DISCOVERY: false
+      - run: gh release upload "v$(node -p "require('./package.json').version")" release/*.dmg --clobber
+        env:
+          GH_TOKEN: ${{ github.token }}
