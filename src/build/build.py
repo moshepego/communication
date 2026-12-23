@@ -13,7 +13,7 @@ ROOT = Path(__file__).resolve().parents[2]
 SRC = ROOT / 'src'
 rd = lambda p: (SRC / p).read_text(encoding='utf-8')
 
-SPEECH_PARTS = ['a.html', 'b.js', 'c.js', 'd.js', 'e.js', 'd3.js', 'd4.js', 'more.js']
+SPEECH_PARTS = ['a.html', 'b.js', 'c.js', 'd.js', 'e.js', 'd3.js', 'd4.js', 'more.js', 'start.js']
 SHELL_CODE = ['shell.js', 'ear.js', 'voice.js', 'shell2.js', 'shell3.js', 'shell4.js', 'shell5.js', 'shell6.js', 'shell7.js', 'shell8.js', 'start.js']
 
 ICON = json.loads(rd('icons/names.json'))

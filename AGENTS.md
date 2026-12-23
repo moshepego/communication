@@ -29,7 +29,7 @@
 | `src/shell/ear.js`, `src/asr/worker.mjs` | ההקשבה בעברית של התוכנה למחשב: מציאת קטעי הקול, והמודל Ozen-v1. `desktop/prepare.js` מוריד את המודל לפי חתימה ואורז אותו |
 | `src/shell/voice.js`, `src/tts/` | הקריין של התוכנה למחשב. `hebrew.mjs`: מניקוד לצלילים (הטעמה, שווא נע, קמץ קטן). `lower.mjs`: הנמכת הקול. `worker.mjs`: הפעלת המודלים, שמורדים ב־`desktop/prepare.js` |
 | `src/shell/start.js` | ההפעלה. תמיד אחרון |
-| `src/speech/` | העולם "מדברים בקלות", בחלקים שמחוברים לפי הסדר: `a.html b.js c.js d.js e.js d3.js d4.js more.js`. ב־`more.js` יש רק תוכן: מילים, סיפורים, חידות ומשפטים |
+| `src/speech/` | העולם "מדברים בקלות", בחלקים שמחוברים לפי הסדר: `a.html b.js c.js d.js e.js d3.js d4.js more.js start.js`. ההפעלה ב־`start.js`, תמיד אחרונה: המעטפת מבקשת נתונים מיד כשהעולם נרשם. ב־`more.js` יש רק תוכן: מילים, סיפורים, חידות ומשפטים |
 | `src/reading/index.html` | העולם "קוראים בקלות", קובץ אחד |
 | `desktop/` | התוכנה למחשב (Electron) |
 | `tests/smoke.js` | בדיקה של כל הכלים, עם AI מדומה |

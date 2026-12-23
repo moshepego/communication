@@ -1556,11 +1556,6 @@ VIEWS.about=m=>{
   </div>`;
 };
 
-/* ---------- start ---------- */
-loadLocal();hubSync();loadVoices();renderWho();route();initCloud();initTTS();
-if(HUB){const n=$('.nl[data-v="kids"]');if(n)n.lastChild.textContent='הגדרות';HUB.register('speak',HUB_API)}
-document.getElementById('ttsStop').onclick=()=>hush();
-
 /* ============================================================
    More practice: added after the views, so each area gains new modes.
    Every new mode works with the content below, without the AI;
@@ -2022,7 +2017,7 @@ ACTS.hear={t:'איך זה נשמע לך?',label:o=>`${SND[o.snd].name} · ${LEVE
     h.innerHTML='<h3>איך זה נשמע לך?</h3><p class="muted" style="margin:0">הילד מקליט מילה, שומע את הקריין ואת עצמו, ומחליט ראשון אם יצא נכון. ההקלטה לא נשמרת.</p><div class="row"><button class="btn pri" type="button" id="hGo">מתחילים</button></div>';
     L.before(h);$('#hGo',h).onclick=()=>startSession('hear',{snd:s.id,lvl:lv,n:6});$$('[data-g]',b).forEach(x=>x.onclick=()=>startSession('drill',{snd:s.id,lvl:lv,goal:Number(x.dataset.g)}))};
   add();if(!m._drill){m._drill=true;m.addEventListener('click',()=>setTimeout(()=>{if(location.hash==='#artic'&&m._add)m._add()},0))}m._add=add}}
-if(location.hash&&location.hash!=='#home')route();
+
 
 /* ============================================================
    More to practise: the same lists as in c.js, d3.js and d4.js, made longer,
@@ -2139,6 +2134,11 @@ KEEP.push(['כִּנּוֹר','🎻','כְּלִי נְגִינָה עִם מֵ�
  ['תְּמָנוּן','🐙','חַיָּה בַּיָּם עִם שְׁמוֹנֶה זְרוֹעוֹת'],['שׁוּעָל','🦊','חַיָּה חֲכָמָה עִם זָנָב עָבֶה'],['מַדְחֹם','🌡️','מוֹדֵד אִם חַם אוֹ קַר'],['מַסּוֹר','🪚','מְנַסְּרִים בּוֹ עֵץ'],
  ['בֹּרֶג','🔩','מַבְרִיגִים אוֹתוֹ כְּדֵי לְחַבֵּר דְּבָרִים'],['אַרְמוֹן','🏰','בַּיִת גָּדוֹל שֶׁל מֶלֶךְ'],['כֶּתֶר','👑','הַמֶּלֶךְ חוֹבֵשׁ אוֹתוֹ עַל הָרֹאשׁ'],['אִי','🏝️','אֲדָמָה קְטַנָּה בְּאֶמְצַע הַיָּם'],
  ['שַׁבְּלוּל','🐌','זוֹחֵל לְאַט, וּבֵיתוֹ עַל גַּבּוֹ'],['פַּעֲמוֹן','🔔','מְצַלְצְלִים בּוֹ'],['חָבִית','🛢️','כְּלִי גָּדוֹל וְעָגֹל לְנוֹזְלִים']);
+
+/* ---------- start: always last. The shell asks for the child's data as soon as this world registers ---------- */
+loadLocal();hubSync();loadVoices();renderWho();route();initCloud();initTTS();
+if(HUB){const n=$('.nl[data-v="kids"]');if(n)n.lastChild.textContent='הגדרות';HUB.register('speak',HUB_API)}
+document.getElementById('ttsStop').onclick=()=>hush();
 
 }
 </script>

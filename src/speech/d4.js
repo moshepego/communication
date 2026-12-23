@@ -118,4 +118,4 @@ ACTS.hear={t:'איך זה נשמע לך?',label:o=>`${SND[o.snd].name} · ${LEVE
     h.innerHTML='<h3>איך זה נשמע לך?</h3><p class="muted" style="margin:0">הילד מקליט מילה, שומע את הקריין ואת עצמו, ומחליט ראשון אם יצא נכון. ההקלטה לא נשמרת.</p><div class="row"><button class="btn pri" type="button" id="hGo">מתחילים</button></div>';
     L.before(h);$('#hGo',h).onclick=()=>startSession('hear',{snd:s.id,lvl:lv,n:6});$$('[data-g]',b).forEach(x=>x.onclick=()=>startSession('drill',{snd:s.id,lvl:lv,goal:Number(x.dataset.g)}))};
   add();if(!m._drill){m._drill=true;m.addEventListener('click',()=>setTimeout(()=>{if(location.hash==='#artic'&&m._add)m._add()},0))}m._add=add}}
-if(location.hash&&location.hash!=='#home')route();
+

@@ -87,7 +87,13 @@ const PHONE={width:390,height:844},DESKTOP={width:1280,height:800};
     await p.reload();await ready(p);ok((await p.evaluate(()=>R.order.map(i=>R.kids[i].name))).includes('ילד ב'),'also after the page is opened again');
     await p.context().close();
   };
-  const all=await Promise.allSettled([search(),settings(),bars(),keys(),undo()]);all.forEach(r=>{if(r.status==='rejected')ok(false,'stopped: '+String(r.reason).slice(0,300))});
+  /* a world that tells the shell "I am here" must already be able to answer, whichever world is first */
+  const early=async()=>{
+    const c=await b.newContext({viewport:PHONE,serviceWorkers:'block'}),p=await c.newPage();await p.addInitScript(()=>{if(window!==window.top)return;let h;window.__reg=[];
+      Object.defineProperty(window,'HUB',{get:()=>h,set:v=>{const r=v.register;v.register=(w,a)=>{let e='';try{a.series();a.summary();if(a.catalog)a.catalog();if(a.homeworkDue)a.homeworkDue()}catch(x){e=x.message}window.__reg.push([w,e]);return r.call(v,w,a)};h=v}})});
+    await p.goto(`http://localhost:${PORT}/`);await p.waitForFunction(()=>window.__reg.length===2,null,{timeout:15000});const r=await p.evaluate(()=>__reg);ok(r.every(x=>!x[1]),'each world is ready when it reports: '+JSON.stringify(r));await c.close();
+  };
+  const all=await Promise.allSettled([search(),settings(),bars(),keys(),undo(),early()]);all.forEach(r=>{if(r.status==='rejected')ok(false,'stopped: '+String(r.reason).slice(0,300))});
   ok(!errs.length,'no errors on the page '+errs.slice(0,3));
   await b.close();srv.close();console.log(bad?'FAILED '+bad:'PASSED');process.exit(bad?1:0);
 })();

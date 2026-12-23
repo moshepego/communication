@@ -333,8 +333,3 @@ VIEWS.about=m=>{
     <li>את הקול של המקריא בוחרים ב<a href="#kids">ילדים והגדרות</a>. בתוך Claude אפשר לבחור קול איכותי של Claude, ובכל מקום אחר אפשר לבחור את הקולות העבריים של המכשיר: התוכנה בוחרת לבד את הטבעי ביותר. אם אין קול עברי, המבוגר מקריא.</li></ul>
   </div>`;
 };
-
-/* ---------- start ---------- */
-loadLocal();hubSync();loadVoices();renderWho();route();initCloud();initTTS();
-if(HUB){const n=$('.nl[data-v="kids"]');if(n)n.lastChild.textContent='הגדרות';HUB.register('speak',HUB_API)}
-document.getElementById('ttsStop').onclick=()=>hush();
