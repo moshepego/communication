@@ -9,7 +9,22 @@ ort.env.wasm.numThreads = self.crossOriginIsolated ? Math.max(1, Math.min(2, (na
 const open = f => ort.InferenceSession.create(HERE + f, { executionProviders: ['wasm'], extra: { session: { intra_op: { allow_spinning: '0' } } } });
 const t64 = (a, dims) => new ort.Tensor('int64', BigInt64Array.from(a, BigInt), dims);
 let ids;
-const voice = Promise.all([open('voice.onnx'), fetch(HERE + 'voice.json').then(r => r.json())]).then(([s, c]) => { ids = c.phoneme_id_map; return s; });
+/* the voice also tells how long each sound lasts (its own "Ceil" step), so the screen can light each word on time.
+   Bytes added at the end of an ONNX file are merged into it: here, one more output. The file itself stays as it was. */
+const TIMES = '/Ceil_output_0';
+const openTimed = async f => {
+  const file = new Uint8Array(await (await fetch(HERE + f)).arrayBuffer()), wrap = (tag, b) => [tag, b.length, ...b];
+  const more = wrap(0x3a, wrap(0x62, [...wrap(0x0a, [...new TextEncoder().encode(TIMES)]), ...wrap(0x12, wrap(0x0a, [8, 1]))]));
+  const all = new Uint8Array(file.length + more.length); all.set(file); all.set(more, file.length);
+  return ort.InferenceSession.create(all, { executionProviders: ['wasm'], extra: { session: { intra_op: { allow_spinning: '0' } } } }).catch(() => open(f));
+};
+/* the start of each word, as a part of the whole length */
+function starts(chars, d) {
+  let t = 0, all = 0; for (const x of d) all += x; const at = []; let fresh = true, i = 0; t += d[i++] + (d[i++] || 0); // the opening sign
+  for (const c of chars) { if (c === ' ') fresh = true; else if (fresh) { at.push(t / all); fresh = false; } t += d[i++] + (d[i++] || 0); }
+  return at;
+}
+const voice = Promise.all([openTimed('voice.onnx'), fetch(HERE + 'voice.json').then(r => r.json())]).then(([s, c]) => { ids = c.phoneme_id_map; return s; });
 voice.then(() => postMessage({ ready: true }), e => postMessage({ failed: String(e && e.message || e) }));
 
 /* ReNikud: the sound of each letter in a text without vowel marks */
@@ -46,9 +61,10 @@ self.onmessage = async ({ data: { id, text, len = 1, tone = 1, pitch = 1, ask, h
     if (ask) return postMessage({ id, ipa, done: true });
     for (const part of ipa ? cut(ipa) : []) {
       if (id <= stop) break;
-      const a = [1, 0]; for (const c of /[.,!?]$/.test(part) ? part : part + '.') if (ids[c]) a.push(ids[c][0], 0); a.push(2);
+      const chars = [...(/[.,!?]$/.test(part) ? part : part + '.')].filter(c => ids[c]), a = [1, 0]; for (const c of chars) a.push(ids[c][0], 0); a.push(2);
       const r = await s.run({ input: t64(a, [1, a.length]), input_lengths: t64([a.length], [1]), scales: new ort.Tensor('float32', [0.5, len * tone, 0.6], [3]), sid: t64([0], [1]) });
-      const raw = Float32Array.from(r[s.outputNames[0]].data), pcm = pitch < 1 ? lower(raw, 22050, pitch) : raw; postMessage({ id, pcm }, [pcm.buffer]);
+      const raw = Float32Array.from(r[s.outputNames[0]].data), pcm = pitch < 1 ? lower(raw, 22050, pitch) : raw; const d = r[TIMES];
+      postMessage({ id, pcm, at: d && d.data.length === a.length ? starts(chars, d.data) : null }, [pcm.buffer]);
       await new Promise(f => setTimeout(f)); // lets a "hush" in
     }
     postMessage({ id, done: true });

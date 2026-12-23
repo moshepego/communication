@@ -339,4 +339,4 @@ HUB_API.homeworkDue=id=>{const k=STORE.kids[id||STORE.cur];if(!k)return [];const
 HUB_API.series=id=>{const k=STORE.kids[id||STORE.cur];if(!k)return null;const s=k.st;
   return JSON.parse(JSON.stringify({sessions:s.sess.map(x=>({d:x.d,a:x.a,area:(ACTS[x.a]||{}).t||x.a,l:x.l,p:x.p,t:x.t,hw:!!x.hw})),
     artic:Object.keys(s.artic).map(id=>({sound:SND[id]?SND[id].name:id,lvl:s.artic[id].lvl,h:s.artic[id].h})),
-    probe:s.probe||null,errs:(s.errs||[]).slice(-200),best:{sustain:(s.x||{}).sus||0,memory:(s.x||{}).memL||0}}))};
+    probe:s.probe||null,errs:(s.errs||[]).slice(-200),sounds:SOUNDS.map(x=>({id:x.id,name:x.name})),hear:((s.x||{}).hear||[]).slice(-60),best:{sustain:(s.x||{}).sus||0,memory:(s.x||{}).memL||0}}))};

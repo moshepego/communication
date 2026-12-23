@@ -1813,7 +1813,7 @@ HUB_API.homeworkDue=id=>{const k=STORE.kids[id||STORE.cur];if(!k)return [];const
 HUB_API.series=id=>{const k=STORE.kids[id||STORE.cur];if(!k)return null;const s=k.st;
   return JSON.parse(JSON.stringify({sessions:s.sess.map(x=>({d:x.d,a:x.a,area:(ACTS[x.a]||{}).t||x.a,l:x.l,p:x.p,t:x.t,hw:!!x.hw})),
     artic:Object.keys(s.artic).map(id=>({sound:SND[id]?SND[id].name:id,lvl:s.artic[id].lvl,h:s.artic[id].h})),
-    probe:s.probe||null,errs:(s.errs||[]).slice(-200),best:{sustain:(s.x||{}).sus||0,memory:(s.x||{}).memL||0}}))};
+    probe:s.probe||null,errs:(s.errs||[]).slice(-200),sounds:SOUNDS.map(x=>({id:x.id,name:x.name})),hear:((s.x||{}).hear||[]).slice(-60),best:{sustain:(s.x||{}).sus||0,memory:(s.x||{}).memL||0}}))};
 /* ---------- many repetitions in one session: 50, 70 or 100 attempts at one sound ----------
    Higher doses tend to work better for speech sounds. The microphone only counts attempts; the adult judges them. */
 /* counts bursts of voice in a stream of loudness values: push(level, seconds) is true at the start of a burst */
@@ -1883,11 +1883,56 @@ addModes('words',[['keep','מילים שנשארות','לומדים מילים �
 {const f0=ACTS.words.after;ACTS.words.after=function(o,r){if(o.mode!=='keep')return f0?f0.call(this,o,r):'';const K=(S.x||{}).keep||{},v=Object.values(K);const nx=v.map(x=>x.due).sort()[0];
   return `<p class="note">עד עכשיו למדנו ${v.length} מילים, ו־${v.filter(x=>x.b>=2).length} מהן כבר נזכרים גם אחרי שבוע ויותר.${nx?(nx<=plusDays(1)?' מחר חוזרים עליהן.':' החזרה הבאה בעוד כמה ימים.'):''}</p>`}}
 
+/* ---------- "how does it sound to you?": the child records a word, hears the narrator and then themselves, and judges first ----------
+   The recording lives in memory for a moment only. The adult judges after the child, and the program keeps how often they heard the same. */
+/* records until the voice stops (or max ms); resolves with the address of the clip, '' when nothing was heard, null without a microphone */
+async function recordClip(max,onLevel){
+  let st;try{if(!window.MediaRecorder)throw 0;st=await navigator.mediaDevices.getUserMedia({audio:true})}catch(e){return null}
+  MEDIA=st;const rec=new MediaRecorder(st),ch=[];rec.ondataavailable=e=>ch.push(e.data);let AC=null;
+  return new Promise(res=>{let heard=false,quiet=0,last=performance.now(),over=false;const t0=last;
+    const stop=()=>{if(over)return;over=true;try{rec.stop()}catch(e){res(null)}};
+    rec.onstop=()=>{over=true;st.getTracks().forEach(t=>t.stop());if(AC)AC.close().catch(()=>{});res(heard||!AC?URL.createObjectURL(new Blob(ch,{type:rec.mimeType})):'')};
+    try{AC=new (window.AudioContext||window.webkitAudioContext)();const an=AC.createAnalyser();an.fftSize=1024;AC.createMediaStreamSource(st).connect(an);const buf=new Float32Array(1024),B=burstCounter();let floor=.004;
+      (function loop(){if(over)return;const now=performance.now(),dt=(now-last)/1000;last=now;an.getFloatTimeDomainData(buf);let q=0;for(const v of buf)q+=v*v;const e=Math.sqrt(q/buf.length);onLevel&&onLevel(Math.min(1,e*8));
+        if(B(e,dt))heard=true;const loud=e>Math.max(.012,floor*3.2);if(!loud)floor=floor*.97+Math.min(e,.03)*.03;quiet=loud?0:quiet+dt;if(heard&&quiet>.7&&now-t0>900)return stop();setTimeout(loop,30)})()}catch(e){AC=null}
+    rec.start();setTimeout(stop,max)});
+}
+const playClip=url=>new Promise(r=>{const a=new Audio(url);a.onended=r;a.onerror=r;a.play().catch(r)});
+const EARS=[['😀','כְּמוֹ הַקַּרְיָן',1],['🤔','כִּמְעַט',.5],['🔁','עוֹד לֹא',0]];
+ACTS.hear={t:'איך זה נשמע לך?',label:o=>`${SND[o.snd].name} · ${LEVELS[o.lvl-1].t}`,key:o=>o.snd+o.lvl,
+  run(stage,o,api){
+    const s=SND[o.snd],L=Math.max(1,Math.min(6,o.lvl)),N=Math.min(8,o.n||6),me=RUN.tok;let i=0,same=0,judged=0;const live=()=>RUN.tok===me;
+    const src=L===1?[{w:s.long,say:cvSyl(s.cv,'ָ')}]:L===2?sylItems(s).map(x=>({w:x,say:x})):(L<=5?s[['i','m','f'][L-3]]:[...s.i,...s.m,...s.f]).map(([w,e])=>({t:w,e,say:plain(w)}));
+    const items=[];while(items.length<N)items.push(...shuffle(src));items.length=N;o._n=()=>({same,judged});next();
+    function next(){
+      if(i>=N)return api.end();api.round(i,N);const it=items[i];let clip='',tries=0;
+      stage.innerHTML=`<div class="pcard">${it.e?`<div class="pic">${it.e}</div>`:''}<div class="word">${it.t?tgtHTML(it.t):esc(it.w)}</div>
+        <div class="row center"><button class="btn" id="hN" type="button">🔊 הקריין</button><button class="btn sun lg" id="hR" type="button">🎙️ עכשיו אני</button><button class="btn" id="hM" type="button" hidden>▶ אני</button></div>
+        <div class="meter" style="max-width:260px;margin:0 auto"><i id="hL" style="width:0"></i></div></div><p class="center" id="hT" role="status">קוֹדֶם שׁוֹמְעִים אֶת הַקַּרְיָן, וְאָז אוֹמְרִים.</p><div id="hK"></div>`;
+      const say=()=>speak(it.say,slow()),T=x=>{const e=$('#hT');if(e)e.textContent=x};
+      $('#hN').onclick=say;later(say,300);
+      $('#hM').onclick=()=>{hush();playClip(clip)};
+      $('#hR').onclick=async()=>{const b=$('#hR');hush();b.disabled=true;b.textContent='● מקליט…';$('#hK').innerHTML='';T('מְדַבְּרִים עַכְשָׁיו!');
+        const r=await recordClip(L>=6?5000:4000,v=>{const e=$('#hL');if(e)e.style.width=100*v+'%'});if(!live())return;$('#hL').style.width='0';b.disabled=false;b.textContent='🎙️ עוד פעם';
+        if(r===''&&tries<2){tries++;T('לֹא שָׁמַעְתִּי. אוֹמְרִים שׁוּב, קְצָת יוֹתֵר חָזָק.');return}
+        if(clip)URL.revokeObjectURL(clip);clip=r||'';
+        if(clip){$('#hM').hidden=false;T('מַקְשִׁיבִים: קוֹדֶם הַקַּרְיָן, וְאַחַר כָּךְ אַתֶּם.');await say();await sleep(250);if(!live())return;await playClip(clip);if(!live())return}
+        else toast(IN_CLAUDE?'ההקלטה עובדת בתוכנה למחשב או בדפדפן רגיל. בינתיים הילד שופט לפי מה ששמע.':'המיקרופון לא נפתח. בינתיים הילד שופט לפי מה ששמע.',3500);
+        ask()};
+      function ask(){T('');const K=$('#hK');K.innerHTML=`<p class="q center">אֵיךְ זֶה נִשְׁמַע לְךָ?</p><div class="marks">${EARS.map(([e,t],k)=>`<button class="btn lg" type="button" data-k="${k}">${e} ${t}</button>`).join('')}</div>`;
+        $$('[data-k]',K).forEach(b=>b.onclick=()=>{const mine=EARS[b.dataset.k][2];K.innerHTML=`<p class="center">הילד אמר: <b>${EARS[b.dataset.k][0]} ${EARS[b.dataset.k][1]}</b>. ומה שמע המבוגר?</p><div id="hA"></div>`;
+          marker($('#hA'),p=>{judged++;const eq=p===mine;if(eq)same++;api.score(p);i++;K.innerHTML=`<p class="fb ${eq?'ok':''} center">${eq?'שְׁמַעְתֶּם אוֹתוֹ דָּבָר! 👂':p>mine?'הַמְּבֻגָּר שָׁמַע אֲפִלּוּ טוֹב יוֹתֵר.':'כְּדַאי לִשְׁמֹעַ שׁוּב אֶת הַקַּרְיָן, וְלִשִׂים לֵב לַצְּלִיל הַמֻּדְגָּשׁ.'}</p>`;if(clip)URL.revokeObjectURL(clip);later(next,eq?1100:2200)})})}
+    }},
+  after(o,r){const c=o._n?o._n():{same:0,judged:0};delete o._n;const X=S.x||(S.x={}),H=X.hear||(X.hear=[]);if(c.judged){H.push({d:today(),s:o.snd,l:o.lvl,n:c.judged,same:c.same});if(H.length>200)H.splice(0,H.length-200)}
+    return `<p class="note">ב־${c.same} מתוך ${c.judged} הילד שמע את עצמו כמו המבוגר. ${c.same>=c.judged*.8?'האוזן שלו כבר עוזרת לו לתקן לבד.':'כדאי לתרגל גם "שמיעה והבחנה" של הצליל הזה.'}</p>`+ACTS.artic.after(o,r)}};
+
 /* the strong drill opens from the sound's own page */
 {const v0=VIEWS.artic;VIEWS.artic=m=>{v0(m);const add=()=>{const L=$('.lvls',m);if(!L||$('#dBox',m))return;const cur=$('.lv.cur',L)||$('.lv',L),name=$('.vh .tgt',m);const s=SOUNDS.find(x=>name&&x.L===name.textContent);if(!s)return;
     const lv=Math.min(6,Number(cur&&cur.dataset.l)||1),b=document.createElement('div');b.id='dBox';b.className='card stack';b.style.marginBottom='14px';
     b.innerHTML=`<h3>💯 אימון חזק</h3><p class="muted" style="margin:0">הרבה אמירות באימון אחד, עם מונה, רכבת שגדלה והפסקה באמצע. בשלב שלכם: ${LEVELS[lv-1].t}.</p><div class="row">${[50,70,100].map(g=>`<button class="btn${g===70?' pri':''}" type="button" data-g="${g}">${g} אמירות</button>`).join('')}</div>`;
-    L.before(b);$$('[data-g]',b).forEach(x=>x.onclick=()=>startSession('drill',{snd:s.id,lvl:lv,goal:Number(x.dataset.g)}))};
+    L.before(b);const h=document.createElement('div');h.className='card stack';h.style.marginBottom='14px';
+    h.innerHTML='<h3>👂 איך זה נשמע לך?</h3><p class="muted" style="margin:0">הילד מקליט מילה, שומע את הקריין ואת עצמו, ומחליט ראשון אם יצא נכון. ההקלטה לא נשמרת.</p><div class="row"><button class="btn pri" type="button" id="hGo">מתחילים</button></div>';
+    L.before(h);$('#hGo',h).onclick=()=>startSession('hear',{snd:s.id,lvl:lv,n:6});$$('[data-g]',b).forEach(x=>x.onclick=()=>startSession('drill',{snd:s.id,lvl:lv,goal:Number(x.dataset.g)}))};
   add();if(!m._drill){m._drill=true;m.addEventListener('click',()=>setTimeout(()=>{if(location.hash==='#artic'&&m._add)m._add()},0))}m._add=add}}
 if(location.hash&&location.hash!=='#home')route();
 

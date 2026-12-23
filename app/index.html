@@ -92,7 +92,7 @@ a{color:var(--accent)}
 .ava svg{width:18px;height:18px}
 .ava.lg{width:54px;height:54px;border-radius:16px;font-size:32px}
 .ava.xl{width:76px;height:76px;border-radius:24px;font-size:46px}
-.menu[hidden]{display:none}
+[hidden]{display:none!important}
 .menu{position:absolute;top:calc(100% + 8px);inset-inline:0;z-index:40;background:var(--surface);border:1px solid var(--line);border-radius:var(--r-md);box-shadow:var(--shadow);padding:6px;display:grid;gap:2px;max-height:60vh;overflow-y:auto}
 .mi{display:flex;align-items:center;gap:10px;width:100%;font:inherit;font-weight:600;text-align:start;background:transparent;border:0;border-radius:10px;padding:7px 9px;color:var(--ink);cursor:pointer;text-decoration:none}
 .mi:hover{background:var(--surface-2)}
@@ -332,6 +332,11 @@ input[type=text]:focus{border-color:var(--accent);outline:none;box-shadow:0 0 0 
 .wd.err .s{color:inherit!important}
 .wd.pace{background:var(--pace)}
 .wd.heard{background:var(--ok-soft)}
+.wd.now{background:var(--pace);box-shadow:0 0 0 2px var(--pace)}
+.alsteps{display:flex;gap:8px;flex-wrap:wrap;list-style:none;margin:0;padding:0}
+.alsteps button{font:inherit;border:2px solid var(--line);background:var(--surface);color:var(--ink);border-radius:999px;padding:6px 16px;min-height:44px;cursor:pointer}
+.alsteps button[aria-current=step]{border-color:var(--accent);background:var(--accent);color:var(--on-accent,#fff)}
+.alsteps button.did::after{content:' ✓'}
 .grade{display:grid;grid-template-columns:auto 1fr;gap:16px;align-items:center;background:var(--bg);border-radius:16px;padding:14px 18px}
 .grade .num{font-family:var(--f-display);font-size:3rem;font-weight:700;line-height:1;font-variant-numeric:tabular-nums}
 .grade.g-top .num{color:var(--ok)} .grade.g-mid .num{color:var(--sun)} .grade.g-low .num{color:var(--bad)}
@@ -791,6 +796,56 @@ const ROOTS=[
  {r:'סגר',w:['סָגַר','מִסְגֶּרֶת','סְגִירָה','סוֹגֵר']},
  {r:'פתח',w:['פָּתַח','מַפְתֵּחַ','פֶּתַח','פְּתִיחָה']},
  {r:'שבר',w:['שָׁבַר','שֶׁבֶר','נִשְׁבַּר','שָׁבִיר']}
+];
+/* longer words, piece by piece: r root, b the short word, p the pieces (k = which one is the short word), m what the long word says */
+const PIECE={'הַ':'ה בהתחלה: הדבר שאנחנו מכירים','לַ':'ל בהתחלה: אל ה…','לָ':'ל בהתחלה: אל ה…','בָּ':'ב בהתחלה: בתוך ה…','שֶׁ':'ש בהתחלה: אשר','וְ':'ו בהתחלה: וגם','כְּ':'כ בהתחלה: כמו','מִ':'מ בהתחלה: מתוך',
+ 'ים':'ים בסוף: יותר מאחד','וֹת':'וֹת בסוף: יותר מאחת','תִּי':'תִּי בסוף: אני, כבר עשיתי','נוּ':'נוּ בסוף: אנחנו, כבר עשינו'};
+const PLURAL=new Set(['ים','וֹת']);
+const LONG=[
+ {r:'כתב',b:'מִכְתָּב',p:['מִכְתָּבִ','ים'],k:0,m:'יוֹתֵר מִמִּכְתָּב אֶחָד'},
+ {r:'כתב',b:'מִכְתָּב',p:['הַ','מִּכְתָּבִ','ים'],k:1,m:'כַּמָּה מִכְתָּבִים, וַאֲנַחְנוּ מַכִּירִים אוֹתָם'},
+ {r:'כתב',b:'כָּתַב',p:['כָּתַבְ','תִּי'],k:0,m:'אֲנִי עָשִׂיתִי אֶת זֶה אֶתְמוֹל, עִם עִפָּרוֹן'},
+ {r:'למד',b:'תַּלְמִיד',p:['תַּלְמִידִ','ים'],k:0,m:'יוֹתֵר מִתַּלְמִיד אֶחָד'},
+ {r:'למד',b:'תַּלְמִיד',p:['כְּ','תַלְמִיד'],k:1,m:'כְּמוֹ תַּלְמִיד'},
+ {r:'למד',b:'לָמַד',p:['לָמַדְ','נוּ'],k:0,m:'אֲנַחְנוּ עָשִׂינוּ אֶת זֶה אֶתְמוֹל, בַּכִּתָּה'},
+ {r:'למד',b:'לָמַד',p:['שֶׁ','לָּמַד'],k:1,m:'הַיֶּלֶד אֲשֶׁר לָמַד'},
+ {r:'שמר',b:'שׁוֹמֵר',p:['הַ','שּׁוֹמְרִ','ים'],k:1,m:'כַּמָּה שׁוֹמְרִים, וַאֲנַחְנוּ מַכִּירִים אוֹתָם'},
+ {r:'שמר',b:'שָׁמַר',p:['שָׁמַרְ','נוּ'],k:0,m:'אֲנַחְנוּ עָשִׂינוּ אֶת זֶה אֶתְמוֹל, לְיַד הַדֶּלֶת'},
+ {r:'אכל',b:'אָכַל',p:['אָכַלְ','תִּי'],k:0,m:'אֲנִי עָשִׂיתִי אֶת זֶה אֶתְמוֹל, עִם תַּפּוּחַ'},
+ {r:'אכל',b:'מַאֲכָל',p:['מַאֲכָלִ','ים'],k:0,m:'יוֹתֵר מִמַּאֲכָל אֶחָד'},
+ {r:'ספר',b:'סִפּוּר',p:['סִפּוּרִ','ים'],k:0,m:'יוֹתֵר מִסִּפּוּר אֶחָד'},
+ {r:'ספר',b:'סִפְרִיָּה',p:['מִ','סִּפְרִיָּה'],k:1,m:'מִתּוֹךְ סִפְרִיָּה'},
+ {r:'גדל',b:'מִגְדָּל',p:['הַ','מִּגְדָּל'],k:1,m:'מִגְדָּל אֶחָד, וַאֲנַחְנוּ מַכִּירִים אוֹתוֹ'},
+ {r:'גדל',b:'מִגְדָּל',p:['מִגְדָּלִ','ים'],k:0,m:'יוֹתֵר מִמִּגְדָּל אֶחָד'},
+ {r:'רכב',b:'רַכֶּבֶת',p:['בָּ','רַכֶּבֶת'],k:1,m:'בְּתוֹךְ הָרַכֶּבֶת'},
+ {r:'רכב',b:'רוֹכֵב',p:['רוֹכְבִ','ים'],k:0,m:'יוֹתֵר מֵרוֹכֵב אֶחָד'},
+ {r:'עבד',b:'עָבַד',p:['עָבַדְ','נוּ'],k:0,m:'אֲנַחְנוּ עָשִׂינוּ אֶת זֶה כָּל הַיּוֹם'},
+ {r:'עבד',b:'עֲבוֹדָה',p:['לָ','עֲבוֹדָה'],k:1,m:'אֶל הָעֲבוֹדָה'},
+ {r:'זכר',b:'זָכַר',p:['זָכַרְ','תִּי'],k:0,m:'אֲנִי לֹא שָׁכַחְתִּי'},
+ {r:'חשב',b:'מַחְשֵׁב',p:['הַ','מַּחְשְׁבִ','ים'],k:1,m:'כַּמָּה מַחְשְׁבִים, וַאֲנַחְנוּ מַכִּירִים אוֹתָם'},
+ {r:'שלח',b:'שָׁלַח',p:['שָׁלַחְ','תִּי'],k:0,m:'אֲנִי עָשִׂיתִי אֶת זֶה אֶתְמוֹל, עִם חֲבִילָה'},
+ {r:'סגר',b:'סָגַר',p:['סָגַרְ','נוּ'],k:0,m:'אֲנַחְנוּ עָשִׂינוּ אֶת זֶה אֶתְמוֹל, עִם הַשַּׁעַר'},
+ {r:'סגר',b:'סָגַר',p:['וְ','סָגַר'],k:1,m:'וְגַם סָגַר'},
+ {r:'פתח',b:'מַפְתֵּחַ',p:['לַ','מַּפְתֵּחַ'],k:1,m:'אֶל הַמַּפְתֵּחַ'},
+ {r:'פתח',b:'פָּתַח',p:['פָּתַחְ','תִּי'],k:0,m:'אֲנִי עָשִׂיתִי אֶת זֶה אֶתְמוֹל, עִם הַחַלּוֹן'},
+ {r:'שבר',b:'שֶׁבֶר',p:['שְׁבָרִ','ים'],k:0,m:'יוֹתֵר מִשֶּׁבֶר אֶחָד'}
+];
+/* a sentence that only one word of the family fits: [root, sentence, the word, two others] */
+const FITS=[
+ ['כתב','הַיֶּלֶד ___ אֶת שְׁמוֹ עַל הַדַּף.','כָּתַב','מִכְתָּב','כְּתִיבָה'],['כתב','קִבַּלְתִּי ___ מִסַּבָּא בַּדֹּאַר.','מִכְתָּב','כָּתַב','כְּתִיבָה'],
+ ['למד','אֶתְמוֹל דָּוִד ___ אֶת הַפָּרָשָׁה.','לָמַד','תַּלְמִיד','לִמּוּד'],['למד','הַמּוֹרֶה שָׁאַל, וְכָל ___ עָנָה.','תַּלְמִיד','לָמַד','לִמּוּד'],
+ ['שמר','לְיַד הַשַּׁעַר עוֹמֵד ___ חָזָק.','שׁוֹמֵר','שָׁמַר','שְׁמִירָה'],['שמר','אֶתְמוֹל הַכֶּלֶב ___ עַל הַבַּיִת.','שָׁמַר','מִשְׁמָר','שְׁמִירָה'],
+ ['אכל','אֶתְמוֹל יוֹסִי ___ תַּפּוּחַ.','אָכַל','אֲכִילָה','מַאֲכָל'],['אכל','יֵשׁ ___ חַם בַּסִּיר.','אֹכֶל','אָכַל','אֲכִילָה'],
+ ['ספר','לִפְנֵי הַשֵּׁנָה שָׁמַעְנוּ ___ יָפֶה.','סִפּוּר','מִסְפָּר','סִפְרִיָּה'],['ספר','הָלַכְנוּ אֶל ___ גְּדוֹלָה, מְלֵאָה סְפָרִים.','סִפְרִיָּה','מִסְפָּר','סִפּוּר'],
+ ['גדל','הַתִּינוֹק ___ וּכְבָר הוֹלֵךְ לְבַד.','גָּדַל','מִגְדָּל','גֹּדֶל'],['גדל','בָּנִינוּ ___ גָּבוֹהַּ מִקֻּבִּיּוֹת.','מִגְדָּל','גָּדַל','גֹּדֶל'],
+ ['רכב','עַל הַפַּסִּים נָסְעָה ___ אֲרֻכָּה.','רַכֶּבֶת','רֶכֶב','רוֹכֵב'],['רכב','דָּנִי ___ עַל הָאוֹפַנַּיִם שֶׁלּוֹ.','רוֹכֵב','רַכֶּבֶת','רֶכֶב'],
+ ['עבד','אַבָּא חָזַר אַחֲרֵי ___ קָשָׁה.','עֲבוֹדָה','עָבַד','עוֹבֵד'],['עבד','הַנַּגָּר ___ כָּל הַיּוֹם, וְהָיָה עָיֵף.','עָבַד','עֲבוֹדָה','מַעְבָּדָה'],
+ ['זכר','מֹשֶׁה ___ אֵיפֹה הַמַּפְתֵּחַ.','זָכַר','זִכָּרוֹן','זֵכֶר'],['זכר','יֵשׁ לוֹ ___ טוֹב: הוּא לֹא שׁוֹכֵחַ.','זִכָּרוֹן','זָכַר','זֵכֶר'],
+ ['חשב','הוּא ___ רֶגַע, וְאָז עָנָה.','חָשַׁב','מַחְשֵׁב','חֶשְׁבּוֹן'],['חשב','הַיּוֹם יֵשׁ שִׁעוּר ___: שְׁתַּיִם וְעוֹד שָׁלֹשׁ.','חֶשְׁבּוֹן','חָשַׁב','מַחֲשָׁבָה'],
+ ['שלח','הַדּוֹד ___ לָנוּ חֲבִילָה.','שָׁלַח','שֻׁלְחָן','מִשְׁלוֹחַ'],['שלח','שַׂמְנוּ צַלָּחוֹת עַל ___ נָקִי.','שֻׁלְחָן','שָׁלַח','מִשְׁלוֹחַ'],
+ ['סגר','אֶתְמוֹל יוֹסֵף ___ אֶת הַחַלּוֹן.','סָגַר','מִסְגֶּרֶת','סְגִירָה'],['סגר','שַׂמְנוּ אֶת הַצִּיּוּר בְּתוֹךְ ___ יָפָה.','מִסְגֶּרֶת','סָגַר','סוֹגֵר'],
+ ['פתח','צָרִיךְ ___ כְּדֵי לִפְתֹּחַ אֶת הַמַּנְעוּל.','מַפְתֵּחַ','פָּתַח','פֶּתַח'],['פתח','אֶתְמוֹל הָאִישׁ ___ אֶת הַדֶּלֶת.','פָּתַח','מַפְתֵּחַ','פְּתִיחָה'],
+ ['שבר','הַצַּעֲצוּעַ נָפַל, וְהוּא ___.','נִשְׁבַּר','שָׁבַר','שֶׁבֶר'],['שבר','בְּרֶגֶל הַכִּסֵּא יֵשׁ ___ קָטָן.','שֶׁבֶר','שָׁבַר','נִשְׁבַּר']
 ];
 const LGROUPS=[
  {id:'g1',name:'מ ל ס נ ר שׁ',ls:['מ','ל','ס','נ','ר','שׁ']},
@@ -1767,13 +1822,32 @@ function viewWords(m){
   }
 }
 
+/* The narrator reads a list of sentences [{text,first,n}] and says when each word starts: onWord(word number).
+   The desktop voice knows its own timing; a browser voice may report words, and if not, the time is estimated by length. */
+let NARR=0,PACE_K=1; /* PACE_K: how this browser voice compares with the estimate, learned from each sentence */
+async function narrate(list,o){
+  const me=++NARR,on=()=>me===NARR&&o.alive();hush();
+  if(OWN()){const V=OWN();let end=Promise.resolve();
+    list.forEach((s,k)=>{const say=sayName(s.text);end=V.say(say,{rate:o.rate,queue:k>0,onWord:i=>{if(on()&&i<s.n)o.onWord(s.first+i)}})});
+    await end;return on()}
+  for(const s of list){if(!on())return false;const say=sayName(s.text);let told=false,est=[],t0=0,guess=0;
+    const at=[];say.replace(/[^\s־]*[א-ת][^\s־]*/g,(w,i)=>{at.push(i);return w});
+    const len=x=>x.replace(/[^א-ת]/g,'').length+1.5,ws=say.match(/[^\s־]*[א-ת][^\s־]*/g)||[];
+    await new Promise(res=>{const u=new SpeechSynthesisUtterance(say);u.lang='he-IL';if(TTS.voice)u.voice=TTS.voice;u.rate=o.rate;
+      let done=false;const fin=()=>{if(done)return;done=true;if(t0&&guess&&!told&&on())PACE_K=Math.max(.3,Math.min(3,PACE_K*(Date.now()-t0)/guess));est.forEach(clearTimeout);clearTimeout(cap);res()},cap=setTimeout(fin,4000+say.length*300);
+      const mark=i=>{if(on()&&i>=0&&i<s.n)o.onWord(s.first+i)};
+      u.onstart=()=>{t0=Date.now();let t=0;ws.forEach((w,i)=>{est.push(setTimeout(()=>{if(!told)mark(i)},t));t+=len(w)*85/o.rate*PACE_K});guess=t};
+      u.onboundary=e=>{if(e.name&&e.name!=='word')return;told=true;let i=-1;at.forEach((a,k)=>{if(a<=e.charIndex)i=k});mark(i)};
+      u.onend=fin;u.onerror=fin;try{speechSynthesis.speak(u)}catch(e){fin()}})}
+  return on();
+}
 /* ---------- 5. fluency (repeated reading) ---------- */
 const FLU_GROUPS=[['','קטעי קריאה',''],['tehillim','פרקי תהילים','קוראים פרק בקול, והתוכנה מקשיבה ונותנת ציון. התוכנה מקבלת את קריאת השם הקדוש באדנות.'],
  ['gemara','משנה וגמרא','קטעים מברכות ומבבא מציעא, בניקוד מלא. בקטעי הארמית זיהוי הדיבור פחות מדויק, ולכן כדאי שהמבוגר יקשיב ויתקן את הסימון.']];
 function viewFluency(m){
   const list=()=>{
     stopAll();
-    m.innerHTML=`<header class="vh"><h2>שטף</h2><p>קוראים את אותו קטע שלוש או ארבע פעמים, ובכל פעם מודדים כמה מילים נקראו נכון בדקה. כך רואים שהקריאה נעשית מהירה ובטוחה יותר. עם "הקשבה אוטומטית" התוכנה מקשיבה לקריאה, מסמנת את הטעויות ונותנת ציון.</p></header>
+    m.innerHTML=`<header class="vh"><h2>שטף</h2><p>קוראים את אותו קטע שלוש או ארבע פעמים, ובכל פעם מודדים כמה מילים נקראו נכון בדקה. כך רואים שהקריאה נעשית מהירה ובטוחה יותר. ב"יחד עם הקריין" הקריין קורא וכל מילה מסומנת בזמן, ואז קוראים יחד ולבד. עם "הקשבה אוטומטית" התוכנה מקשיבה לקריאה, מסמנת את הטעויות ונותנת ציון.</p></header>
       ${FLU_GROUPS.map(([gid,gname,gnote])=>`<h3 class="sec-t" style="margin-top:18px">${gname}</h3>${gnote?`<p class="muted small" style="margin:-6px 0 12px">${gnote}</p>`:''}<div class="plist">${PASSAGES.filter(p=>(p.grp||'')===gid).sort((a,b)=>gid==='tehillim'?Number(a.id.slice(1))-Number(b.id.slice(1)):0).map(p=>{const at=S.flu[p.id]||[];const b=at.length?Math.max(...at.map(a=>a.w)):0;const n=p.text.split(/\s+/).length;
         return `<button type="button" class="pcard" data-p="${p.id}"><span class="lvl" aria-label="רמה ${p.lvl}">${[1,2,3,4,5].map(i=>`<i class="${i<=p.lvl?'on':''}"></i>`).join('')}</span><h3>${p.title}</h3>
         <span class="muted small">${n} מילים · ${at.length?`${at.length} קריאות · שיא ${b} מילים לדקה`:'עוד לא נקרא'}</span></button>`}).join('')}</div>`).join('')}
@@ -1801,7 +1875,7 @@ function viewFluency(m){
     let mode=S.fmode||'self';
     const HINT_SELF='לפני הקריאה: הקשה על מילה משמיעה אותה. בזמן הקריאה: המבוגר מקיש על מילה שנקראה בטעות, כדי לסמן אותה.';
     m.innerHTML=`<div class="row" style="margin-bottom:14px"><button class="btn ghost" id="back" type="button">→ כל הקטעים</button><h2 style="flex:1">${p.title}</h2></div>
-      <div class="seg" id="mseg"><button type="button" data-m="self">קריאה בקצב שלי</button><button type="button" data-m="acc">קריאה מואצת</button></div>
+      <div class="seg" id="mseg"><button type="button" data-m="self">קריאה בקצב שלי</button><button type="button" data-m="along">יחד עם הקריין</button><button type="button" data-m="acc">קריאה מואצת</button></div>
       <section class="desk stack">
        <div class="toolbar"><div class="row"><button class="btn primary lg" id="go" type="button">התחלת קריאה</button><span class="timer" id="clock">0:00</span></div>
         <div class="row" id="tools"><button class="chip" id="lis" type="button" data-voice hidden aria-pressed="${S.listen!==false}">${MIC} הקשבה אוטומטית</button>
@@ -1809,6 +1883,8 @@ function viewFluency(m){
          <button class="chip" id="rul" type="button" aria-pressed="false">סרגל שורה</button>
          <button class="chip" id="pace" type="button" aria-pressed="false">קצב מנחה</button>
          <label class="small muted" for="pw">מילים לדקה</label><select id="pw">${[15,20,30,40,50,60,80].map(v=>`<option ${v===(S.pw||30)?'selected':''}>${v}</option>`).join('')}</select></div></div>
+       <div class="row" id="along" hidden style="justify-content:space-between"><ol class="alsteps" id="alS">${['מקשיבים','קוראים יחד','קוראים לבד'].map((t,i)=>`<li><button type="button" data-s="${i+1}">${i+1}. ${t}</button></li>`).join('')}</ol>
+        <label class="small muted">קצב הקריין <select id="alR">${[[.55,'לאט מאוד'],[.68,'לאט'],[.82,'רגיל'],[.95,'מהיר']].map(([v,t])=>`<option value="${v}" ${v===(S.arate||.68)?'selected':''}>${t}</option>`).join('')}</select></label></div>
        <p class="note" id="hint"></p>
        <div class="paper read ptext" id="ptext"><div class="measure">${html}</div></div>
        <div class="row" id="rulNav" hidden><button class="btn" id="prevL" type="button">שורה קודמת</button><button class="btn primary" id="nextL" type="button">שורה הבאה</button><span class="muted small">אפשר גם עם החצים במקלדת</span></div>
@@ -1838,10 +1914,11 @@ function viewFluency(m){
     }
     const target=()=>{const b=baseRate();return b?Math.max(8,Math.min(250,Math.round(b*rap.f))):null};
     function setMode(v){
-      if(running)return;mode=v;S.fmode=v;save();setSeg($('#mseg'),v);resetText();$('#result').innerHTML='';
-      $('#tools').hidden=v==='acc';if(v==='acc'){if(ruler)$('#rul').click();if(pacer)stopPace()}
+      if(running)return;if(narrating)stopAlong();mode=v;S.fmode=v;save();setSeg($('#mseg'),v);resetText();$('#result').innerHTML='';
+      $('#tools').hidden=v!=='self';$('#along').hidden=v!=='along';$('#clock').hidden=v==='along';if(v!=='self'){if(ruler)$('#rul').click();if(pacer)stopPace()}
       const go=$('#go');go.disabled=false;
-      if(v==='self'){$('#hint').textContent=HINT_SELF;go.textContent='התחלת קריאה'}
+      if(v==='along')alStep(1);
+      else if(v==='self'){$('#hint').textContent=HINT_SELF;go.textContent='התחלת קריאה'}
       else{const t=target();
         if(!t){$('#hint').textContent='קודם קוראים את הקטע פעם אחת בקצב הרגיל ("קריאה בקצב שלי"). לפי הקריאה הזו נקבע הקצב שבו המילים נעלמות.';go.disabled=true}
         else $('#hint').textContent=`המילים ייעלמו אחת אחרי השנייה, בקצב של ${t} מילים לדקה. קוראים בקול ונשארים לפני המילים שנעלמות. בסוף עונים על שאלות, בלי הטקסט.`;
@@ -1851,6 +1928,7 @@ function viewFluency(m){
     function resetText(){words.forEach(w=>w.classList.remove('err','after','gone','pace','heard'))}
 
     box.onclick=e=>{const w=e.target.closest('.wd');if(!w||mode==='acc')return;const i=Number(w.dataset.i);
+      if(narrating){runAlong(sents.findIndex(s=>i>=s.first&&i<s.first+s.n));return}
       if(picking){endIdx=i+1;picking=false;words.forEach((x,j)=>x.classList.toggle('after',j>=endIdx));show(lastSec);return}
       if(running){errs.has(i)?errs.delete(i):errs.add(i);w.classList.toggle('err')}
       else if(fixing&&i<endIdx){errs.has(i)?errs.delete(i):errs.add(i);w.classList.toggle('err');show(lastSec,false)}
@@ -1872,7 +1950,29 @@ function viewFluency(m){
     function stopPace(){if(pacer){clearInterval(pacer);timers.delete(pacer)}pacer=null;$('#pace').setAttribute('aria-pressed','false');words.forEach(w=>w.classList.remove('pace'))}
     const tick=()=>{const s=Math.floor((Date.now()-t0)/1000);$('#clock').textContent=Math.floor(s/60)+':'+String(s%60).padStart(2,'0')};
 
-    $('#go').onclick=()=>{ mode==='acc'?runAcc():runSelf() };
+    $('#go').onclick=()=>{ mode==='acc'?runAcc():mode==='along'?(narrating?stopAlong():al===3?alone():runAlong(0)):(running||(withNarrator=false),runSelf()) };
+
+    /* Reading along with the narrator: listen and follow, read together, then read alone and see the difference.
+       A model of fluent reading before repeated reading is one of the better supported ways to build fluency. */
+    let al=1,narrating=false,withNarrator=false;const sents=[];
+    {let cur=null;$('.measure',box).textContent.trim().split(/(?<=[.!?:׃])\s+|(?<=[,;])\s+(?=(?:\S+\s+){3})/).forEach(t=>{const n=(t.match(/[^\s־]*[א-ת][^\s־]*/g)||[]).length;if(!n)return;
+      if(cur&&cur.n<3){cur.text+=' '+t;cur.n+=n}else sents.push(cur={text:t,first:cur?cur.first+cur.n:0,n})})}
+    function alStep(n){al=n;$$('#alS button').forEach(b=>{const k=Number(b.dataset.s);b.classList.toggle('did',k<n);if(k===n)b.setAttribute('aria-current','step');else b.removeAttribute('aria-current')});
+      const go=$('#go');go.textContent=['▶ הקריין קורא','▶ קוראים יחד','התחלת קריאה לבד'][n-1];
+      $('#hint').textContent=['מקשיבים לקריין, והאצבע עוברת על המילה שמסומנת. הקשה על מילה משמיעה אותה.','קוראים בקול יחד עם הקריין, ומנסים להישאר על המילה שמסומנת. אם קשה, בוחרים קצב איטי יותר.','עכשיו קוראים את הקטע לבד. בסוף רואים אם הקריאה השתפרה.'][n-1]}
+    function stopAlong(){NARR++;narrating=false;hush();words.forEach(w=>w.classList.remove('now'));const go=$('#go');go.classList.replace('warn','primary');alStep(al)}
+    async function runAlong(from){
+      if(!OWN()){loadVoices();if(!TTS.voice){$('#hint').textContent='אין במכשיר הזה קול עברי. בתוכנה למחשב יש קריין מובנה. אפשר גם שהמבוגר יקרא, והילד יעקוב.';warnVoice();return}}
+      narrating=true;$('#result').innerHTML='';resetText();const go=$('#go');go.textContent='עצירה';go.classList.replace('primary','warn');
+      const rate=Number($('#alR').value);S.arate=rate;save();const step=al;let last=null;
+      const ended=await narrate(sents.slice(Math.max(0,from)),{rate,alive:()=>narrating&&box.isConnected,onWord:i=>{if(last)last.classList.remove('now');last=words[i];if(!last)return;last.classList.add('now');
+        const r=last.getBoundingClientRect();if(r.top<90||r.bottom>innerHeight-60)last.scrollIntoView({block:'center',behavior:'smooth'})}});
+      if(!ended)return;
+      const A=S.along||(S.along={}),x=A[p.id]||(A[p.id]={n:0});x.n++;x.d=today();save();
+      stopAlong();if(step<3)alStep(step+1)}
+    function alone(){setMode('self');withNarrator=true;runSelf()}
+    $('#alS').onclick=e=>{const b=e.target.closest('button');if(!b)return;if(narrating)stopAlong();alStep(Number(b.dataset.s))};
+    $('#alR').onchange=()=>{S.arate=Number($('#alR').value);save();if(narrating)runAlong(0)};
 
     /* self-paced reading; with listening on, speech recognition marks the errors */
     let voiceSess=null,usedVoice=false,heardF='',heardP='',voiceNone=false;
@@ -1935,7 +2035,7 @@ function viewFluency(m){
       const e=[...errs].filter(i=>i<endIdx).length,n=endIdx;
       const wcpm=Math.round((n-e)/(sec/60)),accp=Math.round(100*(n-e)/Math.max(1,n));
       const arr=S.flu[p.id]||(S.flu[p.id]=[]);
-      const rec={d:today(),w:wcpm,a:accp,s:Math.round(sec*N/Math.max(1,n)),v:usedVoice?1:0};
+      const rec={d:today(),w:wcpm,a:accp,s:Math.round(sec*N/Math.max(1,n)),v:usedVoice?1:0};if(withNarrator)rec.al=1;
       if(isNew){arr.push(rec);award(accp>=95?3:accp>=90?2:1);if(usedVoice)stat('vread',accp>=95)} else if(arr.length) arr[arr.length-1]=rec;
       save();
       const prev=arr.length>1?arr[arr.length-2].w:null;
@@ -1945,6 +2045,8 @@ function viewFluency(m){
         <div class="res"><div class="tile"><b>${wcpm}</b><span>מילים נכונות לדקה</span></div>
         <div class="tile"><b>${n-e}/${n}</b><span>מילים נכונות</span></div><div class="tile"><b>${Math.round(sec)}</b><span>שניות</span></div></div>
         <p>${prev==null?'זו הקריאה הראשונה של הקטע. קראו אותו שוב, וראו איך הקריאה משתפרת.':wcpm>prev?`${pick(PRAISE)} שיפור של ${wcpm-prev} מילים לדקה מהקריאה הקודמת.`:'בקריאה הבאה נסו לקרוא קצת יותר ברצף.'}
+        ${withNarrator&&prev!=null?`<br><b>לפני הקריאה עם הקריין: ${prev} מילים לדקה. אחרי: ${wcpm}.</b>`:''}
+        ${!withNarrator&&accp<90?' אפשר לקרוא עכשיו "יחד עם הקריין", ואז לנסות שוב לבד.':''}
         ${accp<90?' כדאי לתרגל שוב את המילים שסומנו: הקישו עליהן כדי לשמוע אותן.':''}
         ${p.q&&arr.length>=2?' אחרי כמה קריאות כדאי לנסות גם "קריאה מואצת".':''}</p>
         ${usedVoice?`<p class="note">הטעויות סומנו לפי זיהוי דיבור, והוא יכול לטעות: לפעמים הוא "מתקן" מילה שנקראה לא נכון, ולפעמים לא מזהה מילה שנקראה נכון. המבוגר יכול לתקן את הסימון והציון יתעדכן.</p>
@@ -2269,9 +2371,9 @@ function readSeries(id){
 }
 /* ---------- 7. roots (morphology) ---------- */
 function viewRoots(m){
-  let mode='family',lastR=null;
+  let mode='family',lastR=null;const bag=new Map();
   m.innerHTML=`<header class="vh"><h2>שורשים</h2><p>בעברית, מילים מאותה משפחה בנויות מאותו שורש: שלוש אותיות שחוזרות בכולן, לפי הסדר. מי שמזהה את השורש קורא מהר יותר ומבין טוב יותר גם מילים חדשות. השלב מתאים לילדים שכבר קוראים מילים.</p></header>
-   <div class="seg" id="seg"><button type="button" data-m="family">משפחת מילים</button><button type="button" data-m="find">מצאו את השורש</button></div>
+   <div class="seg" id="seg"><button type="button" data-m="family">משפחת מילים</button><button type="button" data-m="find">מצאו את השורש</button><button type="button" data-m="apart">מפרקים מילה</button><button type="button" data-m="build">בונים מילה</button><button type="button" data-m="fits">איזו מילה מתאימה?</button></div>
    <section class="desk stack" id="stage"></section>`;
   const seg=$('#seg'),stage=$('#stage');
   seg.onclick=e=>{const b=e.target.closest('button');if(!b)return;mode=b.dataset.m;setSeg(seg,mode);round()};
@@ -2280,9 +2382,55 @@ function viewRoots(m){
   setSeg(seg,mode);round();
   function round(){
     stopAll();
+    if(mode==='apart'||mode==='build'){const x=fresh(LONG);return mode==='apart'?apart(x):build(x)}
+    if(mode==='fits')return fits(fresh(FITS));
     const key=choose(ROOTS.map(x=>'root:'+x.r),lastR);lastR=key;
     const R=ROOTS.find(x=>x.r===key.slice(5));
     mode==='family'?family(R):find(R);
+  }
+  /* every item once, in a new order, before any comes back */
+  function fresh(list){let q=bag.get(list);if(!q||!q.length)bag.set(list,q=shuffle(list.slice()));return q.pop()}
+  function won(fb,r,tries,say,html){stat('roots',tries===1);grade('root:'+r,tries===1);award(tries===1?2:1);speak(say);fb.className='feedback center ok';fb.innerHTML=`${pick(PRAISE)} ${html}`;nextBtn(fb,'הבא',round)}
+  const piecesHTML=x=>`<span class="read" style="font-weight:400">${x.p.map((t,i)=>i===x.k?`<b>${rootHTML(t,x.r)}</b>`:`<span class="muted">${t}</span>`).join(' + ')}</span>`;
+  const why=x=>x.p.filter((_,i)=>i!==x.k).map(t=>PIECE[t]).join('. ')+'.';
+  /* take a long word apart: tap what was added to the short word */
+  function apart(x){
+    const parts=x.p.map(clusters),cs=parts.flat(),add=new Set();let at=0,tries=0,done=false;parts.forEach((c,i)=>{c.forEach(()=>{if(i!==x.k)add.add(at);at++})});
+    const sel=new Set(),w=x.p.join('');
+    stage.innerHTML=`<p class="center">המילה הקצרה: <b class="read" style="font-size:1.4em">${sylHTML(x.b)}</b></p><p class="center">מה הוסיפו לה כאן? הקישו על האותיות שנוספו.</p>
+      <div class="rletters" id="rls">${cs.map((c,i)=>`<button type="button" class="rl" data-i="${i}" aria-pressed="false">${c.t}</button>`).join('')}</div>
+      <div class="row" style="justify-content:center"><button class="btn" id="hearW" type="button">שמיעת המילה</button><button class="btn good" id="chk" type="button" disabled>בדיקה</button></div><p class="feedback center" id="fb"></p>`;
+    $('#hearW').onclick=()=>speak(w);const btns=$$('#rls .rl');
+    btns.forEach(b=>b.onclick=()=>{if(done)return;const i=Number(b.dataset.i);sel.has(i)?sel.delete(i):sel.add(i);b.setAttribute('aria-pressed',sel.has(i));b.classList.remove('wrongs');$('#chk').disabled=!sel.size});
+    $('#chk').onclick=()=>{tries++;const fb=$('#fb'),bad=[...sel].filter(i=>!add.has(i)),miss=[...add].filter(i=>!sel.has(i));
+      btns.forEach((b,i)=>{b.classList.toggle('rights',sel.has(i)&&add.has(i));b.classList.toggle('wrongs',bad.includes(i))});
+      if(!bad.length&&!miss.length){done=true;$('#chk').disabled=true;return won(fb,x.r,tries,w,`${piecesHTML(x)}<br><span class="muted small">${why(x)}</span>`)}
+      bad.forEach(i=>{sel.delete(i);btns[i].setAttribute('aria-pressed','false')});$('#chk').disabled=!sel.size;fb.className='feedback center bad';
+      fb.textContent=bad.length?'האותיות באדום כבר היו במילה הקצרה. מה נוסף?':'נכון, ויש עוד אות שנוספה.'};
+  }
+  /* build a long word from pieces, by what it should say */
+  function build(x){
+    const others=shuffle(Object.keys(PIECE).filter(t=>!x.p.includes(t)&&!x.p.some(u=>PIECE[u]===PIECE[t]||PLURAL.has(u)&&PLURAL.has(t)))).slice(0,2),tiles=shuffle([...x.p,...others]),got=[];let tries=0,done=false;
+    stage.innerHTML=`<p class="center">המילה: <b class="read" style="font-size:1.4em">${sylHTML(x.b)}</b></p><p class="center">בנו ממנה מילה שאומרת:</p><p class="center read" style="font-size:1.35rem;letter-spacing:0" id="bM">${x.m} <button class="btn" id="bH" type="button" aria-label="שמיעה">🔊</button></p>
+      <div class="paper fam read" id="bW" style="min-height:92px;align-items:center" aria-live="polite"></div>
+      <div class="qopts" style="justify-content:center" id="bT">${tiles.map((t,i)=>`<button type="button" class="qopt" data-i="${i}">${t}</button>`).join('')}</div>
+      <div class="row" style="justify-content:center"><button class="btn" id="bX" type="button">מחיקה</button><button class="btn good" id="chk" type="button" disabled>בדיקה</button></div>
+      <details class="adult"><summary>רמז: מה כל חלק אומר</summary><ul>${tiles.filter(t=>PIECE[t]).map(t=>`<li><b class="read" style="font-size:1.2em">${t}</b> · ${PIECE[t]}</li>`).join('')}</ul></details><p class="feedback center" id="fb"></p>`;
+    const draw=()=>{$('#bW').innerHTML=got.length?`<span>${got.map(i=>tiles[i]).join('')}</span>`:'<span class="muted" style="font-size:1rem;font-family:var(--f-ui)">הקישו על החלקים לפי הסדר</span>';$$('#bT button').forEach((b,i)=>b.disabled=done||got.includes(i));$('#chk').disabled=done||!got.length;$('#bX').disabled=done||!got.length};draw();
+    $('#bH').onclick=()=>speak(x.m);$$('#bT button').forEach((b,i)=>b.onclick=()=>{got.push(i);$('#fb').textContent='';draw()});$('#bX').onclick=()=>{got.pop();draw()};
+    $('#chk').onclick=()=>{tries++;const fb=$('#fb'),g=got.map(i=>tiles[i]),w=x.p.join('');
+      if(g.join('')===w){done=true;draw();return won(fb,x.r,tries,w,`${piecesHTML(x)}<br><span class="muted small">${why(x)}</span>`)}
+      fb.className='feedback center bad';const extra=g.find(t=>!x.p.includes(t));
+      fb.textContent=extra?(PIECE[extra]?`${PIECE[extra]}. זה לא מה שחיפשנו.`:'נסו חלק אחר.'):g.length<x.p.length?'חסר עוד חלק. פתחו את הרמז.':'כל החלקים נכונים. עכשיו צריך את הסדר הנכון.'};
+  }
+  /* the word of the family that fits the sentence */
+  function fits([r,s,ans,...rest]){
+    let tries=0;const opts=shuffle([ans,...rest]),[a,b]=s.split('___');
+    stage.innerHTML=`<p class="center">כל המילים כאן מהשורש ${rootWord(r)}. איזו מהן מתאימה למשפט?</p>
+      <div class="paper read" style="font-size:1.6rem;text-align:center;padding:18px">${a}<span id="gap" style="display:inline-block;min-width:3.2em;border-bottom:3px solid var(--accent)">&nbsp;</span>${b}</div>
+      <div class="qopts" style="justify-content:center">${opts.map(o=>`<button type="button" class="qopt" data-a="${o}">${rootHTML(o,r)}</button>`).join('')}</div><p class="feedback center" id="fb"></p>`;
+    $$('.qopt',stage).forEach(x=>x.onclick=()=>{tries++;const fb=$('#fb');if(x.dataset.a===ans){x.classList.add('right');$$('.qopt',stage).forEach(y=>y.disabled=true);$('#gap').innerHTML=rootHTML(ans,r);won(fb,r,tries,a+ans+b,'המילה מתאימה למשפט.')}
+      else{x.classList.add('wrong','shake');x.disabled=true;fb.className='feedback center bad';fb.textContent='קראו את המשפט עם המילה הזאת. זה נשמע נכון?'}});
   }
   function family(R){
     const ws=shuffle(R.w),shown=ws.slice(0,2),ans=ws[2];
