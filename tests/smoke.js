@@ -55,7 +55,7 @@ const fails=[];const expect=(ok,what)=>{if(!ok)fails.push(what)};
   await p.reload();await p.waitForTimeout(2000);
   await p.screenshot({path:SH+'t3-home.png',fullPage:true});
   console.log('home groups:',await p.$$eval('.tgh',x=>x.map(e=>e.textContent)),'tools',await p.locator('.tools4 .tool').count());
-  expect(await p.locator('.tools4 .tool').count()===19,'19 tools on the home page');
+  expect(await p.locator('.tools4 .tool').count()===21,'21 tools on the home page');
   const go=async h=>{await p.goto(U+'#/ai/'+h);await p.waitForTimeout(350)};
   const choose=async(sel)=>{const [fc]=await Promise.all([p.waitForEvent('filechooser'),p.click(sel)]);await fc.setFiles([IMG]);await p.waitForTimeout(500)};
   // 8 profile first

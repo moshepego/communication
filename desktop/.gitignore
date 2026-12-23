@@ -2,3 +2,4 @@ node_modules/
 release/
 app/fonts/
 app/sdk.mjs
+app/asr/

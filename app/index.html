@@ -839,6 +839,15 @@ const MIC='<svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true"><r
 const VOICE_ERR={not_granted:'אין הרשאה להשתמש במיקרופון. אפשר לאשר אותה בתפריט ההרשאות של הדף, ובינתיים לסמן ידנית.',
   unavailable:'ההקשבה בעברית לא זמינה כאן. אפשר לסמן ידנית.',rate_limited:'ההקשבה תפוסה כרגע. נסו שוב בעוד רגע.',
   upstream_error:'הייתה תקלה בזיהוי הדיבור. נסו שוב.'};
+/* the desktop program's own ear, through the shell */
+function hubDictation(L){
+  const h={p:new Set(),f:new Set(),s:new Set()};let state='idle';const emit=(set,e)=>set.forEach(fn=>{try{fn(e)}catch(_){}});
+  const setState=(st,reason)=>{state=st;emit(h.s,reason?{state:st,reason}:{state:st})};const on=(k,fn)=>{h[k].add(fn);return()=>h[k].delete(fn)};
+  return {start(){setState('starting');L.start({onOpen:()=>{if(state==='starting')setState('listening')},onPartial:t=>emit(h.p,{text:t}),onFinal:t=>emit(h.f,{text:' '+t}),onEnd:r=>setState('idle',r||'stopped')});return Promise.resolve()},
+    async stop(){if(state==='idle')return;setState('finishing');await L.stop();setState('idle','stopped')},
+    active:()=>state!=='idle',onPartial:fn=>on('p',fn),onFinal:fn=>on('f',fn),
+    onState(fn){h.s.add(fn);if(state!=='idle')setTimeout(()=>fn({state}),0);return()=>h.s.delete(fn)}};
+}
 function nativeDictation(SR){
   const h={p:new Set(),f:new Set(),s:new Set()};let rec=null,want=false,state='idle',stopRes=[],lastErr=null;
   const emit=(set,e)=>set.forEach(fn=>{try{fn(e)}catch(_){}});
@@ -867,7 +876,8 @@ async function initVoice(){
       const d=await window.claude.use('dictation');if(d){VOICE.api=d;VOICE.kind='claude'}
     } else {
       const SR=window.SpeechRecognition||window.webkitSpeechRecognition;
-      if(SR){VOICE.api=nativeDictation(SR);VOICE.kind='native'}
+      if(HUB&&HUB.listen&&HUB.listen.local&&HUB.listen.local()){VOICE.api=hubDictation(HUB.listen);VOICE.kind='native'}
+      else if(SR){VOICE.api=nativeDictation(SR);VOICE.kind='native'}
     }
   }catch(e){}
   VOICE.ready=true;voiceUI();

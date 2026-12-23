@@ -1,7 +1,7 @@
 {
   "name": "medabrim-korim",
   "productName": "מדברים וקוראים בקלות",
-  "version": "1.0.3",
+  "version": "1.1.0",
   "description": "תרגול דיבור, שפה וקריאה בעברית לילדים",
   "homepage": "https://github.com/moshepego/communication",
   "author": {
@@ -26,6 +26,7 @@
     "@fontsource-variable/noto-serif-hebrew": "^5.2.6",
     "@fontsource-variable/rubik": "^5.2.6",
     "@fontsource/alef": "^5.2.6",
+    "@huggingface/transformers": "^4.3.2",
     "electron": "^45.6.1",
     "electron-builder": "^26.18.0",
     "esbuild": "^0.25.0"

@@ -40,4 +40,51 @@ esbuild.buildSync({
   minify: true, outfile: path.join(APP, 'sdk.mjs'), legalComments: 'none', logLevel: 'warning'
 });
 if (!fs.existsSync(path.join(APP, 'index.html'))) throw new Error('app/index.html is missing');
-console.log('ready: fonts and AI library inside the program');
+
+// The ear: Hebrew speech recognition that runs on the computer. The model files are fetched once, from a fixed
+// revision, and checked against their SHA-256.
+const ASR = path.join(APP, 'asr');
+const MODEL = 'https://huggingface.co/itayinbar/Ozen-v1/resolve/82aae03decb5592029922ea15e19ed96d1e8ece3/';
+const FILES = {
+  'config.json': 'a3f96d173c407fa77cdf53387a85a298624187d42f0b555568441669b2727e07',
+  'generation_config.json': '22cf01aa0a13c17e770900fa3d1b47a9b3792956d57b83699bf0296436eaa496',
+  'preprocessor_config.json': '994838f1fa6462c8b9b3c90edada831f11f3dd8b4664634e18f4694d005c9dbf',
+  'special_tokens_map.json': '82d96d7a9e6ced037f12394b7ea6a5b02e6ca87e0d11edaa8d60d9be857ce7db',
+  'tokenizer.json': '050f0aff338e5779ebe80f25c760da76857e009dc17c2caef8424d613ee7dbfa',
+  'tokenizer_config.json': '4243a2d70dea539f5d1c296409945fa421a4da19b69158becd9ab4b2eeaaaedf',
+  'onnx/encoder_model_fp16.onnx': 'ec63a2dab9fe408baab3d7f16bf8316e7988c8982ba86f427354fb4a3b8b613b',
+  'onnx/decoder_model_merged.onnx': 'e490fa4dd2f15b859ad5b7c94c3fdbe819262bebd18680a7742fed1ec863386b'
+};
+const sha = b => require('node:crypto').createHash('sha256').update(b).digest('hex');
+async function get(name, want) {
+  const to = path.join(ASR, 'model', name);
+  if (fs.existsSync(to) && sha(fs.readFileSync(to)) === want) return;
+  for (let i = 1; ; i++) {
+    try {
+      const r = await fetch(MODEL + name);
+      if (!r.ok) throw new Error('HTTP ' + r.status);
+      const b = Buffer.from(await r.arrayBuffer());
+      if (sha(b) !== want) throw new Error('the file does not match its checksum');
+      fs.mkdirSync(path.dirname(to), { recursive: true });
+      fs.writeFileSync(to, b);
+      return;
+    } catch (e) {
+      if (i === 4) throw new Error(`could not get ${name}: ${e.message}`);
+      await new Promise(done => setTimeout(done, i * 3000));
+    }
+  }
+}
+(async () => {
+  fs.mkdirSync(ASR, { recursive: true });
+  esbuild.buildSync({
+    entryPoints: [path.join(__dirname, '..', 'src', 'asr', 'worker.mjs')], bundle: true, format: 'esm', platform: 'browser', minify: true,
+    conditions: ['onnxruntime-web-use-extern-wasm'], nodePaths: [NM], outfile: path.join(ASR, 'worker.mjs'), legalComments: 'none', logLevel: 'warning'
+  });
+  const ort = [path.join(NM, '@huggingface', 'transformers', 'node_modules', 'onnxruntime-web', 'dist'), path.join(NM, 'onnxruntime-web', 'dist')].find(p => fs.existsSync(p));
+  const used = new Set(fs.readFileSync(path.join(ASR, 'worker.mjs'), 'utf8').match(/ort-wasm-simd-threaded[a-z.]*\.(?:mjs|wasm)/g));
+  if (!used.size) throw new Error('the speech engine files were not found');
+  for (const f of [...used]) used.add(f.replace(/\.mjs$/, '.wasm'));
+  for (const f of used) fs.copyFileSync(path.join(ort, f), path.join(ASR, f));
+  for (const [name, want] of Object.entries(FILES)) await get(name, want);
+  console.log('ready: fonts, AI library and Hebrew speech recognition inside the program (' + [...used].join(', ') + ')');
+})().catch(e => { console.error(e); process.exit(1); });

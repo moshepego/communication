@@ -155,9 +155,12 @@ const heard=s=>(s.fin+' '+s.part).trim();
 /* in the desktop program the browser's speech recognition has no service behind it */
 const SRC=DESK?null:(window.SpeechRecognition||window.webkitSpeechRecognition);
 const listen={
-  ok:()=>!!(LISTEN.d||(!IN_CLAUDE&&SRC)),
+  ok:()=>!!(LISTEN.d||(!IN_CLAUDE&&SRC)||(EAR.can&&!EAR.bad)),
+  local:()=>EAR.can&&!EAR.bad,
   start(o){
-    o=o||{};const s=LISTEN.s={fin:'',part:'',on:true,onText:o.onText,onEnd:o.onEnd};
+    o=o||{};const old=LISTEN.s;if(old&&old.on&&old.finish){old.on=false;old.onText=null;old.finish()}
+    const s=LISTEN.s={fin:'',part:'',on:true,onText:o.onText,onEnd:o.onEnd,onPartial:o.onPartial,onFinal:o.onFinal,onOpen:o.onOpen};
+    if(EAR.can&&!EAR.bad)return ear.start(s);
     if(LISTEN.d){LISTEN.d.start().catch(e=>{s.on=false;toast(e&&e.code==='not_granted'?'לא ניתן אישור למיקרופון.':'המיקרופון לא נפתח. נסו שוב.',3500);s.onEnd&&s.onEnd()});return true}
     if(!SRC)return false;
     try{const r=LISTEN.sr=new SRC();r.lang='he-IL';r.continuous=true;r.interimResults=true;
@@ -168,6 +171,7 @@ const listen={
   },
   async stop(){
     const s=LISTEN.s;if(!s)return '';
+    if(s.finish){s.on=false;return await s.finish()}
     if(LISTEN.d){s.on=false;try{await LISTEN.d.stop()}catch(e){}return heard(s)}
     const r=LISTEN.sr;if(!r)return heard(s);
     return await new Promise(res=>{r._done=res;s.on=false;try{r.stop()}catch(e){res(heard(s))}setTimeout(()=>res(heard(s)),2500)});
@@ -356,7 +360,7 @@ function viewHome(v){
   const rdStat=rd?`<span>⭐ ${rd.stars} כוכבים</span><span>🗓️ השבוע: ${rd.daysThisWeek} ימים</span>${rd.streak>1?`<span>🔥 ${rd.streak} ימים ברצף</span>`:''}`:'<span>נטען…</span>';
   v.innerHTML=`
   <section class="hero" aria-labelledby="hT">
-    <div class="hi"><span class="ava" id="hAva"></span><div><div class="date">${esc(hebDate())}</div><h1 id="hT">${hello()}, <bdi id="hName"></bdi>!</h1><p>במה מתרגלים היום? בוחרים עולם:</p></div></div>
+    <div class="hi"><span class="ava" id="hAva"></span><div><div class="date">${esc(hebDate())}</div><h1 id="hT">${hello()}, <bdi id="hName"></bdi>!</h1><p>במה מתרגלים היום?</p></div><a class="btn go1" href="#/today">▶ מתחילים את תרגול היום</a></div>
     <div class="doors">
       <a class="door speak" href="#/speak">${ART_SPEAK}<span class="tag">🗣️ דיבור ושפה</span><h2>מדברים בקלות</h2>
         <p>הגייה נכונה של צלילים, אוצר מילים, הבנה, סיפור ודיבור רגוע, עם שיעורי בית ומעקב.</p>
@@ -400,6 +404,7 @@ function viewKids(v){
     ${IN_CLAUDE?'':`<section class="card stack" style="margin-top:22px"><h2>💾 גיבוי ושחזור</h2>
       <p class="muted" style="margin:0">כל הילדים וכל ההתקדמות שמורים ${DESK?'בתוכנה, במחשב הזה':'בדפדפן, במכשיר הזה'}. כדאי לשמור גיבוי בקובץ מדי פעם: כך אפשר לשחזר אחרי פרמוט, או להעביר למחשב אחר.</p>
       <div class="row"><button class="btn pri" id="bkSave" type="button">💾 שמירת גיבוי לקובץ</button><button class="btn" id="bkLoad" type="button">📂 שחזור מקובץ גיבוי</button><input type="file" id="bkFile" accept=".json,application/json" hidden></div>
+      <label class="small" style="display:block;margin-top:10px">סיסמה לגיבוי (לא חובה)<br><input class="inp" type="password" id="bkPw" autocomplete="new-password" maxlength="100" dir="auto"></label><p class="small muted" style="margin:4px 0 0">עם סיסמה, רק מי שיודע אותה יכול לפתוח את הקובץ. אין דרך לשחזר סיסמה שנשכחה.</p>
       <p class="small muted" style="margin:0">הגיבוי לא כולל את מפתח ה-AI.</p></section>`}`;
   const g=$('#kGrid');
   R.order.forEach(id=>{
@@ -418,22 +423,37 @@ function viewKids(v){
   if(editing)kidForm($('#kForm'),editing==='new'?null:editing);
   if($('#bkSave')){$('#bkSave').onclick=backupSave;$('#bkLoad').onclick=()=>$('#bkFile').click();$('#bkFile').onchange=e=>{const f=e.target.files[0];if(f)backupLoad(f);e.target.value=''}}
 }
-/* backup: every saved key except the AI key, in one file */
-function backupSave(){
+/* backup: every saved key except the AI key, in one file; with a password, the file is encrypted (AES-GCM, key by PBKDF2) */
+const b64=u=>{let s='';const a=new Uint8Array(u);for(let i=0;i<a.length;i+=8192)s+=String.fromCharCode.apply(null,a.subarray(i,i+8192));return btoa(s)};
+const unb64=s=>Uint8Array.from(atob(s),c=>c.charCodeAt(0));
+async function bkKey(pw,salt){const k=await crypto.subtle.importKey('raw',new TextEncoder().encode(pw.normalize('NFC')),'PBKDF2',false,['deriveKey']);
+  return crypto.subtle.deriveKey({name:'PBKDF2',hash:'SHA-256',salt,iterations:600000},k,{name:'AES-GCM',length:256},false,['encrypt','decrypt'])}
+async function lockBackup(b,pw){const salt=crypto.getRandomValues(new Uint8Array(16)),iv=crypto.getRandomValues(new Uint8Array(12));
+  const c=await crypto.subtle.encrypt({name:'AES-GCM',iv},await bkKey(pw,salt),new TextEncoder().encode(JSON.stringify(b)));
+  return {app:'medabrim-korim',v:2,locked:true,salt:b64(salt),iv:b64(iv),c:b64(c)}}
+async function openBackup(b,pw){const t=await crypto.subtle.decrypt({name:'AES-GCM',iv:unb64(b.iv)},await bkKey(pw,unb64(b.salt)),unb64(b.c));return JSON.parse(new TextDecoder().decode(t))}
+async function backupSave(){
   const data={};for(let i=0;i<localStorage.length;i++){const k=localStorage.key(i);if(k&&k!==KEYK)data[k]=localStorage.getItem(k)}
   const d=new Date(),stamp=d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');
-  const blob=new Blob([JSON.stringify({app:'medabrim-korim',v:1,date:stamp,data},null,1)],{type:'application/json'});
-  const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download='גיבוי מדברים וקוראים '+stamp+'.json';document.body.appendChild(a);a.click();
-  later(()=>{URL.revokeObjectURL(a.href);a.remove()},2000);toast('הגיבוי נשמר');
+  let out={app:'medabrim-korim',v:1,date:stamp,data};const pw=$('#bkPw')?$('#bkPw').value:'';
+  if(pw){if(pw.length<8){toast('בסיסמה צריך להיות 8 תווים לפחות.',3500);return}
+    try{out=await lockBackup(out,pw)}catch(e){toast('אי אפשר לנעול את הגיבוי בדפדפן הזה. הגיבוי לא נשמר.',4000);return}}
+  const blob=new Blob([JSON.stringify(out,null,1)],{type:'application/json'});
+  const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download='גיבוי מדברים וקוראים '+stamp+(pw?' נעול':'')+'.json';document.body.appendChild(a);a.click();
+  later(()=>{URL.revokeObjectURL(a.href);a.remove()},2000);toast(pw?'הגיבוי הנעול נשמר. בלי הסיסמה אי אפשר לפתוח אותו.':'הגיבוי נשמר',pw?4500:undefined);
 }
-function backupLoad(file){
-  const rd=new FileReader();
-  rd.onload=()=>{let b;try{b=JSON.parse(rd.result)}catch(e){toast('הקובץ הזה אינו גיבוי תקין.',3500);return}
-    if(!b||b.app!=='medabrim-korim'||!b.data||typeof b.data!=='object'){toast('הקובץ הזה אינו גיבוי של התוכנה.',3500);return}
-    if(!confirm(`לשחזר את הגיבוי מ־${b.date||'?'}? כל מה ששמור עכשיו יוחלף במה שבגיבוי.`))return;
-    const keep=getKey();try{localStorage.clear();Object.entries(b.data).forEach(([k,v])=>{if(typeof v==='string'&&k!==KEYK)localStorage.setItem(k,v)});if(keep)localStorage.setItem(KEYK,keep)}catch(e){toast('השחזור נכשל.',3500);return}
-    location.hash='#/';location.reload()};
-  rd.readAsText(file);
+async function backupLoad(file){
+  let b;try{b=JSON.parse(await file.text())}catch(e){toast('הקובץ הזה אינו גיבוי תקין.',3500);return}
+  if(b&&b.app==='medabrim-korim'&&b.locked){const f=$('#bkPw'),pw=f?f.value:'';
+    if(!pw){toast('הגיבוי נעול. כותבים את הסיסמה בשדה, ובוחרים שוב את הקובץ.',4500);if(f)f.focus();return}
+    try{b=await openBackup(b,pw)}catch(e){toast('הסיסמה אינה נכונה, או שהקובץ פגום.',4000);return}}
+  if(!b||b.app!=='medabrim-korim'||!b.data||typeof b.data!=='object'){toast('הקובץ הזה אינו גיבוי של התוכנה.',3500);return}
+  if(!confirm(`לשחזר את הגיבוי מ־${b.date||'?'}? כל מה ששמור עכשיו יוחלף במה שבגיבוי.`))return;
+  const was={};for(let i=0;i<localStorage.length;i++){const k=localStorage.key(i);was[k]=localStorage.getItem(k)}
+  const put=o=>{localStorage.clear();Object.entries(o).forEach(([k,v])=>{if(typeof v==='string')localStorage.setItem(k,v)})};
+  const now=Object.assign({},b.data);delete now[KEYK];if(was[KEYK])now[KEYK]=was[KEYK];
+  try{put(now)}catch(e){try{put(was)}catch(e2){}toast('השחזור נכשל. מה שהיה שמור נשאר.',4000);return}
+  location.hash='#/';location.reload();
 }
 function kidForm(box,id){
   const k=id?R.kids[id]:{name:'',ava:AVAS[R.order.length%AVAS.length],age:'',grade:''};let ava=k.ava;
@@ -474,6 +494,7 @@ function viewAI(v){
       <div id="tab"></div></div>`;
   $('#aiKid').textContent=k?k.name:'';
   const t=$('#tab');
+  const nv=$('.studio .tabs'),cu=nv&&nv.querySelector('[aria-current=page]');if(cu&&nv.scrollWidth>nv.clientWidth+4){const x=cu.getBoundingClientRect(),y=nv.getBoundingClientRect();nv.scrollLeft+=x.left+x.width/2-(y.left+y.width/2)}
   if(!NO_AI_OK.has(tab)&&!aiOk()){noAI(t);return}
   (TABFN[tab]||tabGen)(t);
 }

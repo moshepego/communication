@@ -249,6 +249,64 @@ function meterRun(stage,o,api){
   }
 }
 
+/* ---------- fluency: the melody of the voice (question goes up, telling goes down) ---------- */
+/* the pitch of one frame in Hz, or 0 when there is no clear voice: normalized autocorrelation (McLeod) */
+function pitchOf(b,rate){
+  const n=b.length;let e=0;for(const v of b)e+=v*v;if(Math.sqrt(e/n)<.006)return 0;
+  const lo=Math.floor(rate/650),hi=Math.min(n>>1,Math.ceil(rate/75)),d=new Float32Array(hi+2);
+  for(let t=lo-1;t<=hi+1;t++){let ac=0,m=0;for(let i=0;i<n-t;i++){ac+=b[i]*b[i+t];m+=b[i]*b[i]+b[i+t]*b[i+t]}d[t]=m?2*ac/m:0}
+  let top=0;for(let t=lo;t<=hi;t++)if(d[t]>top)top=d[t];if(top<.75)return 0;
+  for(let t=lo;t<=hi;t++)if(d[t]>=top*.93&&d[t]>=d[t-1]&&d[t]>=d[t+1]){const den=d[t-1]-2*d[t]+d[t+1];return rate/(t+(den?(d[t-1]-d[t+1])/(2*den):0))}
+  return 0;
+}
+/* how many semitones the voice went up (+) or down (-): the whole way for a siren, the ending for a sentence */
+function melodyMove(hz,siren){
+  const st=hz.map(h=>12*Math.log2(h/100)),n=st.length;if(n<8)return null;
+  const sm=st.map((v,i)=>{const w=st.slice(Math.max(0,i-2),i+3).sort((x,y)=>x-y);return w[w.length>>1]});
+  const med=(x,y)=>{const w=sm.slice(Math.floor(n*x),Math.max(Math.floor(n*x)+1,Math.ceil(n*y))).sort((p,q)=>p-q);return w[w.length>>1]};
+  return siren?med(.8,1)-med(0,.2):med(.85,1)-med(.3,.7);
+}
+const MELODY=[['up',1,'😮','אוֹאָה!','הַקּוֹל עוֹלֶה, כְּמוֹ מַדְרֵגוֹת לְמַעְלָה.'],['down',1,'🛝','אָאָאוֹ…','הַקּוֹל יוֹרֵד, כְּמוֹ מַגְלֵשָׁה.'],
+ ['up',0,'🏠','אַבָּא בַּבַּיִת?','שׁוֹאֲלִים: הַקּוֹל עוֹלֶה בַּסּוֹף.'],['down',0,'🏠','אַבָּא בַּבַּיִת.','מְסַפְּרִים: הַקּוֹל יוֹרֵד בַּסּוֹף.'],
+ ['up',0,'🐕','הַכֶּלֶב יָשֵׁן?','שׁוֹאֲלִים: הַקּוֹל עוֹלֶה בַּסּוֹף.'],['down',0,'🐕','הַכֶּלֶב יָשֵׁן.','מְסַפְּרִים: הַקּוֹל יוֹרֵד בַּסּוֹף.'],
+ ['up',0,'🍎','רוֹצִים תַּפּוּחַ?','שׁוֹאֲלִים: הַקּוֹל עוֹלֶה בַּסּוֹף.'],['down',0,'🍎','רוֹצִים תַּפּוּחַ.','מְסַפְּרִים: הַקּוֹל יוֹרֵד בַּסּוֹף.'],
+ ['up',0,'🚌','הָאוֹטוֹבּוּס הִגִּיעַ?','שׁוֹאֲלִים: הַקּוֹל עוֹלֶה בַּסּוֹף.'],['down',0,'🚌','הָאוֹטוֹבּוּס הִגִּיעַ.','מְסַפְּרִים: הַקּוֹל יוֹרֵד בַּסּוֹף.']];
+function melodyRun(stage,o,api){
+  const N=Math.min(o.n,MELODY.length);let i=0,ctx=null,an=null;
+  stage.innerHTML=`<div class="card center stack" style="justify-items:center"><div class="pic" style="font-size:64px">🎶</div><h3>נגינת הקול</h3><p class="muted">כששואלים, הקול עולה בסוף. כשמספרים, הוא יורד. הקו על המסך מצייר את הקול שלכם.</p><button class="btn pri lg" id="mlGo" type="button">🎙️ להפעיל מיקרופון</button><p class="fb no" id="mlE"></p></div>`;
+  $('#mlGo').onclick=async()=>{
+    try{const st=await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:false,noiseSuppression:false,autoGainControl:false}});MEDIA=st;
+      ctx=new (window.AudioContext||window.webkitAudioContext)();an=ctx.createAnalyser();an.fftSize=2048;ctx.createMediaStreamSource(st).connect(an);next()}
+    catch(e){$('#mlE').textContent='המיקרופון לא נפתח כאן. אפשר לתרגל בלי הציור: המבוגר מקשיב ומסמן.';later(()=>{an=null;next()},1500)}};
+  /* a humming example that glides the right way */
+  function hum(up){try{const c=ctx||(ctx=new (window.AudioContext||window.webkitAudioContext)()),t=c.currentTime,os=c.createOscillator(),g=c.createGain();
+    os.type='triangle';os.frequency.setValueAtTime(up?200:330,t);os.frequency.setValueAtTime(up?200:330,t+.35);os.frequency.exponentialRampToValueAtTime(up?360:180,t+1.1);
+    g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(.22,t+.06);g.gain.setValueAtTime(.22,t+1);g.gain.linearRampToValueAtTime(0,t+1.2);os.connect(g).connect(c.destination);os.start(t);os.stop(t+1.25)}catch(e){}}
+  function next(){
+    if(i>=N){try{ctx&&ctx.close()}catch(e){}return api.end()}api.round(i,N);const T=MELODY[i],up=T[0]==='up',me=RUN.tok;let tries=0,busy=false,done=false;
+    stage.innerHTML=`<div class="pcard"><div class="pic">${T[2]}</div><div class="word">${T[3]}</div><p class="q">${up?'⤴️':'⤵️'} ${T[4]}</p>
+      <canvas id="mlC" width="640" height="170" dir="ltr" role="img" aria-label="ציור של גובה הקול" style="width:100%;max-width:640px;background:var(--card,#fff);border-radius:14px;border:1px solid var(--line,#ddd)" ${an?'':'hidden'}></canvas></div>
+      <p class="fb" id="mlF" aria-live="polite"></p><div class="row center"><button class="btn" id="mlS" type="button">🎵 שמיעת המנגינה</button>${an?'<button class="btn pri lg" id="mlR" type="button">🎙️ אני אומר</button>':''}<button class="btn" id="mlK" type="button">דילוג</button></div><div id="mlM"></div>`;
+    const F=$('#mlF'),finish=p=>{if(done)return;done=true;api.score(p);i++;later(next,1500)};
+    $('#mlS').onclick=()=>{if(!busy)hum(up)};$('#mlK').onclick=()=>{if(done)return;done=true;i++;next()};
+    if(!an){marker($('#mlM'),finish,['הצליח','בערך','עוד לא']);return}
+    const cv=$('#mlC'),g=cv.getContext('2d'),ink=getComputedStyle(cv).color;
+    const draw=(hz,W)=>{g.clearRect(0,0,640,170);if(!hz.length)return;const s=hz.map(h=>Math.log2(h[1]/90)/Math.log2(7));g.strokeStyle=ink;g.lineWidth=7;g.lineCap=g.lineJoin='round';g.beginPath();
+      hz.forEach((h,k)=>{const x=12+616*Math.min(1,h[0]/W),y=158-146*Math.max(0,Math.min(1,s[k]));if(!k||h[0]-hz[k-1][0]>.25)g.moveTo(x,y);else g.lineTo(x,y)});g.stroke()};
+    $('#mlR').onclick=()=>{if(busy||done)return;busy=true;try{speechSynthesis.cancel()}catch(e){}if(ctx.state==='suspended')ctx.resume();
+      F.className='fb';F.textContent='מקשיב…';$('#mlR').disabled=true;const buf=new Float32Array(2048),hz=[],t0=performance.now();let lastV=0;
+      (function loop(){if(RUN.tok!==me||done)return;const t=(performance.now()-t0)/1000;an.getFloatTimeDomainData(buf);const h=pitchOf(buf,ctx.sampleRate);
+        if(h){hz.push([t,h]);lastV=t}draw(hz.map(x=>[x[0]-hz[0][0],x[1]]),3);
+        if(t>7||(hz.length>=8&&t-lastV>.7)){busy=false;$('#mlR').disabled=false;judge(hz.map(x=>x[1]));return}
+        requestAnimationFrame(loop)})()};
+    function judge(hz){const mv=melodyMove(hz,!!T[1]);
+      if(mv===null){F.className='fb no';F.textContent='לא שמעתי מספיק. מתקרבים למיקרופון ומנסים שוב.';return}
+      tries++;if(up?mv>=2:mv<=-1){F.className='fb ok';F.textContent=pick(PRAISE)+(up?' הקול עלה!':' הקול ירד!');return finish(tries===1?1:.5)}
+      F.className='fb no';if(tries>=3){F.textContent='ניסיון יפה! ממשיכים הלאה.';return finish(.25)}
+      F.textContent=up?'עכשיו הקול לא עלה. שומעים את המנגינה, ומנסים שוב גבוה יותר בסוף.':'עכשיו הקול לא ירד. שומעים את המנגינה, ומנסים שוב נמוך יותר בסוף.';later(()=>{if(!busy&&!done)hum(up)},900)}
+  }
+}
+
 /* ---------- AI-made pairs for a confusion the adult chose ---------- */
 function customPairs(stage,o,api){
   const P=(o.pairs||[]).filter(p=>p&&p.a&&p.b&&p.a.w&&p.b.w).slice(0,20),N=Math.min(o.n||10,P.length*2);let i=0;next();
@@ -270,7 +328,7 @@ addModes('understand',[['wh','מי? מה? איפה? למה?','שומעים מש�
 addModes('grammar',[['order','סדר המילים','מסדרים מילים למשפט נכון.'],['tense','עבר, הווה ועתיד','אתמול, עכשיו ומחר: משלימים את המילה הנכונה.'],
   ['prep','איפה זה?','על, מתחת, בתוך וליד.'],['poss','שלי, שלך, שלו','הספר שלי הוא ספרי: אומרים במילה אחת.']],{order:orderRun,tense:tenseRun,prep:prepRun,poss:possRun});
 addModes('social',[['role','משחק תפקידים','במכולת, בחדר, בטלפון עם סבא: הילד עונה במילים שלו.']],{role:roleRun});
-addModes('fluency',[['meter','מד קול ונשיפה','פס על המסך מראה כמה חזק הקול, וכמה זמן מחזיקים צליל ארוך.']],{meter:meterRun});
+addModes('fluency',[['meter','מד קול ונשיפה','פס על המסך מראה כמה חזק הקול, וכמה זמן מחזיקים צליל ארוך.'],['melody','נגינת הקול','שואלים והקול עולה, מספרים והקול יורד. קו על המסך מצייר את הקול.']],{meter:meterRun,melody:melodyRun});
 INTRO.words+=' יש כאן גם חידות, תיאור דברים, ומשחקי הפכים ומילים דומות נגד השעון.';
 
 /* ---------- what the shell can read and ask ---------- */
@@ -282,4 +340,3 @@ HUB_API.series=id=>{const k=STORE.kids[id||STORE.cur];if(!k)return null;const s=
   return JSON.parse(JSON.stringify({sessions:s.sess.map(x=>({d:x.d,a:x.a,area:(ACTS[x.a]||{}).t||x.a,l:x.l,p:x.p,t:x.t,hw:!!x.hw})),
     artic:Object.keys(s.artic).map(id=>({sound:SND[id]?SND[id].name:id,lvl:s.artic[id].lvl,h:s.artic[id].h})),
     probe:s.probe||null,errs:(s.errs||[]).slice(-200),best:{sustain:(s.x||{}).sus||0,memory:(s.x||{}).memL||0}}))};
-if(location.hash&&location.hash!=='#home')route();

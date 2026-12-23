@@ -118,15 +118,22 @@ function checkUpdates(manual) {
 }
 
 ipcMain.on('app-version', e => { e.returnValue = app.getVersion(); });
+ipcMain.on('asr-ready', e => { e.returnValue = ['worker.mjs', 'model/onnx/encoder_model_fp16.onnx', 'model/onnx/decoder_model_merged.onnx'].every(f => fs.existsSync(path.join(APP_DIR, 'asr', f))); });
+
+/* the page is isolated (these headers), so the speech model may use several processor cores */
+const TYPES = { '.html': 'text/html; charset=utf-8', '.css': 'text/css; charset=utf-8', '.mjs': 'text/javascript', '.js': 'text/javascript', '.json': 'application/json', '.wasm': 'application/wasm', '.woff2': 'font/woff2' };
+const ISOLATED = { 'Cross-Origin-Opener-Policy': 'same-origin', 'Cross-Origin-Embedder-Policy': 'require-corp', 'Cross-Origin-Resource-Policy': 'same-origin' };
 
 app.whenReady().then(() => {
-  protocol.handle('app', req => {
+  protocol.handle('app', async req => {
     const u = new URL(req.url);
     let p = decodeURIComponent(u.pathname);
     if (!p || p === '/') p = '/index.html';
     const file = path.normalize(path.join(APP_DIR, p));
     if (!file.startsWith(APP_DIR + path.sep)) return new Response('not found', { status: 404 });
-    return net.fetch(pathToFileURL(file).toString());
+    if (!fs.existsSync(file)) return new Response('not found', { status: 404 });
+    const res = await net.fetch(pathToFileURL(file).toString());
+    return new Response(res.body, { status: res.status, headers: { 'Content-Type': TYPES[path.extname(file)] || 'application/octet-stream', ...ISOLATED } });
   });
   const ses = session.defaultSession;
   ses.setPermissionRequestHandler((wc, perm, cb) => cb(['media', 'clipboard-sanitized-write', 'speaker-selection'].includes(perm)));
