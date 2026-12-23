@@ -67,6 +67,7 @@ const wide=p=>p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth);
     await p.waitForSelector('#pgV .sm');const st=await p.$$eval('#pgV .sm',x=>x.map(e=>e.className.replace('sm ','')));
     ok(st.slice(0,4).every(x=>x==='ok')&&st[4]==='on'&&st[5]==='ok'&&st[6]==='no'&&st[7]==='ok'&&st[8]==='un','the map: '+st.join(' '));
     await p.fill('#pgN','<b>שאלה</b> על הצליל');const t=await p.textContent('#pgV');ok(t.includes('<b>שאלה</b>')&&t.includes('5 מתוך 6')&&t.includes('8 תרגולים'),'the page tells what was practised');await p.screenshot({path:SH+'slp.png',fullPage:true});ok(await wide(p),'fits a phone');
+    await p.evaluate(()=>{document.body.style.letterSpacing='.12em'});await p.waitForTimeout(100);ok(await wide(p),'and with a wider font');await p.evaluate(()=>{document.body.style.letterSpacing=''});
     const txt=await p.evaluate(()=>pageText(pageData(28)));ok(txt.split('\n').length>20&&!/undefined|NaN|null/.test(txt+t),'as plain text too');
     const [w]=await Promise.all([p.context().waitForEvent('page'),p.click('#pgP')]);await w.waitForSelector('.slp');await w.setViewportSize({width:718,height:1000});const pdf=await w.pdf({format:'A4',path:SH+'slp.pdf',preferCSSPageSize:true});
     ok((pdf.toString('latin1').match(/\/Type\s*\/Page\b/g)||[]).length===1,'one printed page');await w.close();
