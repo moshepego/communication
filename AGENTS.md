@@ -21,6 +21,10 @@
 | `src/shell/shell5.js` | "להרחיב את המשפט" |
 | `src/shell/shell6.js` | הדף לקלינאי התקשורת ומפת הצלילים |
 | `src/shell/shell7.js` | "מה כדאי לחזק" (`ASKS`, `needSteps`): ההיכרות הראשונה והתוכנית שנבנית לפיה. גם ההתקנה בטלפון |
+| `src/shell/shell8.js` | הגדרות התצוגה (`UI`, `setUI`), החיפוש (`findList`, `findFor`), מסך נקי בזמן תרגיל (`playing`), מקשים (`hubKey`), מחיקת ילד עם ביטול (`deleteKid`) |
+| `src/m3.css` | הצבעים, הכפתורים והשדות של כל התוכנה. נכנס לכל עמוד במקום `/*M3*/` |
+| `src/icons/` | הסמלים. `names.txt` היא הרשימה, ו־`make.py` בונה ממנה את הגופן |
+| `src/build/pictures.js` | התמונות ב־`docs/`, עם ילד מומצא ו־AI מדומה |
 | `sw.js`, `manifest.webmanifest`, `icons/` | האתר בלי אינטרנט. לא נבנים, עורכים אותם ישר. הדף עצמו תמיד מגיע מהרשת כשיש רשת |
 | `src/shell/ear.js`, `src/asr/worker.mjs` | ההקשבה בעברית של התוכנה למחשב: מציאת קטעי הקול, והמודל Ozen-v1. `desktop/prepare.js` מוריד את המודל לפי חתימה ואורז אותו |
 | `src/shell/voice.js`, `src/tts/` | הקריין של התוכנה למחשב. `hebrew.mjs`: מניקוד לצלילים (הטעמה, שווא נע, קמץ קטן). `lower.mjs`: הנמכת הקול. `worker.mjs`: הפעלת המודלים, שמורדים ב־`desktop/prepare.js` |
@@ -31,14 +35,15 @@
 | `tests/smoke.js` | בדיקה של כל הכלים, עם AI מדומה |
 | `tests/start.js` | ההיכרות, התוכנית לכל צורך, הטלפון, עבודה בלי אינטרנט, וניגודיות של כל המסכים בבהיר ובכהה |
 | `tests/content.js` | התוכן עצמו (ניקוד, תשובות, כפילויות), הסדר שבו הילד פוגש אותו, ומסך התרגול בטלפון |
+| `tests/look.js` | הסמלים, החיפוש, ההגדרות, המקשים, "מה היה קשה", ביטול מחיקה, והפסים בטלפון ובמחשב |
 | `tests/practice.js` | קריאה עם הקריין, משפחות מילים, "איך זה נשמע לך?" והדף לקלינאי |
 
 קבצי ה־JS של המעטפת מחוברים לסקריפט אחד: פונקציה מקובץ אחד זמינה באחרים, ושם כפול דורס.
 המעטפת מציגה כל עולם ב־iframe. עולם נרשם עם `HUB.register(world, api)`, והמעטפת קוראת לו דרך `W.speak.api` ו־`W.read.api`.
 
-- `W.speak.api`: `start(act,opt,hw)`, `say(text)` (Promise), `catalog()`, `summary(id)`, `series(id)`, `addHomework(id,item)`, `homeworkDue(id)`, `open(view)`
-- `W.read.api`: `openText({title,text,q,hard})`, `passages()`, `addReading(id,{w,a,s,text})`, `addSpell([{w,g}])`, `learned()`, `summary(id)`, `series(id)`, `open(view)`
-- מהעולם למעטפת: `HUB.event('session'|'award', data)`, `HUB.ai.check`, `HUB.open('ai/gen')`
+- `W.speak.api`: `start(act,opt,hw)`, `say(text)` (Promise), `catalog()`, `summary(id)`, `series(id)`, `addHomework(id,item)`, `homeworkDue(id)`, `open(view)`, `sound(id)`, `settings()`, `takeOut(id)`, `putBack(id,data)`
+- `W.read.api`: `openText({title,text,q,hard})`, `passages()`, `addReading(id,{w,a,s,text})`, `addSpell([{w,g}])`, `learned()`, `summary(id)`, `series(id)`, `open(view)`, `passage(id)`, `settings()`, `takeOut(id)`, `putBack(id,data)`
+- מהעולם למעטפת: `HUB.event('session'|'award', data)`, `HUB.ai.check`, `HUB.open('ai/gen')`, `HUB.playing()` (תרגיל התחיל או נגמר), `HUB.toast(text)`, `HUB.ui()`
 
 **תוכן חדש בדיבור:** מוסיפים ל־`more.js`, באותו מבנה של הרשימה, והתשובה הראשונה היא הנכונה. מי שבוחר פריטים לילד משתמש ב־`freshList(key,list)` וב־`used(key,item,right)`: קודם מה שהילד עוד לא פגש, וטעות חוזרת בפעם הבאה. נשמר ב־`S.x.seen`.
 **קטע קריאה חדש:** ב־`src/reading/index.html`, עם שלוש שאלות (`q`).
@@ -46,6 +51,15 @@
 **כלי חדש:** מוסיפים אותו ל־`TOOLS` (עם `grp`) ול־`TABFN` ב־`shell3.js`. אם הוא עובד גם בלי AI, גם ל־`NO_AI_OK`.
 **בקשה ל־AI:** רק דרך `aiJSON(task, schema, {images, noProf})`. היא מוסיפה את כללי התוכן (`GUIDE`) ואת פרופיל הילד, ועובדת גם בתוך Claude וגם עם מפתח אישי.
 **אמוג'י מה־AI:** תמיד דרך `safeEmoji`. **טקסט מהמשתמש או מה־AI:** `textContent` או `esc()`, לא HTML גולמי.
+
+## העיצוב
+
+בנוי לפי Material Design 3, עם הגופן Google Sans. השם והסמל של התוכנה הם שלה: לא מוסיפים שם או סמל של Google.
+
+- **צבע:** רק דרך המשתנים שב־`src/m3.css` (`--p`, `--pc`, `--s1`, `--on-s` ועוד). לא כותבים צבע ישיר: כל משתנה מתאים גם לבהיר וגם לכהה. כחול למעטפת ולדיבור, ירוק לקריאה.
+- **משטחים שטוחים:** בלי מעברי צבע, מסגרות וצללים. צל רק למה שצף (תפריט, חיפוש, הודעה).
+- **סמלים:** בקוד כותבים `⟦home⟧`, והבנייה מחליפה בסמל. סמל חדש: מוסיפים את שמו ל־`names.txt` ומריצים `make.py`. אמוג'י נשאר רק בתוכן של הילד.
+- **מידות:** מחשב: פס ניווט מימין. טלפון (עד 760 פיקסלים): פס למטה. בגודל התצוגה הגדול ביותר, ברוחב 360, שום דבר לא יוצא מהמסך.
 
 ## בנייה ובדיקה
 
@@ -71,6 +85,10 @@ node tests/start.js
 
 ```bash
 node tests/content.js
+```
+
+```bash
+node tests/look.js
 ```
 
 את ההקשבה בודקים בתוכנה עצמה, עם הקלטה בעברית (WAV) ומילה שנאמרת בה:
@@ -129,6 +147,7 @@ xvfb-run -a node tests/say.js
 |---|---|
 | `hub-v1` | רשימת הילדים |
 | `hub-x-v1` | תוכנית היום, מה לחזק (`needs`), פרופיל, סיפורים, לוחות תקשורת, דגימות דיבור |
+| `hub-ui-v1` | צבעים וגודל תצוגה (של המכשיר, לא של ילד) |
 | `hub-photos-v1` | תמונות של חפצים |
 | `mb-v1` | נתוני "מדברים בקלות" |
 | `kk-v2` | נתוני "קוראים בקלות" |

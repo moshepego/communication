@@ -1,0 +1,53 @@
+/* Material Design 3 for the whole program: build.py puts this file at the head of the style of the shell and of both worlds.
+   Colour roles (light, dark), shapes, letters, and the controls that look the same everywhere. Each page names its own colours from these. */
+:root{color-scheme:light dark;
+ --p:light-dark(#0B57D0,#A8C7FA);--on-p:light-dark(#FFFFFF,#062E6F);--pc:light-dark(#D3E3FD,#0842A0);--on-pc:light-dark(#041E49,#D3E3FD);
+ --sc:light-dark(#C2E7FF,#004A77);--on-sc:light-dark(#001D35,#C2E7FF);
+ --g:light-dark(#146C2E,#6DD58C);--on-g:light-dark(#FFFFFF,#0A3818);--gc:light-dark(#C4EED0,#0F5223);--on-gc:light-dark(#072711,#C4EED0);
+ --e:light-dark(#B3261E,#F2B8B5);--on-e:light-dark(#FFFFFF,#601410);--ec:light-dark(#F9DEDC,#8C1D18);--on-ec:light-dark(#410E0B,#F9DEDC);
+ --y:light-dark(#FFC93D,#FFC93D);--on-y:light-dark(#3A2D00,#3A2D00);--yc:light-dark(#FFEBB8,#5B4300);--on-yc:light-dark(#3B2A00,#FFDF99);
+ --vc:light-dark(#E9DDFF,#4F378B);--on-vc:light-dark(#22005D,#EADDFF);
+ /* the same containers for a large area: calmer in the dark */
+ --pcl:light-dark(#D3E3FD,#1D3458);--gcl:light-dark(#C4EED0,#173D26);--ycl:light-dark(#FFEBB8,#43350C);
+ --s0:light-dark(#F8FAFD,#131314);--s1:light-dark(#FFFFFF,#1E1F20);--s2:light-dark(#F0F4F9,#282A2C);--s3:light-dark(#E3E9F2,#37393B);
+ --on-s:light-dark(#1F1F1F,#E3E3E3);--on-sv:light-dark(#444746,#C4C7C5);--ol:light-dark(#747775,#8E918F);--olv:light-dark(#D3D9E2,#444746);
+ --inv:light-dark(#303134,#E3E3E3);--on-inv:light-dark(#F2F2F2,#303134);--inv-p:light-dark(#A8C7FA,#0B57D0);
+ --lift:0 1px 2px rgba(0,0,0,.24),0 2px 6px 2px rgba(0,0,0,.12);
+ --font:"Icons","Google Sans","Noto Sans Hebrew",system-ui,Arial,sans-serif;--hwf:"Icons","Noto Sans Hebrew","Google Sans",Arial,sans-serif}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box}
+body{font-family:var(--font);background:var(--s0);color:var(--on-s);-webkit-font-smoothing:antialiased;-webkit-tap-highlight-color:transparent}
+button,input,select,textarea{font:inherit;color:inherit;letter-spacing:inherit}
+h1,h2,h3{font-family:var(--font);font-weight:500;line-height:1.25;margin:0;text-wrap:balance}
+a{color:var(--p)}
+[hidden]{display:none!important}
+:focus-visible{outline:3px solid var(--p);outline-offset:2px;border-radius:8px}
+/* buttons: outlined; .pri/.primary/.ai filled; .sm small, .lg large */
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:44px;padding:9px 22px;border:1px solid var(--ol);border-radius:999px;background:transparent;color:var(--p);font-weight:500;line-height:1.3;cursor:pointer;text-decoration:none;transition:box-shadow .15s,border-radius .15s}
+.btn:hover:not(:disabled),.chip:hover,.seg button:hover,.tl:hover{box-shadow:inset 0 0 0 99px color-mix(in srgb,currentColor 8%,transparent)}
+.btn:active:not(:disabled){box-shadow:inset 0 0 0 99px color-mix(in srgb,currentColor 14%,transparent);border-radius:14px}
+.btn:disabled{opacity:.4;cursor:default}
+.btn.pri,.btn.primary,.btn.ai{background:var(--p);color:var(--on-p);border-color:transparent}
+.btn.teal,.btn.good{background:var(--g);color:var(--on-g);border-color:transparent}
+.btn.bad,.btn.warn{background:var(--e);color:var(--on-e);border-color:transparent}
+.btn.sun{background:var(--y);color:var(--on-y);border-color:transparent}
+.btn.tonal{background:var(--sc);color:var(--on-sc);border-color:transparent}
+.btn.ghost{border-color:transparent}
+.btn:is(.pri,.primary,.ai,.good,.teal){font-variation-settings:"FILL" 1}
+.btn.sm{min-height:36px;padding:5px 16px;font-size:.92rem}
+.btn.lg{min-height:56px;padding:12px 30px;font-size:1.12rem}
+.chip{display:inline-flex;align-items:center;justify-content:center;gap:6px;min-height:40px;padding:6px 16px;border:1px solid var(--olv);border-radius:12px;background:transparent;color:var(--on-sv);font-weight:500;cursor:pointer}
+.chip[aria-pressed=true]{background:var(--sc);border-color:transparent;color:var(--on-sc)}
+.chip[aria-pressed=true]::before{content:"⟦check⟧"}
+.seg{display:inline-flex;flex-wrap:wrap;gap:4px;padding:4px;border-radius:28px;background:var(--s3);max-width:100%;width:fit-content}
+.seg button{border:0;background:none;min-height:40px;padding:8px 18px;border-radius:999px;color:var(--on-sv);font-weight:500;cursor:pointer}
+.seg button[aria-pressed=true]{background:var(--p);color:var(--on-p)}
+input[type=text],input[type=password],input[type=number],input[type=search],select,textarea{width:100%;min-height:48px;padding:10px 14px;border:1px solid var(--ol);border-radius:10px;background:transparent;color:var(--on-s);font-size:16px}
+select option{background:var(--s1);color:var(--on-s)}
+input:is([type=text],[type=password],[type=number],[type=search]):focus,select:focus,textarea:focus{outline:none;border-color:var(--p);box-shadow:inset 0 0 0 1px var(--p)}
+input[type=checkbox],input[type=radio],input[type=range]{accent-color:var(--p)}
+.icb{display:grid;place-items:center;flex:none;width:44px;height:44px;padding:0;border:0;border-radius:50%;background:transparent;color:var(--on-sv);font-size:20px;cursor:pointer;text-decoration:none}
+.icb:hover{background:color-mix(in srgb,currentColor 10%,transparent)}
+.snack{background:var(--inv);color:var(--on-inv);border-radius:12px;box-shadow:var(--lift);font-weight:500}
+.snack button{border:0;background:none;color:var(--inv-p);font-weight:700;cursor:pointer;padding:6px 12px;border-radius:999px;pointer-events:auto}
+@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}

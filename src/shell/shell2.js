@@ -55,36 +55,36 @@ function buildToday(id){
   const D=data(id),steps=[],sp=W.speak.api,cat=sp?sp.catalog():null,rv=W.read.api?W.read.api.views:{};
   /* 1. homework that is due */
   (D.hw||[]).filter(h=>!h.doneToday&&h.doneThisWeek<h.freq).slice(0,2).forEach(h=>
-    steps.push({w:'speak',ic:'📝',t:'שיעורי בית: '+h.label,why:`השבוע ${h.doneThisWeek} מתוך ${h.freq}`,act:h.act,opt:h.opt,hw:h.id}));
+    steps.push({w:'speak',ic:'⟦assignment⟧',t:'שיעורי בית: '+h.label,why:`השבוע ${h.doneThisWeek} מתוך ${h.freq}`,act:h.act,opt:h.opt,hw:h.id}));
   /* what the adult asked to work on leads the plan */
   const own=needSteps(id,D,cat,rv,steps);const mine=!!own&&own.length+steps.length>0;if(mine)steps.push(...own);
   /* 2. speech: the sound in progress, or the weakest area, or a new area each day */
   if(!mine&&cat&&steps.length<2){
     const art=((D.s&&D.s.artic)||[]).filter(a=>a.lvl<7).sort((a,b)=>a.lvl-b.lvl)[0],snd=art&&cat.sounds.find(x=>x.name===art.sound);
     const hasArt=steps.some(s=>s.act==='artic');
-    if(snd&&!hasArt)steps.push({w:'speak',ic:'👄',t:'היגוי: '+snd.name,why:'ממשיכים מהשלב שהגיעו אליו',act:'artic',opt:{snd:snd.id,lvl:art.lvl,n:10}});
+    if(snd&&!hasArt)steps.push({w:'speak',ic:'⟦record_voice_over⟧',t:'היגוי: '+snd.name,why:'ממשיכים מהשלב שהגיעו אליו',act:'artic',opt:{snd:snd.id,lvl:art.lvl,n:10}});
     else{
       const areas=Object.keys(cat.modes).filter(a=>cat.modes[a]&&cat.modes[a].length&&a!=='artic');
       const byName=n=>(cat.areas.find(a=>a.t===n)||{}).id;
       const weak=((D.sumS&&D.sumS.accuracyByArea)||[]).filter(a=>a.items>=5&&a.pct<85).sort((a,b)=>a.pct-b.pct).map(a=>byName(a.area)).find(a=>areas.includes(a));
       const area=weak||areas[dayNo()%areas.length],ms=cat.modes[area],m=ms[dayNo()%ms.length],at=(cat.areas.find(a=>a.id===area)||{}).t||'';
       const opt={mode:m.id,n:10};if(area==='understand')opt.lv=1;
-      steps.push({w:'speak',ic:'🗣️',t:at+': '+m.t,why:weak?'כאן יש עוד מה לחזק':'תרגול מגוון',act:area,opt});
+      steps.push({w:'speak',ic:'⟦record_voice_over⟧',t:at+': '+m.t,why:weak?'כאן יש עוד מה לחזק':'תרגול מגוון',act:area,opt});
     }
   }
   /* 3. reading: the next lesson, or the weakest area, or reading a passage again */
   const L=D.learned;
   if(mine){}
-  else if(rv.teach&&(!L||!L.all)&&((L&&L.started)||!pastStart(id)))steps.push({w:'read',ic:'📖',t:teachTitle(L),why:'לפי הסדר של החדר',view:'teach',need:10,got:0});
+  else if(rv.teach&&(!L||!L.all)&&((L&&L.started)||!pastStart(id)))steps.push({w:'read',ic:'⟦menu_book⟧',t:teachTitle(L),why:'לפי הסדר של החדר',view:'teach',need:10,got:0});
   else{
     const weak=((D.sumR&&D.sumR.accuracy)||[]).filter(a=>a.items>=5&&a.pct<85).sort((a,b)=>a.pct-b.pct).map(a=>RVIEW[a.area]).find(v=>v&&rv[v]&&v!=='teach');
     const v=weak||'fluency';
-    steps.push({w:'read',ic:'📖',t:(rv[v]||v)+(v==='fluency'?': קוראים קטע':''),why:weak?'כאן יש עוד מה לחזק':'קריאה חוזרת מחזקת שטף',view:v,need:10,got:0});
+    steps.push({w:'read',ic:'⟦menu_book⟧',t:(rv[v]||v)+(v==='fluency'?': קוראים קטע':''),why:weak?'כאן יש עוד מה לחזק':'קריאה חוזרת מחזקת שטף',view:v,need:10,got:0});
   }
   /* 4. a short review of what was hard (spaced repetition picks the hard items first) */
   const wk=(D.r&&D.r.weak)||[],cnt={};wk.forEach(k=>{const p=String(k).split(':')[0];if(WEAKV[p])cnt[p]=(cnt[p]||0)+1});
   const top=Object.keys(cnt).sort((a,b)=>cnt[b]-cnt[a])[0];
-  if((!mine||steps.some(s=>s.w==='read'))&&top&&cnt[top]>=4&&!steps.some(s=>s.view===WEAKV[top])&&rv[WEAKV[top]])steps.push({w:'read',ic:'🔁',t:'חזרה: '+rv[WEAKV[top]],why:`${cnt[top]} פריטים שהיו קשים`,view:WEAKV[top],need:6,got:0});
+  if((!mine||steps.some(s=>s.w==='read'))&&top&&cnt[top]>=4&&!steps.some(s=>s.view===WEAKV[top])&&rv[WEAKV[top]])steps.push({w:'read',ic:'⟦refresh⟧',t:'חזרה: '+rv[WEAKV[top]],why:`${cnt[top]} פריטים שהיו קשים`,view:WEAKV[top],need:6,got:0});
   return {date:dkey(),steps:steps.slice(0,4),cur:-1,active:false};
 }
 function todayOf(id){
@@ -103,7 +103,7 @@ function startStep(i){
 function stepDone(i,auto){
   const T=todayOf();if(!T||!T.steps[i]||T.steps[i].done)return;T.steps[i].done=true;saveX();
   const left=T.steps.filter(s=>!s.done).length;
-  toast(left?(auto?'✓ השלב הושלם! ':'✓ ')+'נשארו עוד '+left:'🎉 כל הכבוד! סיימתם את התרגול של היום',3500);
+  toast(left?(auto?'⟦check⟧ השלב הושלם! ':'✓ ')+'נשארו עוד '+left:'⟦celebration⟧ כל הכבוד! סיימתם את התרגול של היום',3500);
   renderBar();if(!W[ROUTE.r])paint();
 }
 /* the worlds report: a speech session ended, reading stars were given */
@@ -126,12 +126,12 @@ function renderBar(){
   const n=T.steps.length,cur=T.steps[T.cur],next=T.steps.findIndex(s=>!s.done);
   bar.hidden=false;
   const dots=T.steps.map((s,i)=>`<i class="${s.done?'d':''}${i===T.cur?' c':''}" aria-hidden="true"></i>`).join('');
-  if(next<0){bar.innerHTML=`<span class="tb-t">🎉 סיימתם את תרגול היום!</span><span class="dots">${dots}</span><button class="btn sm" type="button" data-x>סגירה</button>`}
+  if(next<0){bar.innerHTML=`<span class="tb-t">⟦celebration⟧ סיימתם את תרגול היום!</span><span class="dots">${dots}</span><button class="btn sm" type="button" data-x>סגירה</button>`}
   else if(cur&&!cur.done){
-    bar.innerHTML=`<span class="dots">${dots}</span><span class="tb-t">שלב ${T.cur+1} מתוך ${n}: <b></b>${cur.w==='read'?` <span class="muted">⭐ ${Math.min(cur.got||0,cur.need)}/${cur.need}</span>`:''}</span><button class="btn sm" type="button" data-ok>✓ סיימנו</button><button class="tb-x" type="button" data-x aria-label="הסתרה">✕</button>`;
+    bar.innerHTML=`<span class="dots">${dots}</span><span class="tb-t">שלב ${T.cur+1} מתוך ${n}: <b></b>${cur.w==='read'?` <span class="muted">⟦star⟧ ${Math.min(cur.got||0,cur.need)}/${cur.need}</span>`:''}</span><button class="btn sm" type="button" data-ok>⟦check⟧ סיימנו</button><button class="tb-x" type="button" data-x aria-label="הסתרה">⟦close⟧</button>`;
     $('b',bar).textContent=cur.t;
   }else{
-    bar.innerHTML=`<span class="dots">${dots}</span><span class="tb-t">הבא: <b></b></span><button class="btn sm pri" type="button" data-go>הבא ←</button><button class="tb-x" type="button" data-x aria-label="הסתרה">✕</button>`;
+    bar.innerHTML=`<span class="dots">${dots}</span><span class="tb-t">הבא: <b></b></span><button class="btn sm pri" type="button" data-go>הבא ⟦arrow_back⟧</button><button class="tb-x" type="button" data-x aria-label="הסתרה">⟦close⟧</button>`;
     $('b',bar).textContent=T.steps[next].t;
   }
   const b=(k,f)=>{const el=$('['+k+']',bar);if(el)el.onclick=f};
@@ -140,15 +140,15 @@ function renderBar(){
 function todayCard(){
   const T=todayOf(),k=curKid();if(!T)return '<div class="card think"><span class="spin"></span> מכין את תרגול היום…</div>';
   const done=T.steps.filter(s=>s.done).length,n=T.steps.length,next=T.steps.findIndex(s=>!s.done);
-  return `<div class="card today"><div class="row" style="justify-content:space-between"><div><h2>🌟 תרגול היום</h2><p class="muted small" style="margin:4px 0 0">${n===1?"שלב אחד קצר":n+" שלבים קצרים"}${new Set(T.steps.map(s=>s.w)).size>1?" בשני העולמות":""}, עד רבע שעה. התוכנה מסמנת לבד מה הושלם.</p></div>
-      <div class="ring" style="--p:${n?Math.round(100*done/n):0}"><b>${done}/${n}</b></div></div>
-    <ol class="steps">${T.steps.map((s,i)=>`<li class="${s.done?'done':''} ${s.w}"><span class="ic" aria-hidden="true">${s.done?'✓':s.ic}</span><div><b>${esc(s.t)}</b><span class="small muted">${esc(s.why||'')}${s.w==='read'&&!s.done&&s.got?` · ⭐ ${s.got}/${s.need}`:''}</span></div>
+  return `<div class="card today"><div class="row" style="justify-content:space-between"><div><h2>תרגול היום</h2><p class="muted small" style="margin:4px 0 0">${n===1?"שלב אחד קצר":n+" שלבים קצרים"}${new Set(T.steps.map(s=>s.w)).size>1?" בשני העולמות":""}, עד רבע שעה. התוכנה מסמנת לבד מה הושלם.</p></div>
+      <div class="ring" style="--pct:${n?Math.round(100*done/n):0}"><b>${done}/${n}</b></div></div>
+    <ol class="steps">${T.steps.map((s,i)=>`<li class="${s.done?'done':''} ${s.w}"><span class="ic" aria-hidden="true">${s.done?'⟦check⟧':s.ic}</span><div><b>${esc(s.t)}</b><span class="small muted">${esc(s.why||'')}${s.w==='read'&&!s.done&&s.got?` · ⭐ ${s.got}/${s.need}`:''}</span></div>
       <button class="btn sm ${s.done?'':s.w==='read'?'teal':'pri'}" type="button" data-step="${i}">${s.done?'שוב':'להתחיל'}</button></li>`).join('')}</ol>
-    ${next>=0?`<div class="row"><button class="btn lg ${done?'pri':'ai'}" type="button" data-step="${next}">${done?'להמשיך ←':'▶ להתחיל את תרגול היום'}</button><a class="btn" href="#/progress">📈 התקדמות</a></div>`:`<p class="ok-line">🎉 ${esc(k?k.name:'')} סיים את תרגול היום. כל הכבוד!</p>`}</div>`;
+    ${next>=0?`<div class="row"><button class="btn lg ${done?'pri':'ai'}" type="button" data-step="${next}">${done?'להמשיך ⟦arrow_back⟧':'⟦play_arrow⟧ להתחיל את תרגול היום'}</button><a class="btn" href="#/progress">⟦trending_up⟧ התקדמות</a></div>`:`<p class="ok-line">⟦celebration⟧ ${esc(k?k.name:'')} סיים את תרגול היום. כל הכבוד!</p>`}</div>`;
 }
 function bindSteps(root){$$('[data-step]',root).forEach(b=>b.onclick=()=>startStep(Number(b.dataset.step)))}
 function viewToday(v){
-  v.innerHTML=`<header class="vh"><h1>🌟 תרגול היום</h1><p class="muted">תוכנית קצרה ל<b id="tK"></b>: שיעורי הבית, מה שצריך לחזק, והשלב הבא בקריאה. <a id="tN"></a></p></header><div id="tC"></div>
+  v.innerHTML=`<header class="vh"><h1>תרגול היום</h1><p class="muted">תוכנית קצרה ל<b id="tK"></b>: שיעורי הבית, מה שצריך לחזק, והשלב הבא בקריאה. <a id="tN"></a></p></header><div id="tC"></div>
     <div class="note" style="margin-top:16px">התוכנית נבנית מחדש כל יום לפי מה שהילד תרגל. שלב בדיבור מסומן כשמסיימים תרגול, ושלב בקריאה כשאוספים את הכוכבים שלו. אפשר גם לסמן "סיימנו" בפס שבתחתית.</div>`;
   $('#tN').textContent=needsOf(R.cur).l.length?'לשנות מה מחזקים':'לבחור מה לחזק';$('#tN').href='#/kids/'+encodeURIComponent(R.cur);
   $('#tK').textContent=curKid()?curKid().name:'';$('#tC').innerHTML=todayCard();bindSteps($('#tC'));
@@ -163,34 +163,34 @@ function alertsFor(id){
   /* no practice for a few days (not counting Shabbat) */
   const days=new Set([...((D.s&&D.s.sessions)||[]).map(s=>s.d),...Object.keys((D.r&&D.r.days)||{})]);
   const last=[...days].sort().pop();
-  if(last&&dow!==6){const gap=dayDiff(last,td);if(gap>=3)out.push({id:'gap-'+last,k:'warn',ic:'⏰',t:`${k.name} לא תרגל ${gap} ימים`,d:'כדאי לחזור בעדינות: תרגול היום לוקח בערך רבע שעה.',go:['#/today','לתרגול היום']})}
+  if(last&&dow!==6){const gap=dayDiff(last,td);if(gap>=3)out.push({id:'gap-'+last,k:'warn',ic:'⟦alarm⟧',t:`${k.name} לא תרגל ${gap} ימים`,d:'כדאי לחזור בעדינות: תרגול היום לוקח בערך רבע שעה.',go:['#/today','לתרגול היום']})}
   /* homework that will not fit in the days left (Sunday to Friday) */
   const daysLeft=dow===6?0:6-dow;
-  (D.hw||[]).forEach(h=>{const need=h.freq-h.doneThisWeek;if(dow>=3&&dow<6&&need>0&&need>=daysLeft)out.push({id:'hw-'+h.id+'-'+weekOf(td),k:'warn',ic:'📝',t:'שיעורי הבית מאחור: '+h.label,d:`נשארו ${need} תרגולים ו־${daysLeft} ימים עד שבת.`,go:['#/today','לתרגול היום']})});
+  (D.hw||[]).forEach(h=>{const need=h.freq-h.doneThisWeek;if(dow>=3&&dow<6&&need>0&&need>=daysLeft)out.push({id:'hw-'+h.id+'-'+weekOf(td),k:'warn',ic:'⟦assignment⟧',t:'שיעורי הבית מאחור: '+h.label,d:`נשארו ${need} תרגולים ו־${daysLeft} ימים עד שבת.`,go:['#/today','לתרגול היום']})});
   /* reading speed: the last reading of a passage against the one before */
   ((D.r&&D.r.flu)||[]).forEach(f=>{const r=f.recs||[];if(r.length<2)return;const a=r[r.length-2],b=r[r.length-1];if(!a.w||!b.w)return;const ch=(b.w-a.w)/a.w;
-    if(ch>=.15&&b.w-a.w>=3)out.push({id:'flu+'+f.title+b.d,k:'good',ic:'🚀',t:`קפיצה בקריאה: ${b.w} מילים בדקה`,d:`ב"${f.title}": מ־${a.w} ל־${b.w} מילים בדקה${b.a?`, בדיוק של ${b.a}%`:''}.`,go:['#/progress','להתקדמות']});
-    else if(ch<=-.2)out.push({id:'flu-'+f.title+b.d,k:'watch',ic:'👀',t:'הקריאה האחרונה הייתה איטית יותר',d:`ב"${f.title}": ${b.w} מילים בדקה, לעומת ${a.w} בפעם הקודמת. לפעמים זו רק עייפות. כדאי לראות שזה לא חוזר.`,go:['#/progress','להתקדמות']})});
+    if(ch>=.15&&b.w-a.w>=3)out.push({id:'flu+'+f.title+b.d,k:'good',ic:'⟦rocket_launch⟧',t:`קפיצה בקריאה: ${b.w} מילים בדקה`,d:`ב"${f.title}": מ־${a.w} ל־${b.w} מילים בדקה${b.a?`, בדיוק של ${b.a}%`:''}.`,go:['#/progress','להתקדמות']});
+    else if(ch<=-.2)out.push({id:'flu-'+f.title+b.d,k:'watch',ic:'⟦visibility⟧',t:'הקריאה האחרונה הייתה איטית יותר',d:`ב"${f.title}": ${b.w} מילים בדקה, לעומת ${a.w} בפעם הקודמת. לפעמים זו רק עייפות. כדאי לראות שזה לא חוזר.`,go:['#/progress','להתקדמות']})});
   /* speech accuracy: the last 5 sessions against the 5 before */
   const ss=((D.s&&D.s.sessions)||[]).filter(s=>s.t>0);
   if(ss.length>=10){const avg=a=>a.reduce((x,s)=>x+Math.min(100,s.p),0)/a.length,A=avg(ss.slice(-10,-5)),B=avg(ss.slice(-5)),dd=Math.round(B-A),lastD=ss[ss.length-1].d;
-    if(dd>=12)out.push({id:'acc+'+lastD,k:'good',ic:'📈',t:`עלייה בדיוק בדיבור: ${Math.round(B)}%`,d:`בחמשת התרגולים האחרונים, לעומת ${Math.round(A)}% בחמשת שלפניהם.`,go:['#/progress','להתקדמות']});
-    else if(dd<=-15)out.push({id:'acc-'+lastD,k:'watch',ic:'👀',t:`ירידה בדיוק בדיבור: ${Math.round(B)}%`,d:`לעומת ${Math.round(A)}% קודם. אולי התרגילים קשים מדי כרגע: כדאי לבדוק בניתוח השגיאות.`,go:['#/ai/errors','לניתוח השגיאות']})}
+    if(dd>=12)out.push({id:'acc+'+lastD,k:'good',ic:'⟦trending_up⟧',t:`עלייה בדיוק בדיבור: ${Math.round(B)}%`,d:`בחמשת התרגולים האחרונים, לעומת ${Math.round(A)}% בחמשת שלפניהם.`,go:['#/progress','להתקדמות']});
+    else if(dd<=-15)out.push({id:'acc-'+lastD,k:'watch',ic:'⟦visibility⟧',t:`ירידה בדיוק בדיבור: ${Math.round(B)}%`,d:`לעומת ${Math.round(A)}% קודם. אולי התרגילים קשים מדי כרגע: כדאי לבדוק בניתוח השגיאות.`,go:['#/ai/errors','לניתוח השגיאות']})}
   /* a new articulation level: remembered when first seen */
   x.seen=x.seen||{};x.news=x.news||[];let ch=false;
-  ((D.s&&D.s.artic)||[]).forEach(a=>{const was=x.seen['a:'+a.sound];if(was!==a.lvl){if(was&&a.lvl>was){x.news.push({id:'lvl-'+a.sound+'-'+a.lvl,d:td,k:'good',ic:'🏅',t:`עלה שלב בהיגוי: ${a.sound}`,dd:`עכשיו בשלב ${a.lvl} מתוך 7.`})}x.seen['a:'+a.sound]=a.lvl;ch=true}});
+  ((D.s&&D.s.artic)||[]).forEach(a=>{const was=x.seen['a:'+a.sound];if(was!==a.lvl){if(was&&a.lvl>was){x.news.push({id:'lvl-'+a.sound+'-'+a.lvl,d:td,k:'good',ic:'⟦workspace_premium⟧',t:`עלה שלב בהיגוי: ${a.sound}`,dd:`עכשיו בשלב ${a.lvl} מתוך 7.`})}x.seen['a:'+a.sound]=a.lvl;ch=true}});
   if(ch){x.news=x.news.slice(-20);saveX(id)}
   x.news.filter(n=>dayDiff(n.d,td)<=14).forEach(n=>out.push({id:n.id,k:n.k,ic:n.ic,t:n.t,d:n.dd,go:['#/speak','למדברים בקלות']}));
   /* rapid naming got quicker */
   const ran=(D.r&&D.r.ran)||[];['letters','things','colors'].forEach(set=>{const r=ran.filter(z=>z.set===set);if(r.length<2)return;const a=r[r.length-2],b=r[r.length-1];
-    if(b.s&&a.s&&b.s<=a.s*.9)out.push({id:'ran'+set+b.d+b.s,k:'good',ic:'⚡',t:'שיום מהיר: מהר יותר',d:`${Math.round(b.s)} שניות, לעומת ${Math.round(a.s)} בפעם הקודמת.`,go:['#/progress','להתקדמות']})});
+    if(b.s&&a.s&&b.s<=a.s*.9)out.push({id:'ran'+set+b.d+b.s,k:'good',ic:'⟦bolt⟧',t:'שיום מהיר: מהר יותר',d:`${Math.round(b.s)} שניות, לעומת ${Math.round(a.s)} בפעם הקודמת.`,go:['#/progress','להתקדמות']})});
   /* one kind of spelling mistake keeps coming back */
-  const spl=(D.r&&D.r.spelling)||[];if(spl[0]&&spl[0].count>=5)out.push({id:'spell-'+spl[0].type+'-'+Math.floor(spl[0].count/5),k:'info',ic:'✏️',t:'בכתיבה חוזרת טעות אחת',d:`${spl[0].count} פעמים: ${spl[0].type}.`,go:['#/ai/errors','לניתוח השגיאות']});
+  const spl=(D.r&&D.r.spelling)||[];if(spl[0]&&spl[0].count>=5)out.push({id:'spell-'+spl[0].type+'-'+Math.floor(spl[0].count/5),k:'info',ic:'⟦edit⟧',t:'בכתיבה חוזרת טעות אחת',d:`${spl[0].count} פעמים: ${spl[0].type}.`,go:['#/ai/errors','לניתוח השגיאות']});
   return out.filter(a=>!x.dis[a.id]);
 }
 function dismiss(id,aid){const x=xk(id);x.dis[aid]=dkey();const ks=Object.keys(x.dis);if(ks.length>200)ks.slice(0,ks.length-200).forEach(k=>delete x.dis[k]);saveX(id);paint()}
 function alertsHTML(list){
-  return list.map(a=>`<div class="al ${a.k}"><span class="ic" aria-hidden="true">${a.ic}</span><div><b>${esc(a.t)}</b><p>${esc(a.d)}</p>${a.go?`<a href="${a.go[0]}">${esc(a.go[1])} ←</a>`:''}</div><button class="tb-x" type="button" data-dis="${esc(a.id)}" aria-label="הסרת ההתראה">✕</button></div>`).join('');
+  return list.map(a=>`<div class="al ${a.k}"><span class="ic" aria-hidden="true">${a.ic}</span><div><b>${esc(a.t)}</b><p>${esc(a.d)}</p>${a.go?`<a href="${a.go[0]}">${esc(a.go[1])} ⟦arrow_back⟧</a>`:''}</div><button class="tb-x" type="button" data-dis="${esc(a.id)}" aria-label="הסרת ההתראה">⟦close⟧</button></div>`).join('');
 }
 function bindAlerts(root){$$('[data-dis]',root).forEach(b=>b.onclick=()=>dismiss(R.cur,b.dataset.dis))}
 function updateBell(){const el=$('#bell');if(!el)return;let n=0;try{if(W.speak.api&&W.read.api)n=alertsFor().length}catch(e){}el.hidden=!n;el.textContent=n>9?'9+':String(n);
@@ -198,7 +198,7 @@ function updateBell(){const el=$('#bell');if(!el)return;let n=0;try{if(W.speak.a
 function homeExtras(box){
   if(!box)return;const al=W.speak.api&&W.read.api?alertsFor():[];
   box.innerHTML=`<section class="sec hx"><div class="hx-g"><div id="hT">${todayCard()}</div>
-    <div class="card stack"><div class="row" style="justify-content:space-between"><h2>🔔 עדכונים</h2><a class="btn sm" href="#/progress">📈 כל ההתקדמות</a></div>
+    <div class="card stack"><div class="row" style="justify-content:space-between"><h2>עדכונים</h2><a class="btn sm" href="#/progress">⟦trending_up⟧ כל ההתקדמות</a></div>
       <div class="alerts">${al.length?alertsHTML(al):'<p class="muted" style="margin:0">אין עדכונים חדשים. כשיהיה שינוי חשוב (קפיצה בקריאה, שלב חדש, הפסקה בתרגול), הוא יופיע כאן.</p>'}</div></div></div></section>`;
   bindSteps(box);bindAlerts(box);
   if(!W.speak.api||!W.read.api)later(()=>{if(ROUTE.r==='home')paint()},700);
@@ -276,18 +276,18 @@ function viewProgress(v){
   const byDay={};recs.forEach(r=>{if(!byDay[r.d]||r.w>byDay[r.d].w)byDay[r.d]=r});
   const wp=Object.keys(byDay).sort().map(d=>({x:dnum(d),y:byDay[d].w,tip:`${dshort(d)} · ${byDay[d].t}${byDay[d].a?` · דיוק ${byDay[d].a}%`:''}`,d}));
   const best=wp.length?Math.max(...wp.map(p=>p.y)):0;
-  v.innerHTML=`<header class="vh"><h1>📈 ההתקדמות של <bdi id="pgK"></bdi></h1><p class="muted">הכול מחושב מהתרגולים עצמם, במכשיר הזה${IN_CLAUDE?' ובחשבון שלכם':''}. זה לא אבחון: זו תמונה של התרגול.</p></header>
-    ${al.length?`<section class="card stack" style="margin-bottom:16px"><h2>🔔 עדכונים</h2><div class="alerts">${alertsHTML(al)}</div></section>`:''}
+  v.innerHTML=`<header class="vh"><h1>ההתקדמות של <bdi id="pgK"></bdi></h1><p class="muted">הכול מחושב מהתרגולים עצמם, במכשיר הזה${IN_CLAUDE?' ובחשבון שלכם':''}. זה לא אבחון: זו תמונה של התרגול.</p></header>
+    ${al.length?`<section class="card stack" style="margin-bottom:16px"><h2>עדכונים</h2><div class="alerts">${alertsHTML(al)}</div></section>`:''}
     <div class="tiles"><div class="tile"><span>ימי תרגול ב־30 הימים האחרונים</span><b>${last30}</b></div><div class="tile"><span>תרגולי דיבור</span><b>${ss.length}</b></div>
       <div class="tile"><span>כוכבים בקריאה</span><b>${(D.r&&D.r.stars)||0}</b></div><div class="tile"><span>הכי מהר: מילים בדקה</span><b>${best||'–'}</b></div></div>
-    <section class="card stack"><div><h2>🗓️ ימי תרגול</h2><p class="small muted">12 השבועות האחרונים. כל משבצת היא יום, וככל שהיא כהה יותר תרגלו בו יותר.</p></div><div id="hm"></div></section>
-    <section class="card stack"><div class="row" style="justify-content:space-between;align-items:flex-end"><div><h2>📖 מהירות קריאה</h2><p class="small muted">מילים בדקה בקריאה בקול. לכל יום: הקריאה המהירה ביותר.</p></div>
+    <section class="card stack"><div><h2>ימי תרגול</h2><p class="small muted">12 השבועות האחרונים. כל משבצת היא יום, וככל שהיא כהה יותר תרגלו בו יותר.</p></div><div id="hm"></div></section>
+    <section class="card stack"><div class="row" style="justify-content:space-between;align-items:flex-end"><div><h2>מהירות קריאה</h2><p class="small muted">מילים בדקה בקריאה בקול. לכל יום: הקריאה המהירה ביותר.</p></div>
       <label class="row small" style="gap:6px">יעד: <input type="number" id="goal" min="5" max="200" step="1" style="width:90px;min-height:36px" placeholder="למשל 40"> מילים בדקה</label></div>
       <div id="wpm"></div><p id="fc" class="fcl"></p><div id="wpmT"></div></section>
-    <section class="card stack"><div><h2>🗣️ דיוק בתרגולי הדיבור</h2><p class="small muted">ממוצע אחוז התשובות הנכונות בכל שבוע.</p></div><div id="acc"></div><div id="accT"></div></section>
-    <section class="card stack"><div class="row" style="justify-content:space-between"><div><h2>⚡ שיום מהיר</h2><p class="small muted">כמה שניות לקח לקרוא בשמם 40 פריטים. פחות שניות = מהר יותר.</p></div>${seg('ranS',[['letters','אותיות'],['things','תמונות'],['colors','צבעים']],PR.ran)}</div><div id="ran"></div></section>
-    <section class="card stack"><div><h2>✏️ סוגי הטעויות בכתיבה</h2><p class="small muted">מתוך הטעויות בתרגול "כתיבה" בקוראים בקלות.</p></div><div id="spl"></div></section>
-    <section class="card stack"><div><h2>🗨️ דיבור חופשי</h2><p class="small muted">אורך משפט ממוצע (במילים) בדגימות של "ניתוח דיבור חופשי".</p></div><div id="mlu"></div></section>`;
+    <section class="card stack"><div><h2>דיוק בתרגולי הדיבור</h2><p class="small muted">ממוצע אחוז התשובות הנכונות בכל שבוע.</p></div><div id="acc"></div><div id="accT"></div></section>
+    <section class="card stack"><div class="row" style="justify-content:space-between"><div><h2>שיום מהיר</h2><p class="small muted">כמה שניות לקח לקרוא בשמם 40 פריטים. פחות שניות = מהר יותר.</p></div>${seg('ranS',[['letters','אותיות'],['things','תמונות'],['colors','צבעים']],PR.ran)}</div><div id="ran"></div></section>
+    <section class="card stack"><div><h2>סוגי הטעויות בכתיבה</h2><p class="small muted">מתוך הטעויות בתרגול "כתיבה" בקוראים בקלות.</p></div><div id="spl"></div></section>
+    <section class="card stack"><div><h2>דיבור חופשי</h2><p class="small muted">אורך משפט ממוצע (במילים) בדגימות של "ניתוח דיבור חופשי".</p></div><div id="mlu"></div></section>`;
   $('#pgK').textContent=k?k.name:'';bindAlerts(v);
   /* heatmap: weeks run left to right, like the charts */
   const hm=$('#hm'),start=dparse(td);start.setDate(start.getDate()-start.getDay()-77);let cells='';
@@ -336,7 +336,7 @@ function viewProgress(v){
     tableOf(['סוג','פעמים','דוגמאות'],spl.map(s=>[s.type,s.count,(s.examples||[]).join(', ')]))}
   /* free speech: mean sentence length */
   const fr=(x.free||[]).filter(f=>f.mlu),mh=$('#mlu');
-  if(!fr.length){mh.innerHTML='<div class="empty">עוד אין דגימות. <a href="#/ai/free">לניתוח דיבור חופשי ←</a></div>'}
+  if(!fr.length){mh.innerHTML='<div class="empty">עוד אין דגימות. <a href="#/ai/free">לניתוח דיבור חופשי ⟦arrow_back⟧</a></div>'}
   else lineChart(mh,{pts:fr.map((f,i)=>({x:dnum(f.d)+i*.01,y:f.mlu,tip:`${dshort(f.d)} · ${f.words} מילים · ${f.uniq} שונות`})),color:'var(--c2)',label:'אורך משפט ממוצע',fmt:y=>y+' מילים במשפט'});
   later(()=>{drawW();drawA();drawR()},0);
 }
@@ -411,11 +411,11 @@ function tabErrors(t){
   const k=curKid(),D=data(),C=errCounts(D),AT=AREA_T();
   const spRows=C.speak.map(e=>`<li><b class="hw">${esc(e.t||'?')}</b> ${e.g&&e.g!=='(הגייה)'?`<span class="muted">ענה:</span> <b class="hw">${esc(e.g)}</b>`:'<span class="muted">(בהגייה)</span>'} <span class="muted small">· ${esc(AT[e.a]||e.a)}</span> <span class="n">×${e.n}</span></li>`).join('');
   const rdRows=C.read.map(e=>{const [p,...r]=String(e.k).split(':');return `<li><b class="hw">${esc(r.join(':')||e.k)}</b> <span class="muted small">· ${esc(RKIND[p]||p)}</span> <span class="n">×${e.n}</span></li>`}).join('');
-  t.innerHTML=`<div class="card stack"><h2>🔍 ניתוח שגיאות</h2><p>מה <b id="eK"></b> מתבלבל בו, לפי הטעויות שנרשמו בתרגולים. הספירה נעשית כאן במכשיר; ה-AI מחפש דפוסים ומציע תרגול לכל אחד.</p>
-    <div class="row" style="align-items:flex-start;gap:18px"><div style="flex:1 1 260px"><h3>🗣️ בדיבור</h3>${spRows?`<ul class="errl">${spRows}</ul>`:'<p class="muted small">עוד אין טעויות רשומות.</p>'}</div>
-      <div style="flex:1 1 260px"><h3>📖 בקריאה</h3>${rdRows?`<ul class="errl">${rdRows}</ul>`:'<p class="muted small">עוד אין טעויות רשומות.</p>'}
-      ${C.spelling.length?`<h3 style="margin-top:12px">✏️ בכתיבה</h3><ul class="errl">${C.spelling.map(s=>`<li>${esc(s.type)} <span class="n">×${s.count}</span><div class="small muted hw">${esc((s.examples||[]).join(' · '))}</div></li>`).join('')}</ul>`:''}</div></div>
-    <div class="row"><button class="btn ai lg" id="eGo" type="button" ${C.total<5||!aiOk()?'disabled':''}>✨ לחפש דפוסים</button><span class="small muted">${C.total<5?'צריך לפחות 5 טעויות רשומות כדי לחפש דפוסים.':!aiOk()?'החיפוש ב-AI יופיע אחרי שתגדירו את הכלים החכמים.':`${C.total} טעויות רשומות`}</span></div></div>
+  t.innerHTML=`<div class="card stack"><h2>ניתוח שגיאות</h2><p>מה <b id="eK"></b> מתבלבל בו, לפי הטעויות שנרשמו בתרגולים. הספירה נעשית כאן במכשיר; ה-AI מחפש דפוסים ומציע תרגול לכל אחד.</p>
+    <div class="row" style="align-items:flex-start;gap:18px"><div style="flex:1 1 260px"><h3>בדיבור</h3>${spRows?`<ul class="errl">${spRows}</ul>`:'<p class="muted small">עוד אין טעויות רשומות.</p>'}</div>
+      <div style="flex:1 1 260px"><h3>בקריאה</h3>${rdRows?`<ul class="errl">${rdRows}</ul>`:'<p class="muted small">עוד אין טעויות רשומות.</p>'}
+      ${C.spelling.length?`<h3 style="margin-top:12px">בכתיבה</h3><ul class="errl">${C.spelling.map(s=>`<li>${esc(s.type)} <span class="n">×${s.count}</span><div class="small muted hw">${esc((s.examples||[]).join(' · '))}</div></li>`).join('')}</ul>`:''}</div></div>
+    <div class="row"><button class="btn ai lg" id="eGo" type="button" ${C.total<5||!aiOk()?'disabled':''}>⟦auto_awesome⟧ לחפש דפוסים</button><span class="small muted">${C.total<5?'צריך לפחות 5 טעויות רשומות כדי לחפש דפוסים.':!aiOk()?'החיפוש ב-AI יופיע אחרי שתגדירו את הכלים החכמים.':`${C.total} טעויות רשומות`}</span></div></div>
     <div id="eOut" class="out" style="margin-top:18px"></div>`;
   $('#eK').textContent=k?k.name:'';
   $('#eGo').onclick=async()=>{const btn=$('#eGo'),out=$('#eOut'),cat=W.speak.api?W.speak.api.catalog():null,views=W.read.api?clone(W.read.api.views):{};
@@ -442,9 +442,9 @@ function showErr(r){
     $('.t',d).textContent=p.title;$('.y',d).textContent=p.evidence;$('.f',d).textContent=p.why;const A=$('.a',d);
     const b=(l,c,f)=>{const x=document.createElement('button');x.type='button';x.className='btn sm '+c;x.textContent=l;x.onclick=f;A.appendChild(x)};
     const task=planTask(p,cat);
-    if(task&&sp)b('▶ לתרגל','pri',()=>{sp.start(task.act,task.opt);go('#/speak')});
-    if(p.world==='read'&&rd&&views[p.view])b('📖 לתרגל','teal',()=>{rd.open(p.view);go('#/read')});
-    if(p.confusion&&p.confusion.trim())b('🪄 זוגות מילים לזה','',()=>{Object.assign(STATE.gen,{world:'speak',kind:'pairs',conf:p.confusion.trim()});STATE.genOut=null;go('#/ai/gen')});
+    if(task&&sp)b('⟦play_arrow⟧ לתרגל','pri',()=>{sp.start(task.act,task.opt);go('#/speak')});
+    if(p.world==='read'&&rd&&views[p.view])b('⟦menu_book⟧ לתרגל','teal',()=>{rd.open(p.view);go('#/read')});
+    if(p.confusion&&p.confusion.trim())b('⟦wand_stars⟧ זוגות מילים לזה','',()=>{Object.assign(STATE.gen,{world:'speak',kind:'pairs',conf:p.confusion.trim()});STATE.genOut=null;go('#/ai/gen')});
     $('#eP').appendChild(d)});
 }
 
@@ -464,20 +464,20 @@ function freeStats(text,sentences){
 }
 function tabFree(t){
   const k=curKid(),x=xk();
-  t.innerHTML=`<div class="card stack"><h2>🗨️ ניתוח דיבור חופשי</h2>
+  t.innerHTML=`<div class="card stack"><h2>ניתוח דיבור חופשי</h2>
     <p>מבקשים מ<b id="fK"></b> לספר משהו במילים שלו, דקה או שתיים. התוכנה רושמת (או שמקלידים), מחשבת כמה מילים יש במשפט בממוצע וכמה מילים שונות, ${aiOk()?'וה-AI מחלק למשפטים ומסמן טעויות דקדוק.':'ואחרי הגדרת הכלים החכמים גם ה-AI יחלק למשפטים ויסמן טעויות דקדוק.'}</p>
     <div class="field"><span class="label">רעיון לשאלה</span><div class="chips">${PROMPTS.map(p=>`<span class="chip" style="cursor:default">${esc(p)}</span>`).join('')}</div></div>
-    <div class="row"><button class="btn" id="fRec" type="button" ${listen.ok()?'':'hidden'}>🎙️ להקליט</button><span class="small muted" id="fSt" role="status">${listen.ok()?'':'המיקרופון לא זמין כאן: אפשר להקליד את מה שהילד אמר.'}</span></div>
+    <div class="row"><button class="btn" id="fRec" type="button" ${listen.ok()?'':'hidden'}>⟦mic⟧ להקליט</button><span class="small muted" id="fSt" role="status">${listen.ok()?'':'המיקרופון לא זמין כאן: אפשר להקליד את מה שהילד אמר.'}</span></div>
     <textarea id="fTx" rows="5" placeholder="כאן יופיע מה שהילד אמר. אפשר גם להקליד או לתקן."></textarea>
-    <div class="row"><button class="btn ${aiOk()?'ai':'pri'} lg" id="fGo" type="button">${aiOk()?'✨ לנתח':'לחשב'}</button></div></div>
+    <div class="row"><button class="btn ${aiOk()?'ai':'pri'} lg" id="fGo" type="button">${aiOk()?'⟦auto_awesome⟧ לנתח':'לחשב'}</button></div></div>
     <div id="fOut" class="out" style="margin-top:18px"></div><div id="fHist" style="margin-top:18px"></div>`;
   $('#fK').textContent=k?k.name:'';let on=false;
   const rec=$('#fRec'),tx=$('#fTx'),st=$('#fSt');
-  rec.onclick=async()=>{if(on){on=false;rec.textContent='🎙️ להקליט';st.textContent='';const s=await listen.stop();if(s)tx.value=s;return}
-    const base=tx.value.trim();if(!listen.start({onText:s=>{tx.value=(base?base+' ':'')+s},onEnd:()=>{on=false;rec.textContent='🎙️ להקליט';st.textContent=''}})){toast('המיקרופון לא זמין כאן.');return}
-    on=true;rec.textContent='⏹ סיום';st.textContent='מקשיב…'};
+  rec.onclick=async()=>{if(on){on=false;rec.textContent='⟦mic⟧ להקליט';st.textContent='';const s=await listen.stop();if(s)tx.value=s;return}
+    const base=tx.value.trim();if(!listen.start({onText:s=>{tx.value=(base?base+' ':'')+s},onEnd:()=>{on=false;rec.textContent='⟦mic⟧ להקליט';st.textContent=''}})){toast('המיקרופון לא זמין כאן.');return}
+    on=true;rec.textContent='⟦stop⟧ סיום';st.textContent='מקשיב…'};
   $('#fGo').onclick=async()=>{
-    if(on){on=false;rec.textContent='🎙️ להקליט';const s=await listen.stop();if(s)tx.value=s}
+    if(on){on=false;rec.textContent='⟦mic⟧ להקליט';const s=await listen.stop();if(s)tx.value=s}
     const text=tx.value.trim();if(text.split(/\s+/).length<5){toast('צריך לפחות כמה משפטים כדי לנתח.');return}
     const out=$('#fOut'),btn=$('#fGo');let r=null;
     if(aiOk()){busy(btn,true,'מנתח…');out.innerHTML='<div class="card think"><span class="spin"></span> ה-AI קורא ומחלק למשפטים…</div>';
@@ -491,16 +491,16 @@ strengths: 1 עד 3 דברים טובים בדיבור. summary: משפט או �
   };
   hist();
   function hist(){const H=(xk().free||[]).slice().reverse(),h=$('#fHist');if(!H.length){h.innerHTML='';return}
-    h.innerHTML=`<div class="card stack"><div class="row" style="justify-content:space-between"><h2>הדגימות של ${esc(k?k.name:'')}</h2><a class="btn sm" href="#/progress">📈 בגרף</a></div>
+    h.innerHTML=`<div class="card stack"><div class="row" style="justify-content:space-between"><h2>הדגימות של ${esc(k?k.name:'')}</h2><a class="btn sm" href="#/progress">⟦trending_up⟧ בגרף</a></div>
       <table class="tbl"><thead><tr><th>תאריך</th><th>מילים</th><th>מילים שונות</th><th>משפטים</th><th>מילים במשפט</th><th>טעויות דקדוק</th></tr></thead><tbody>${H.map(f=>`<tr><td>${dshort(f.d)}</td><td>${f.words}</td><td>${f.uniq}</td><td>${f.sn}</td><td><b>${f.mlu}</b></td><td>${f.nerr==null?'–':f.nerr}</td></tr>`).join('')}</tbody></table>
-      ${H.length>=2?`<p class="small muted" style="margin:0">${H[0].mlu>H[H.length-1].mlu?'📈 המשפטים התארכו':'המשפטים באורך דומה או קצרים יותר'} מאז הדגימה הראשונה (${H[H.length-1].mlu} ← ${H[0].mlu} מילים במשפט).</p>`:''}</div>`}
+      ${H.length>=2?`<p class="small muted" style="margin:0">${H[0].mlu>H[H.length-1].mlu?'⟦trending_up⟧ המשפטים התארכו':'המשפטים באורך דומה או קצרים יותר'} מאז הדגימה הראשונה (${H[H.length-1].mlu} ← ${H[0].mlu} מילים במשפט).</p>`:''}</div>`}
 }
 function showFree(S,r){
   const out=$('#fOut');
   out.innerHTML=`<div class="card stack"><h2>התוצאה</h2><div class="tiles"><div class="tile"><span>מילים</span><b>${S.words}</b></div><div class="tile"><span>מילים שונות</span><b>${S.uniq}</b></div>
       <div class="tile"><span>אורך משפט ממוצע</span><b>${S.mlu}</b></div><div class="tile"><span>גיוון (מתוך 100)</span><b>${S.ttr}</b></div></div>
     <p class="small muted" style="margin:0">אורך משפט ממוצע: מספר המילים חלקי מספר המשפטים${r?' (החלוקה למשפטים של ה-AI)':' (לפי סימני הפיסוק, ולכן גס יותר)'}. גיוון: כמה מהמילים שונות זו מזו, ב־50 המילים הראשונות. משווים את הילד לעצמו לאורך זמן.</p>
-    ${r?`<div class="rep stack"><p id="frS" style="margin:0"></p>${r.strengths.length?'<div><h3>👍 מה טוב</h3><ul id="frG"></ul></div>':''}${r.errors.length?'<div><h3>✏️ מה אפשר לתקן</h3><ul class="errl" id="frE"></ul></div>':''}<p id="frT" class="note" style="margin:0"></p></div>`:''}</div>`;
+    ${r?`<div class="rep stack"><p id="frS" style="margin:0"></p>${r.strengths.length?'<div><h3>מה טוב</h3><ul id="frG"></ul></div>':''}${r.errors.length?'<div><h3>מה אפשר לתקן</h3><ul class="errl" id="frE"></ul></div>':''}<p id="frT" class="note" style="margin:0"></p></div>`:''}</div>`;
   if(r){$('#frS').textContent=r.summary;$('#frT').textContent='הצעה: '+r.tip;r.strengths.forEach(s=>{const l=document.createElement('li');l.textContent=s;$('#frG').appendChild(l)});
     r.errors.forEach(e=>{const l=document.createElement('li');l.innerHTML='<span class="hw"></span> ← <b class="hw"></b> <span class="small muted"></span>';l.children[0].textContent=e.said;l.children[1].textContent=e.better;l.children[2].textContent='· '+e.kind;$('#frE').appendChild(l)})}
 }
@@ -509,10 +509,10 @@ function showFree(S,r){
 const TO=[['slp','קלינאי התקשורת'],['teacher','המלמד'],['remedial','המורה להוראה מתקנת'],['doctor','רופא הילדים']];
 function tabLetter(t){
   const k=curKid();STATE.letter=STATE.letter||{to:'slp',note:'',kid:null,text:''};const L=STATE.letter;if(L.kid!==R.cur){L.text='';L.kid=R.cur}
-  t.innerHTML=`<div class="card stack"><h2>✉️ מכתב לאיש מקצוע</h2><p>מכתב קצר ועניני על התרגול של <b id="lK"></b>: מה תרגלו, מה הולך טוב, איפה יש קושי, ושאלות. כדאי לקרוא ולתקן לפני ששולחים.</p>
+  t.innerHTML=`<div class="card stack"><h2>מכתב לאיש מקצוע</h2><p>מכתב קצר ועניני על התרגול של <b id="lK"></b>: מה תרגלו, מה הולך טוב, איפה יש קושי, ושאלות. כדאי לקרוא ולתקן לפני ששולחים.</p>
     <div class="field"><span class="label">למי</span>${seg('lTo',TO,L.to)}</div>
     <label class="field"><span class="label">מה חשוב לכם לכתוב או לשאול (לא חובה)</span><textarea id="lN" rows="2" placeholder="למשל: שמנו לב שקשה לו יותר בסוף היום. האם להמשיך עם הצליל ר?"></textarea></label>
-    <div class="row"><button class="btn ai lg" id="lGo" type="button">✨ לכתוב מכתב</button></div></div><div id="lOut" class="out" style="margin-top:18px"></div>`;
+    <div class="row"><button class="btn ai lg" id="lGo" type="button">⟦auto_awesome⟧ לכתוב מכתב</button></div></div><div id="lOut" class="out" style="margin-top:18px"></div>`;
   $('#lK').textContent=k?k.name:'';$('#lN').value=L.note;$('#lN').oninput=e=>L.note=e.target.value;bindSeg('lTo',v=>L.to=v);
   $('#lGo').onclick=async()=>{const btn=$('#lGo'),out=$('#lOut'),D=data(),C=errCounts(D),x=xk();
     const to=(TO.find(a=>a[0]===L.to)||TO[0])[1];
@@ -534,7 +534,7 @@ ${L.note.trim()?'מה ההורים ביקשו לכתוב: '+L.note.trim():''}
       busy(btn,false);L.text=(r.subject?'הנדון: '+r.subject+'\n\n':'')+String(r.body||'');showLetter()}catch(e){busy(btn,false);errBox(out,e)}};
   if(L.text)showLetter();
   function showLetter(){const out=$('#lOut');out.innerHTML=`<div class="card stack"><div class="row" style="justify-content:space-between"><h2>המכתב</h2><span class="small muted">נכתב ב-AI · אפשר לערוך כאן</span></div>
-      <textarea id="lT" class="hw" rows="16" dir="rtl" style="line-height:1.8"></textarea><div class="row"><button class="btn pri" id="lCp" type="button">📋 העתקה</button><button class="btn" id="lPr" type="button">🖨️ הדפסה</button></div></div>`;
+      <textarea id="lT" class="hw" rows="16" dir="rtl" style="line-height:1.8"></textarea><div class="row"><button class="btn pri" id="lCp" type="button">⟦content_copy⟧ העתקה</button><button class="btn" id="lPr" type="button">⟦print⟧ הדפסה</button></div></div>`;
     const ta=$('#lT');ta.value=L.text;ta.oninput=()=>L.text=ta.value;$('#lCp').onclick=()=>copy(ta.value);
     $('#lPr').onclick=()=>{const w=window.open('','_blank');if(!w){copy(ta.value);toast('לא נפתח חלון הדפסה: המכתב הועתק');return}
       w.document.write('<!DOCTYPE html><html dir="rtl" lang="he"><meta charset="utf-8"><title>מכתב</title><body style="font-family:Arial,sans-serif;white-space:pre-wrap;line-height:1.8;max-width:680px;margin:40px auto;font-size:16px"></body></html>');

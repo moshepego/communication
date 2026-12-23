@@ -5,121 +5,96 @@
 <meta name="claude:viewport-fit-sides" content="cover">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Alef:wght@400;700&family=Assistant:wght@400;600;700&family=Noto+Sans+Hebrew:wght@400;500;600&family=Noto+Serif+Hebrew:wght@400;600&family=Rubik:wght@500;700&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Google+Sans:wght@400..700&family=Alef:wght@400;700&family=Noto+Sans+Hebrew:wght@400;500;600&family=Noto+Serif+Hebrew:wght@400;600&family=Rubik:wght@500;700&display=swap">
 <style>
+/*M3*/
 .in-hub #who,.in-hub #whoMenu,.in-hub .nl[data-v="students"]{display:none!important}
-.rangrid{display:grid;grid-template-columns:repeat(8,1fr);gap:6px 4px;text-align:center;font-size:clamp(26px,4.4vw,44px);line-height:1.5;padding:12px;background:var(--paper);border:1px solid var(--line);border-radius:var(--r-md);transition:filter .2s}
+.rangrid{display:grid;grid-template-columns:repeat(8,minmax(0,1fr));gap:6px 4px;text-align:center;font-size:clamp(26px,4.4vw,44px);line-height:1.5;padding:12px;background:var(--paper);border:1px solid var(--line);border-radius:var(--r-md);transition:filter .2s}
 .rangrid.hid{filter:blur(14px);user-select:none}
 .rangrid:not(.read){font-size:clamp(24px,4vw,38px)}
 .hardw{display:grid;gap:6px;margin:0;padding:0;list-style:none}.hardw li{background:var(--bg);border-radius:12px;padding:8px 12px}
-/* Layout: an app shell — navigation sidebar on the start side (a glass top bar with a pill rail on phones),
-   beside one working column of soft "desk" cards. Teal for action, saffron for rewards. */
+/* Layout: a navigation drawer on the start side (a row of tabs on phones), beside one working column of cards.
+   The program's Material colours, with green for the reading world: here the "primary" of the shared controls is green. */
 :root{
-  --bg:#F0F4F3; --surface:#FFFFFF; --surface-2:#F5F8F7; --ink:#11292F; --muted:#56696E; --line:#DAE3E1;
-  --accent:#0A7B73; --accent-2:#075A5E; --accent-soft:#DAEEEA; --on-accent:#FFFFFF; --sun:#D98E0B; --sun-soft:#FCEFD3;
-  --ok:#2B7F52; --ok-soft:#DCF0E3; --on-ok:#FFFFFF; --bad:#B4462F; --bad-soft:#F8E0DA; --on-bad:#FFFFFF;
-  --syl-a:#1D5AA6; --syl-b:#A63C27; --pace:#FFE48A;
-  --t-white:#FFFFFF; --t-cream:#FBF5E4; --t-blue:#E6EFFA; --t-green:#E6F3E8; --t-yellow:#FFF6CC;
+  --p:light-dark(#146C2E,#6DD58C);--on-p:light-dark(#FFFFFF,#0A3818);--pc:light-dark(#C4EED0,#0F5223);--on-pc:light-dark(#072711,#C4EED0);--sc:light-dark(#C4EED0,#0F5223);--on-sc:light-dark(#072711,#C4EED0);
+  --bg:var(--s0);--surface:var(--s1);--surface-2:var(--s2);--ink:var(--on-s);--muted:var(--on-sv);--line:var(--olv);
+  --accent:var(--p);--accent-2:var(--p);--accent-soft:var(--pc);--on-accent:var(--on-p);--sun:light-dark(#B26C00,#FFC93D);--sun-soft:var(--yc);
+  --ok:var(--g);--ok-soft:var(--gc);--on-ok:var(--on-g);--bad:var(--e);--bad-soft:var(--ec);--on-bad:var(--on-e);
+  --syl-a:light-dark(#1D5AA6,#86B6F2);--syl-b:light-dark(#A63C27,#F2A18B);--pace:light-dark(#FFE48A,#5A4A12);
+  --t-white:light-dark(#FFFFFF,#1E1F20);--t-cream:light-dark(#FBF5E4,#25221A);--t-blue:light-dark(#E6EFFA,#192433);--t-green:light-dark(#E6F3E8,#192A20);--t-yellow:light-dark(#FFF6CC,#2A2615);
   --paper:var(--t-cream);
-  --glass:rgba(255,255,255,.84);
-  --shadow-sm:0 1px 2px rgba(17,41,47,.06);
-  --shadow:0 1px 2px rgba(17,41,47,.05),0 12px 32px -16px rgba(17,41,47,.24);
-  --f-display:"Rubik","Assistant",system-ui,sans-serif;
-  --f-ui:"Assistant","Rubik",system-ui,sans-serif;
+  --shadow-sm:none;--shadow:none;
+  --f-display:var(--font);--f-ui:var(--font);
   --read-font:"Noto Sans Hebrew","Alef",Arial,sans-serif;
   --read-size:34px; --read-ls:.04em; --read-ws:.35em; --read-lh:2; --read-measure:34ch;
-  --r-lg:22px; --r-md:16px; --r-sm:12px;
+  --r-lg:24px; --r-md:18px; --r-sm:12px;--zoom:1;
 }
-@media (prefers-color-scheme: dark){ :root:not([data-theme="light"]){
-  --bg:#0A1315; --surface:#111D20; --surface-2:#0D181B; --ink:#E5EEEF; --muted:#98ABAF; --line:#21343A;
-  --accent:#36C1B2; --accent-2:#1D8A81; --accent-soft:#12312F; --on-accent:#032019; --sun:#F2B33D; --sun-soft:#33280F;
-  --ok:#5DC98B; --ok-soft:#173326; --on-ok:#06210F; --bad:#EE8B73; --bad-soft:#3A1F19; --on-bad:#2A0D06;
-  --syl-a:#86B6F2; --syl-b:#F2A18B; --pace:#5A4A12;
-  --t-white:#1A262A; --t-cream:#25221A; --t-blue:#192433; --t-green:#192A20; --t-yellow:#2A2615;
-  --glass:rgba(17,29,32,.86);
-  --shadow-sm:0 1px 2px rgba(0,0,0,.35);
-  --shadow:0 1px 2px rgba(0,0,0,.3),0 14px 32px -16px rgba(0,0,0,.7);
-  color-scheme:dark }}
-:root[data-theme="dark"]{
-  --bg:#0A1315; --surface:#111D20; --surface-2:#0D181B; --ink:#E5EEEF; --muted:#98ABAF; --line:#21343A;
-  --accent:#36C1B2; --accent-2:#1D8A81; --accent-soft:#12312F; --on-accent:#032019; --sun:#F2B33D; --sun-soft:#33280F;
-  --ok:#5DC98B; --ok-soft:#173326; --on-ok:#06210F; --bad:#EE8B73; --bad-soft:#3A1F19; --on-bad:#2A0D06;
-  --syl-a:#86B6F2; --syl-b:#F2A18B; --pace:#5A4A12;
-  --t-white:#1A262A; --t-cream:#25221A; --t-blue:#192433; --t-green:#192A20; --t-yellow:#2A2615;
-  --glass:rgba(17,29,32,.86);
-  --shadow-sm:0 1px 2px rgba(0,0,0,.35);
-  --shadow:0 1px 2px rgba(0,0,0,.3),0 14px 32px -16px rgba(0,0,0,.7);
-  color-scheme:dark }
 
-*{box-sizing:border-box}
-html,body{background:var(--bg)}
-body{color:var(--ink);font-family:var(--f-ui);font-size:17px;line-height:1.55;-webkit-font-smoothing:antialiased}
-body::before{content:"";position:fixed;inset:0 0 auto;height:env(safe-area-inset-top,0px);z-index:30;background:var(--surface)}
-h1,h2,h3{font-family:var(--f-display);font-weight:700;line-height:1.25;text-wrap:balance;margin:0}
-h1{font-size:clamp(1.7rem,4vw,2.4rem)} h2{font-size:1.75rem} h3{font-size:1.15rem}
+html{background:var(--bg)}
+body{margin:0;font-size:17px;line-height:1.55}
+body::before{content:"";position:fixed;inset:0 0 auto;height:env(safe-area-inset-top,0px);z-index:30;background:var(--bg)}
+h1{font-size:clamp(1.7rem,4vw,2.4rem);font-weight:400} h2{font-size:1.75rem;font-weight:400} h3{font-size:1.12rem}
 p{margin:0}
-a{color:var(--accent)}
-:focus-visible{outline:3px solid var(--sun);outline-offset:2px;border-radius:8px}
 ::view-transition-old(root),::view-transition-new(root){animation-duration:.2s}
 
 /* shell */
 .shell{display:grid;grid-template-columns:276px minmax(0,1fr);min-height:100vh;align-items:start}
 .side{position:sticky;top:env(safe-area-inset-top,0px);height:calc(100vh - env(safe-area-inset-top,0px));overflow-y:auto;z-index:20;
-  display:flex;flex-direction:column;gap:14px;background:var(--surface);border-inline-end:1px solid var(--line);
-  padding-block:20px 14px;padding-left:16px;padding-right:max(16px,env(safe-area-inset-right,0px))}
+  display:flex;flex-direction:column;gap:14px;scrollbar-width:thin;
+  padding-block:18px 14px;padding-left:12px;padding-right:max(12px,env(safe-area-inset-right,0px))}
 .side-head{position:relative;display:grid;grid-template-columns:1fr auto;align-items:center;gap:14px}
-.brand{font-family:var(--f-display);font-weight:700;font-size:1.12rem;display:flex;align-items:center;gap:10px;color:var(--ink);text-decoration:none;min-width:0}
-.mark{width:38px;height:38px;border-radius:12px;background:linear-gradient(150deg,var(--accent),var(--accent-2));color:var(--on-accent);display:grid;place-items:center;font-family:"Noto Sans Hebrew",Arial,sans-serif;font-size:21px;line-height:1;padding-bottom:3px;box-shadow:var(--shadow-sm);flex:none}
+.brand{padding-inline-start:12px;font-weight:500;font-size:1.3rem;display:flex;align-items:center;gap:10px;color:var(--ink);text-decoration:none;min-width:0}
+.mark{width:38px;height:38px;border-radius:12px;background:var(--accent);color:var(--on-accent);display:grid;place-items:center;font-family:"Noto Sans Hebrew",Arial,sans-serif;font-size:21px;line-height:1;padding-bottom:3px;flex:none}.in-hub .mark{display:none}
 .bname{white-space:nowrap}
 .tools{display:flex;align-items:center;gap:6px}
 .who .stars{padding:4px 9px;font-size:.95rem}
-.icon-btn{width:40px;height:40px;border-radius:12px;border:1px solid var(--line);background:var(--surface);color:var(--ink);display:grid;place-items:center;cursor:pointer;padding:0}
-.icon-btn:hover{border-color:var(--accent);color:var(--accent)}
-.icon-btn svg{width:19px;height:19px}
-.stars{position:relative;display:inline-flex;align-items:center;gap:5px;font-weight:700;font-variant-numeric:tabular-nums;padding:6px 11px;border-radius:999px;background:var(--sun-soft);color:var(--ink)}
-.stars .st{color:var(--sun);display:grid}
+.icon-btn{width:44px;height:44px;border-radius:50%;border:0;background:transparent;color:var(--muted);display:grid;place-items:center;cursor:pointer;padding:0;font-size:20px}
+.icon-btn:hover{background:color-mix(in srgb,currentColor 10%,transparent)}
+
+.stars{position:relative;display:inline-flex;align-items:center;gap:5px;font-weight:500;font-variant-numeric:tabular-nums;padding:6px 12px;border-radius:999px;background:var(--sun-soft);color:var(--on-yc)}
+.stars .st{display:grid}
 .stars.pop{animation:pop .5s ease}
 @keyframes pop{40%{transform:scale(1.15)}}
 .burst{position:absolute;inset-inline-start:30%;top:-6px;font-weight:700;color:var(--sun);pointer-events:none;animation:rise .9s ease-out forwards;white-space:nowrap}
 @keyframes rise{from{opacity:1;transform:translateY(0)}to{opacity:0;transform:translateY(-28px)}}
-.who{grid-column:1/-1;display:flex;align-items:center;gap:12px;width:100%;font:inherit;text-align:start;background:var(--surface-2);border:1px solid var(--line);border-radius:var(--r-md);padding:10px 12px;color:var(--ink);cursor:pointer}
-.who:hover{border-color:var(--accent)}
+.who{grid-column:1/-1;display:flex;align-items:center;gap:12px;width:100%;font:inherit;text-align:start;background:var(--surface-2);border:0;border-radius:var(--r-md);padding:10px 12px;color:var(--ink);cursor:pointer}
+.who:hover{background:var(--s3)}
 .who-t{display:grid;min-width:0;flex:1;line-height:1.3}
 .who-t b{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .who-t small{color:var(--muted);font-size:.82rem}
 .chev{width:16px;height:16px;color:var(--muted);flex:none}
-.ava{width:40px;height:40px;border-radius:12px;display:grid;place-items:center;font-size:23px;line-height:1;background:var(--accent-soft);flex:none;color:var(--accent)}
+.ava{width:40px;height:40px;border-radius:50%;display:grid;place-items:center;font-size:23px;line-height:1;background:var(--yc);flex:none;color:var(--accent)}
 .ava svg{width:18px;height:18px}
-.ava.lg{width:54px;height:54px;border-radius:16px;font-size:32px}
-.ava.xl{width:76px;height:76px;border-radius:24px;font-size:46px}
+.ava.lg{width:54px;height:54px;font-size:32px}
+.ava.xl{width:76px;height:76px;font-size:46px}
 [hidden]{display:none!important}
-.menu{position:absolute;top:calc(100% + 8px);inset-inline:0;z-index:40;background:var(--surface);border:1px solid var(--line);border-radius:var(--r-md);box-shadow:var(--shadow);padding:6px;display:grid;gap:2px;max-height:60vh;overflow-y:auto}
-.mi{display:flex;align-items:center;gap:10px;width:100%;font:inherit;font-weight:600;text-align:start;background:transparent;border:0;border-radius:10px;padding:7px 9px;color:var(--ink);cursor:pointer;text-decoration:none}
-.mi:hover{background:var(--surface-2)}
+.menu{position:absolute;top:calc(100% + 8px);inset-inline:0;z-index:40;background:var(--surface-2);border-radius:20px;box-shadow:var(--lift);padding:8px;display:grid;gap:2px;max-height:60vh;overflow-y:auto}
+.mi{display:flex;align-items:center;gap:10px;width:100%;font:inherit;font-weight:600;text-align:start;background:transparent;border:0;border-radius:14px;padding:8px 10px;color:var(--ink);cursor:pointer;text-decoration:none}
+.mi:hover{background:var(--s3)}
 .mi[aria-current="true"]{background:var(--accent-soft)}
-.mi .ava{width:32px;height:32px;font-size:19px;border-radius:10px}
+.mi .ava{width:32px;height:32px;font-size:19px}
 .msep{height:1px;background:var(--line);margin:4px 6px}
 .nav{display:flex;flex-direction:column;gap:2px}
-.nsec{font-size:.8rem;font-weight:700;letter-spacing:.06em;color:var(--muted);padding:14px 12px 6px}
-.nl{display:flex;align-items:center;gap:12px;padding:7px 10px;border-radius:12px;color:var(--ink);text-decoration:none;font-weight:600;transition:background .15s}
-.nl:hover{background:var(--surface-2)}
-.nl[aria-current="page"]{background:var(--accent-soft);color:color-mix(in srgb,var(--accent) 80%,var(--ink))}
-.ni{width:32px;height:32px;border-radius:10px;display:grid;place-items:center;background:var(--surface-2);color:var(--muted);flex:none;font-family:"Noto Sans Hebrew",Arial,sans-serif;font-size:17px;line-height:1;border:1px solid var(--line)}
-.nl[aria-current="page"] .ni{background:linear-gradient(150deg,var(--accent),var(--accent-2));color:var(--on-accent);border-color:transparent}
-.ni svg{width:18px;height:18px}
+.nsec{font-size:.86rem;font-weight:500;color:var(--muted);padding:14px 16px 6px}
+.nl{display:flex;align-items:center;gap:14px;padding:8px 16px;min-height:46px;border-radius:999px;color:var(--ink);text-decoration:none;font-weight:500;font-size:16px}
+.nl:hover{background:var(--s3)}
+.nl[aria-current="page"]{background:var(--sc);color:var(--on-sc)}.nl[aria-current="page"] .nn{color:inherit}
+.ni{width:26px;display:grid;place-items:center;color:var(--muted);flex:none;font-family:var(--hwf);font-size:18px;line-height:1}
+.nl[aria-current="page"] .ni{color:inherit;font-variation-settings:"FILL" 1}
 .nn{margin-inline-start:auto;font-size:.78rem;color:var(--muted);font-variant-numeric:tabular-nums}
 .side-foot{margin-top:auto;font-size:.85rem;color:var(--muted);display:flex;align-items:center;gap:8px;padding:10px}
 .dot{width:8px;height:8px;border-radius:50%;background:var(--muted);flex:none}
 .dot.cloud{background:var(--ok)} .dot.err{background:var(--bad)}
-main{width:100%;max-width:1080px;margin-inline:auto;padding-block:34px 80px;padding-left:max(36px,env(safe-area-inset-left,0px));padding-right:max(36px,env(safe-area-inset-right,0px));outline:none;min-width:0}
+main{width:100%;max-width:1080px;margin-inline:auto;padding-block:34px 80px;padding-left:max(36px,env(safe-area-inset-left,0px));padding-right:max(36px,env(safe-area-inset-right,0px));outline:none;min-width:0;zoom:var(--zoom)}
 @media (max-width:899px){
   .shell{grid-template-columns:minmax(0,1fr)}
-  .side{height:auto;overflow:visible;gap:4px;padding:8px 0 0;border-inline-end:0;border-bottom:1px solid var(--line);background:var(--glass);-webkit-backdrop-filter:saturate(1.4) blur(14px);backdrop-filter:saturate(1.4) blur(14px)}
+  .side{height:auto;overflow:visible;gap:4px;padding:8px 0 0;background:var(--bg)}
+  .in-hub .side{flex-direction:row;align-items:center;gap:0;padding:6px 0}.in-hub .side-head{order:2;padding:0 0 0 8px}.in-hub .brand{display:none}.in-hub .nav{flex:1;min-width:0;padding-block:2px;padding-left:4px}
   .side-head{display:flex;gap:8px;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px))}
   .brand{margin-inline-end:auto}
   .who{order:1;width:auto;padding:3px;border-radius:14px;background:transparent;border-color:transparent}
   .who .who-t,.who .chev{display:none}
-  .who{gap:6px;padding:3px 6px 3px 3px;border:1px solid var(--line);background:var(--surface)}
+  .who{gap:6px;padding:3px 6px 3px 3px}
   .who .ava{width:36px;height:36px}
   .who .stars{padding:3px 8px}
   .tools{order:2}
@@ -127,55 +102,52 @@ main{width:100%;max-width:1080px;margin-inline:auto;padding-block:34px 80px;padd
   .nav{flex-direction:row;overflow-x:auto;scrollbar-width:none;gap:6px;padding-block:6px 10px;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px))}
   .nav::-webkit-scrollbar{display:none}
   .nsec,.side-foot,.nn{display:none}
-  .nl{flex:none;gap:7px;padding:5px 12px 5px 6px;border-radius:999px;background:var(--surface);border:1px solid var(--line);font-size:.95rem}
-  .nl[aria-current="page"]{background:var(--accent);color:var(--on-accent);border-color:var(--accent)}
-  .ni{width:26px;height:26px;border-radius:999px;font-size:14px;border:0}
-  .nl[aria-current="page"] .ni{background:transparent}
-  .ni svg{width:15px;height:15px}
+  .nl{flex:none;gap:7px;padding:6px 14px 6px 10px;padding-inline:10px 14px;min-height:42px;border-radius:12px;background:var(--surface-2);font-size:.95rem}
+  .ni{width:20px;font-size:15px}
   main{padding-block:22px 70px;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px))}
 }
 @media (max-width:420px){.bname{display:none}}
 
 /* building blocks */
-.btn{font:inherit;font-weight:600;border:1px solid var(--line);background:var(--surface);color:var(--ink);padding:9px 16px;border-radius:var(--r-sm);cursor:pointer;display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:44px;text-decoration:none;box-shadow:var(--shadow-sm);transition:transform .12s,border-color .15s,background .15s}
-.btn:hover{border-color:var(--accent)}
-.btn:active{transform:scale(.97)}
-.btn:disabled{opacity:.5;cursor:default;transform:none}
+
+
+
+
 .btn svg{width:18px;height:18px;flex:none}
-.btn.primary{background:linear-gradient(160deg,var(--accent),var(--accent-2));color:var(--on-accent);border-color:transparent}
-.btn.good{background:var(--ok);color:var(--on-ok);border-color:var(--ok)}
-.btn.warn{background:var(--bad);color:var(--on-bad);border-color:var(--bad)}
-.btn.ghost{background:transparent;box-shadow:none}
-.btn.lg{font-size:1.15rem;padding:12px 24px;min-height:56px;border-radius:var(--r-md)}
+
+
+
+
+
 .row{display:flex;gap:10px;flex-wrap:wrap;align-items:center}
-.stack{display:grid;gap:18px}
+.stack{display:grid;grid-template-columns:minmax(0,1fr);gap:18px}
 .vh{display:grid;gap:8px;margin-bottom:20px}
 .vh h2{font-size:clamp(1.6rem,3.4vw,2rem)}
 .vh p{color:var(--muted);max-width:65ch;font-size:1.03rem}
-.desk{background:var(--surface);border:1px solid var(--line);border-radius:var(--r-lg);padding:clamp(18px,3vw,30px);box-shadow:var(--shadow)}
-.paper{background:var(--paper);border:1px solid var(--line);border-radius:var(--r-md);padding:18px 22px}
+.desk{background:var(--surface);border-radius:28px;padding:clamp(18px,3vw,30px)}
+.paper{background:var(--paper);border-radius:22px;padding:20px 24px}
 .read{font-family:var(--read-font);font-size:var(--read-size);letter-spacing:var(--read-ls);word-spacing:var(--read-ws);line-height:var(--read-lh)}
 .syl-on .s.sa{color:var(--syl-a)} .syl-on .s.sb{color:var(--syl-b)}
 .muted{color:var(--muted)} .small{font-size:.92rem}
-.note{font-size:.95rem;color:var(--muted);background:var(--surface-2);border:1px solid var(--line);border-radius:var(--r-sm);padding:10px 14px}
-.seg{display:inline-flex;background:var(--surface-2);border:1px solid var(--line);border-radius:14px;padding:4px;gap:4px;flex-wrap:wrap;margin-bottom:16px}
-.seg button{font:inherit;font-weight:600;border:0;background:transparent;color:var(--muted);padding:8px 16px;border-radius:10px;cursor:pointer;min-height:40px}
-.seg button[aria-pressed="true"]{background:var(--surface);color:var(--accent);box-shadow:var(--shadow-sm)}
+.note{font-size:.95rem;color:var(--muted);background:var(--surface-2);border-radius:16px;padding:12px 18px}
+.seg{margin-bottom:16px}
+
+
 .chips{display:flex;gap:8px;flex-wrap:wrap}
-.chip{font:inherit;border:1px solid var(--line);background:var(--surface);color:var(--ink);border-radius:999px;padding:6px 14px;cursor:pointer;min-height:40px;display:inline-flex;align-items:center;gap:6px}
-.chip[aria-pressed="true"]{background:var(--accent-soft);border-color:var(--accent);color:var(--ink);font-weight:700}
+
+
 .chip .read{font-size:1.2rem;letter-spacing:0;word-spacing:normal;line-height:1}
-.label{font-size:.8rem;font-weight:700;letter-spacing:.04em;color:var(--muted)}
+.label{font-size:.88rem;font-weight:500;color:var(--muted)}
 .center{text-align:center}
 .pic{font-size:clamp(72px,16vw,110px);line-height:1.1}
 .opts{display:grid;grid-template-columns:repeat(auto-fit,minmax(96px,1fr));gap:12px}
-.opt{font:inherit;border:2px solid var(--line);background:var(--surface);color:var(--ink);border-radius:18px;min-height:96px;cursor:pointer;display:grid;place-items:center;padding:8px;box-shadow:var(--shadow-sm);transition:transform .12s,border-color .15s}
-.opt:hover{border-color:var(--accent);transform:translateY(-2px)}
+.opt{font:inherit;border:3px solid transparent;background:var(--surface);color:var(--ink);border-radius:24px;min-height:100px;cursor:pointer;display:grid;place-items:center;padding:8px;transition:border-radius .15s}.desk .opt,.desk .qopt,.desk .tles,.desk .acard,.desk .ltile,.desk .lcell,.desk .tsyl,.desk .pcard,.desk .stage{background:var(--surface-2)}
+.opt:hover{background:color-mix(in srgb,var(--p) 12%,var(--surface))!important}.opt:active{border-radius:14px}
 .opt.letter{font-family:var(--read-font);font-size:clamp(42px,9vw,58px);line-height:1}
 .opt.emo{font-size:clamp(48px,11vw,64px);line-height:1}
 .opt.num{font-family:var(--f-display);font-size:2rem}
-.opt.right{background:var(--ok-soft);border-color:var(--ok)}
-.opt.wrong{background:var(--bad-soft);border-color:var(--bad)}
+.opt.right{background:var(--ok-soft)!important;border-color:var(--ok);color:var(--on-gc)}
+.opt.wrong{background:var(--bad-soft)!important;border-color:var(--bad);color:var(--on-ec)}
 .shake{animation:shake .4s}
 @keyframes shake{20%,60%{transform:translateX(-6px)}40%,80%{transform:translateX(6px)}}
 .feedback{min-height:1.6em;font-weight:700;font-size:1.1rem}
@@ -183,19 +155,17 @@ main{width:100%;max-width:1080px;margin-inline:auto;padding-block:34px 80px;padd
 .hl{background:var(--pace);border-radius:6px}
 details.adult{font-size:.95rem;color:var(--muted)}
 details.adult summary{cursor:pointer}
-input[type=text]{font:inherit;width:100%;border:1px solid var(--line);border-radius:var(--r-sm);padding:10px 12px;background:var(--surface);color:var(--ink);min-height:46px}
-input[type=text]:focus{border-color:var(--accent);outline:none;box-shadow:0 0 0 3px var(--accent-soft)}
+
+
 @media (prefers-reduced-motion: reduce){*{animation:none!important;transition:none!important}}
 
 /* home */
-.hello{position:relative;overflow:hidden;display:grid;grid-template-columns:minmax(0,1fr) auto;gap:20px;align-items:center;
-  background:linear-gradient(135deg,var(--accent),var(--accent-2));color:var(--on-accent);border-radius:var(--r-lg);padding:clamp(20px,4vw,34px);box-shadow:var(--shadow);margin-bottom:16px}
-.hello::after{content:"אָ בּ גִ";position:absolute;inset-inline-end:-8px;bottom:-46px;font-family:"Noto Sans Hebrew",Arial,sans-serif;font-size:150px;line-height:1;opacity:.09;pointer-events:none;white-space:nowrap}
+.hello{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:20px;align-items:center;background:var(--gcl);color:var(--on-pc);border-radius:28px;padding:clamp(20px,4vw,32px);margin-bottom:16px}
 .hello-main{display:flex;align-items:center;gap:18px;min-width:0;position:relative;z-index:1}
-.hello .ava.xl{background:color-mix(in srgb,var(--on-accent) 16%,transparent);color:inherit}
-.eyebrow{font-size:.85rem;font-weight:700;letter-spacing:.03em;opacity:.85}
-.eyebrow.sun{color:color-mix(in srgb,var(--sun) 62%,var(--ink));opacity:1}
-.hello-sub{font-size:1.1rem;opacity:.9}
+.hello .ava.xl{background:color-mix(in srgb,var(--surface) 62%,transparent);color:inherit}
+.eyebrow{font-size:.9rem;font-weight:500}
+.eyebrow.sun{color:var(--sun-ink,inherit)}
+.hello-sub{font-size:1.1rem}
 .hello-stats{display:flex;align-items:center;gap:18px;position:relative;z-index:1}
 .goal{position:relative;width:84px;height:84px;flex:none}
 .goal-in{position:absolute;inset:0;display:grid;place-content:center;text-align:center;line-height:1.1}
@@ -205,23 +175,23 @@ input[type=text]:focus{border-color:var(--accent);outline:none;box-shadow:0 0 0 
 .hs b{font-family:var(--f-display);font-size:1.1rem}
 .ring .ring-t{stroke:var(--line)} .ring .ring-v{stroke:var(--accent);transition:stroke-dashoffset .6s ease}
 .ring.done .ring-v{stroke:var(--ok)}
-.ring.on-hero .ring-t{stroke:color-mix(in srgb,var(--on-accent) 22%,transparent)} .ring.on-hero .ring-v{stroke:var(--sun)}
+.ring.on-hero .ring-t{stroke:color-mix(in srgb,currentColor 18%,transparent)} .ring.on-hero .ring-v{stroke:var(--p)}
 @media (max-width:640px){.hello{grid-template-columns:1fr}.hello-stats{justify-content:flex-start}}
-.reco{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:16px;align-items:center;background:var(--surface);border:1px solid var(--line);border-radius:var(--r-lg);padding:16px 20px;box-shadow:var(--shadow);text-decoration:none;color:var(--ink);margin-bottom:30px;transition:transform .15s,border-color .15s}
-.reco:hover{border-color:var(--sun);transform:translateY(-2px)}
+.reco{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:16px;align-items:center;background:var(--ycl);border-radius:28px;padding:18px 22px;text-decoration:none;color:var(--on-yc);margin-bottom:30px}.reco .muted{color:inherit}.reco .stile{background:color-mix(in srgb,var(--surface) 62%,transparent);color:inherit}
+.reco:hover{border-radius:18px}
 .reco h3{font-size:1.25rem}
 @media (max-width:560px){.reco{grid-template-columns:auto minmax(0,1fr)}.reco .btn{grid-column:1/-1}}
-.stile{width:52px;height:52px;border-radius:16px;display:grid;place-items:center;background:var(--accent-soft);color:var(--accent);font-family:"Noto Sans Hebrew",Arial,sans-serif;font-size:26px;line-height:1;font-weight:600;flex:none}
+.stile{width:52px;height:52px;border-radius:16px;display:grid;place-items:center;background:var(--accent-soft);color:var(--on-pc);font-family:var(--hwf);font-size:26px;line-height:1;font-weight:600;flex:none}
 .sec-t{font-size:1.25rem;margin-bottom:14px}
 .stages{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:14px}
-.stage{display:flex;flex-direction:column;gap:8px;background:var(--surface);border:1px solid var(--line);border-radius:var(--r-lg);padding:18px;text-decoration:none;color:var(--ink);box-shadow:var(--shadow-sm);transition:transform .15s,box-shadow .15s,border-color .15s}
-.stage:hover{transform:translateY(-3px);box-shadow:var(--shadow);border-color:var(--accent)}
+.stage{display:flex;flex-direction:column;gap:8px;background:var(--surface);border-radius:24px;padding:20px;text-decoration:none;color:var(--ink);transition:border-radius .2s}
+.stage:hover{background:color-mix(in srgb,var(--p) 8%,var(--surface));border-radius:16px}
 .stage-top{display:flex;align-items:center;justify-content:space-between;margin-bottom:4px}
-.snum{font-size:.8rem;font-weight:700;color:var(--muted);background:var(--surface-2);border:1px solid var(--line);border-radius:999px;padding:2px 10px}
+.snum{font-size:.8rem;font-weight:500;color:var(--muted);background:var(--surface-2);border-radius:999px;padding:2px 10px}
 .stage p{color:var(--muted);font-size:.95rem;flex:1}
-.stage-foot{display:flex;align-items:center;gap:10px;font-size:.88rem;color:var(--muted);border-top:1px solid var(--line);padding-top:10px;margin-top:4px;font-variant-numeric:tabular-nums}
+.stage-foot{display:flex;align-items:center;gap:10px;font-size:.88rem;color:var(--muted);padding-top:6px;margin-top:4px;font-variant-numeric:tabular-nums}
 .tip{margin-top:26px;display:grid;gap:8px;background:var(--sun-soft);border-radius:var(--r-md);padding:16px 20px}
-.tip p{color:var(--ink);max-width:70ch}
+.tip{color:var(--on-yc)}.tip p{max-width:70ch}
 
 /* grammar */
 .grule{margin:0;padding-inline-start:20px;display:grid;gap:10px;line-height:1.9;max-width:75ch}
@@ -236,8 +206,8 @@ input[type=text]:focus{border-color:var(--accent);outline:none;box-shadow:0 0 0 
 
 /* aramaic */
 .agrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:10px}
-.acard{position:relative;font:inherit;display:grid;gap:2px;justify-items:center;text-align:center;background:var(--surface);border:1px solid var(--line);border-radius:var(--r-md);padding:12px 10px;cursor:pointer;color:var(--ink);box-shadow:var(--shadow-sm)}
-.acard:hover{border-color:var(--accent)}
+.acard{position:relative;font:inherit;display:grid;gap:2px;justify-items:center;text-align:center;background:var(--surface);border:2px solid transparent;border-radius:var(--r-md);padding:12px 10px;cursor:pointer;color:var(--ink)}
+.acard:hover{background:color-mix(in srgb,var(--p) 10%,var(--surface))}
 .acard b{font-size:1.7rem;letter-spacing:0;word-spacing:normal;line-height:1.4;font-weight:500}
 .acard span{color:var(--muted);font-size:.92rem}
 .acard.known{border-color:var(--ok);background:var(--ok-soft)}
@@ -253,16 +223,16 @@ input[type=text]:focus{border-color:var(--accent);outline:none;box-shadow:0 0 0 
 .guide summary{cursor:pointer}
 .guide ul{margin:12px 0 0;padding-inline-start:20px;display:grid;gap:8px;line-height:1.6}
 .tlist{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:10px}
-.tles{font:inherit;display:grid;justify-items:center;gap:4px;padding:12px 10px;border-radius:var(--r-md);border:1px solid var(--line);background:var(--surface);color:var(--ink);cursor:pointer;box-shadow:var(--shadow-sm)}
-.tles:hover{border-color:var(--accent)}
+.tles{font:inherit;display:grid;justify-items:center;gap:4px;padding:14px 10px;border-radius:20px;border:2px solid transparent;background:var(--surface);color:var(--ink);cursor:pointer}
+.tles:hover{background:color-mix(in srgb,var(--p) 10%,var(--surface))}
 .tles .tn{width:30px;height:30px;border-radius:50%;display:grid;place-items:center;background:var(--surface-2);font-weight:700}
 .tles .tt{font-size:1.6rem;letter-spacing:.2em;line-height:1.5}
-.tles.done{border-color:var(--ok);background:var(--ok-soft)} .tles.done .tn{background:var(--ok);color:var(--on-ok)}
+.tles.done{background:var(--ok-soft);color:var(--on-gc)}.tles.done .small{color:inherit} .tles.done .tn{background:var(--ok);color:var(--on-ok)}
 .tles.now{border:2px solid var(--accent)} .tles.now .tn{background:var(--accent);color:var(--on-accent)}
 .tsteps{list-style:none;display:flex;flex-wrap:wrap;gap:6px;padding:0;margin:0 0 14px}
-.tsteps li{padding:6px 14px;border-radius:999px;background:var(--surface-2);border:1px solid var(--line);color:var(--muted);font-size:.95rem}
-.tsteps li.cur{background:var(--accent);border-color:var(--accent);color:var(--on-accent);font-weight:700}
-.tsteps li.past{color:var(--ok);border-color:var(--ok)}
+.tsteps li{padding:7px 16px;border-radius:999px;background:var(--s3);color:var(--muted);font-size:.95rem}
+.tsteps li.cur{background:var(--accent);color:var(--on-accent);font-weight:500}
+.tsteps li.past{background:var(--gc);color:var(--on-gc)}
 .tintro{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:22px;align-items:start}
 @media (max-width:760px){.tintro{grid-template-columns:1fr;justify-items:center;text-align:center}.tintro .row{justify-content:center}}
 .trace{display:grid;gap:8px;justify-items:center}
@@ -274,20 +244,20 @@ input[type=text]:focus{border-color:var(--accent);outline:none;box-shadow:0 0 0 
 .bl-r.pop{animation:blpop .5s ease}
 @keyframes blpop{from{transform:scale(.4);opacity:0}to{transform:none;opacity:1}}
 .tgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(76px,1fr));gap:8px}
-.tsyl{font:inherit;font-family:var(--read-font);font-size:1.9rem;letter-spacing:0;padding:8px;border-radius:12px;border:1px solid var(--line);background:var(--surface);color:var(--ink);cursor:pointer}
-.tsyl.on{border:2px solid var(--accent);background:var(--accent-soft)}
+.tsyl{font:inherit;font-family:var(--read-font);font-size:1.9rem;letter-spacing:0;padding:8px;border-radius:14px;border:2px solid transparent;background:var(--surface);color:var(--ink);cursor:pointer}
+.tsyl.on{border-color:var(--accent);background:var(--accent-soft);color:var(--on-pc)}
 .qopt.tbig{font-size:2.2rem;min-width:110px;padding:8px 22px;letter-spacing:0}
 .tsent{font-size:calc(var(--read-size) * 1.5)}
 .temo{font-size:3rem;text-align:center}
 
 /* students */
 .sgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:14px}
-.scard{display:grid;gap:14px;align-content:start;background:var(--surface);border:1px solid var(--line);border-radius:var(--r-lg);padding:18px;box-shadow:var(--shadow-sm)}
-.scard.cur{border-color:var(--accent);box-shadow:0 0 0 3px var(--accent-soft),var(--shadow)}
+.scard{display:grid;gap:14px;align-content:start;background:var(--surface);border-radius:var(--r-lg);padding:20px}
+.scard.cur{box-shadow:inset 0 0 0 3px var(--accent)}
 .shead{display:flex;align-items:center;gap:12px}
 .sname{display:grid;min-width:0;flex:1}
 .sname h3{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.badge{font-size:.78rem;font-weight:700;color:var(--accent);background:var(--accent-soft);border-radius:999px;padding:3px 10px;white-space:nowrap}
+.badge{font-size:.78rem;font-weight:500;color:var(--on-pc);background:var(--accent-soft);border-radius:999px;padding:3px 10px;white-space:nowrap}
 .sstats{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
 .sstats div{background:var(--surface-2);border-radius:12px;padding:8px 10px;display:grid}
 .sstats b{font-family:var(--f-display);font-size:1.25rem;font-variant-numeric:tabular-nums}
@@ -304,8 +274,8 @@ input[type=text]:focus{border-color:var(--accent);outline:none;box-shadow:0 0 0 
 
 /* letters */
 .lgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(64px,1fr));gap:8px}
-.lcell{font-family:var(--read-font);font-size:36px;line-height:1;border:1px solid var(--line);background:var(--surface);color:var(--ink);border-radius:12px;min-height:66px;cursor:pointer}
-.lcell[aria-pressed="true"]{border-color:var(--accent);background:var(--accent-soft)}
+.lcell{font-family:var(--read-font);font-size:36px;line-height:1;border:0;background:var(--surface);color:var(--ink);border-radius:18px;min-height:68px;cursor:pointer}
+.lcell:hover{background:color-mix(in srgb,var(--p) 10%,var(--surface))}.lcell[aria-pressed="true"]{background:var(--accent);color:var(--on-accent)}
 .ldetail{display:grid;grid-template-columns:auto 1fr;gap:22px;align-items:center}
 .bigl{font-family:var(--read-font);font-size:clamp(90px,20vw,140px);line-height:1;width:clamp(130px,28vw,190px);aspect-ratio:1;max-width:100%;display:grid;place-items:center;border-radius:20px}
 @media (max-width:520px){.ldetail{grid-template-columns:1fr;justify-items:center;text-align:center}.ldetail .row{justify-content:center}}
@@ -321,11 +291,11 @@ input[type=text]:focus{border-color:var(--accent);outline:none;box-shadow:0 0 0 
 
 /* fluency */
 .plist{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:12px}
-.pcard{display:grid;gap:6px;text-align:start;font:inherit;color:var(--ink);background:var(--surface);border:1px solid var(--line);border-radius:16px;padding:16px;cursor:pointer}
-.pcard:hover{border-color:var(--accent)}
+.pcard{display:grid;gap:6px;text-align:start;font:inherit;color:var(--ink);background:var(--surface);border:0;border-radius:20px;padding:18px;cursor:pointer}
+.pcard:hover{background:color-mix(in srgb,var(--p) 8%,var(--surface))}
 .lvl{display:inline-flex;gap:3px}
-.lvl i{width:9px;height:9px;border-radius:50%;background:var(--line)}
-.lvl i.on{background:var(--accent)}
+.lvl i{width:9px;height:9px;border-radius:50%;background:var(--ol);opacity:.4}
+.lvl i.on{background:var(--accent);opacity:1}
 .ptext{position:relative}
 .wd{border-radius:6px;cursor:pointer;transition:opacity .15s}
 .wd.err{background:var(--bad-soft);color:var(--bad);text-decoration:underline wavy var(--bad);text-underline-offset:6px}
@@ -334,9 +304,9 @@ input[type=text]:focus{border-color:var(--accent);outline:none;box-shadow:0 0 0 
 .wd.heard{background:var(--ok-soft)}
 .wd.now{background:var(--pace);box-shadow:0 0 0 2px var(--pace)}
 .alsteps{display:flex;gap:8px;flex-wrap:wrap;list-style:none;margin:0;padding:0}
-.alsteps button{font:inherit;border:2px solid var(--line);background:var(--surface);color:var(--ink);border-radius:999px;padding:6px 16px;min-height:44px;cursor:pointer}
+.alsteps button{font:inherit;border:0;background:var(--s3);color:var(--ink);border-radius:999px;padding:6px 16px;min-height:44px;cursor:pointer}
 .alsteps button[aria-current=step]{border-color:var(--accent);background:var(--accent);color:var(--on-accent,#fff)}
-.alsteps button.did::after{content:' ✓'}
+.alsteps button.did::after{content:' ⟦check⟧'}
 .grade{display:grid;grid-template-columns:auto 1fr;gap:16px;align-items:center;background:var(--bg);border-radius:16px;padding:14px 18px}
 .grade .num{font-family:var(--f-display);font-size:3rem;font-weight:700;line-height:1;font-variant-numeric:tabular-nums}
 .grade.g-top .num{color:var(--ok)} .grade.g-mid .num{color:var(--sun)} .grade.g-low .num{color:var(--bad)}
@@ -344,7 +314,7 @@ input[type=text]:focus{border-color:var(--accent);outline:none;box-shadow:0 0 0 
 .listening{display:inline-flex;align-items:center;gap:8px;color:var(--bad);font-weight:700}
 .listening i{width:10px;height:10px;border-radius:50%;background:var(--bad);animation:blink 1s infinite}
 @keyframes blink{50%{opacity:.25}}
-.btn.on{border-color:var(--bad);color:var(--bad)}
+.btn.on{border-color:var(--bad);background:var(--ec);color:var(--on-ec)}
 .wd.after{opacity:.35}
 .ruling .wd{opacity:.15}
 .ruling .wd.on{opacity:1}
@@ -354,18 +324,17 @@ input[type=text]:focus{border-color:var(--accent);outline:none;box-shadow:0 0 0 
 .tile{background:var(--bg);border-radius:14px;padding:12px 14px}
 .tile b{display:block;font-family:var(--f-display);font-size:1.7rem;font-variant-numeric:tabular-nums}
 .tile span{font-size:.9rem;color:var(--muted)}
-textarea{font:inherit;width:100%;min-height:110px;border:1px solid var(--line);border-radius:12px;padding:12px;background:var(--surface);color:var(--ink);font-family:var(--read-font);font-size:1.2rem;line-height:1.8}
-select,input[type=range]{font:inherit;accent-color:var(--accent)}
-select{border:1px solid var(--line);border-radius:10px;padding:8px;background:var(--surface);color:var(--ink)}
+textarea{min-height:110px;font-family:var(--read-font);font-size:1.2rem;line-height:1.8}
+select{width:auto;max-width:100%}
 .chart{width:100%;height:auto;display:block}
 .measure{max-width:var(--read-measure);margin-inline:auto}
 .wd.gone{opacity:0;transition:opacity .3s}
 .qbox{display:grid;gap:10px}
 .qopts{display:flex;gap:10px;flex-wrap:wrap}
-.qopt{font:inherit;font-family:var(--read-font);font-size:1.3rem;border:2px solid var(--line);background:var(--surface);color:var(--ink);border-radius:12px;padding:6px 18px;cursor:pointer;min-height:50px}
-.qopt:hover{border-color:var(--accent)}
-.qopt.right{background:var(--ok-soft);border-color:var(--ok)}
-.qopt.wrong{background:var(--bad-soft);border-color:var(--bad)}
+.qopt{font:inherit;font-family:var(--read-font);font-size:1.3rem;border:2px solid transparent;background:var(--surface);color:var(--ink);border-radius:16px;padding:8px 20px;cursor:pointer;min-height:54px}
+.qopt:hover{background:color-mix(in srgb,var(--p) 12%,var(--surface))!important}
+.qopt.right{background:var(--ok-soft)!important;border-color:var(--ok);color:var(--on-gc)}
+.qopt.wrong{background:var(--bad-soft)!important;border-color:var(--bad);color:var(--on-ec)}
 
 /* spelling */
 .slots{display:flex;gap:8px;justify-content:center;flex-wrap:wrap}
@@ -375,8 +344,8 @@ select{border:1px solid var(--line);border-radius:10px;padding:8px;background:va
 .slot.wrongs{background:var(--bad-soft);border-color:var(--bad);border-style:solid}
 .slot.rights{background:var(--ok-soft);border-color:var(--ok);border-style:solid}
 .tiles{display:flex;gap:8px;justify-content:center;flex-wrap:wrap}
-.ltile{font:inherit;font-family:var(--read-font);font-size:clamp(28px,8vw,38px);line-height:1;width:clamp(46px,12vw,56px);height:clamp(50px,13vw,60px);border:1px solid var(--line);border-radius:12px;background:var(--surface);color:var(--ink);cursor:pointer;padding:0}
-.ltile:hover{border-color:var(--accent)}
+.ltile{font:inherit;font-family:var(--read-font);font-size:clamp(28px,8vw,38px);line-height:1;width:clamp(46px,12vw,56px);height:clamp(50px,13vw,60px);border:0;border-radius:14px;background:var(--surface);color:var(--ink);cursor:pointer;padding:0}
+.ltile:hover{background:color-mix(in srgb,var(--p) 14%,var(--surface))}
 .ltile:disabled{opacity:.2;cursor:default}
 .peek{min-height:1.6em}
 .slotwrap{position:relative}
@@ -386,7 +355,7 @@ select{border:1px solid var(--line);border-radius:10px;padding:8px;background:va
 @media (hover:none){.kbtip{display:none}}
 
 /* roots */
-.root{color:var(--accent);background:var(--accent-soft);border-radius:5px;font-weight:600}
+.root{color:var(--on-pc);background:var(--accent-soft);border-radius:5px;font-weight:600}
 .fam{display:flex;gap:8px 26px;flex-wrap:wrap;justify-content:center}
 .rletters{display:flex;gap:8px;justify-content:center;flex-wrap:wrap}
 .rl{font:inherit;font-family:var(--read-font);font-size:clamp(34px,9vw,46px);line-height:1.2;min-width:clamp(48px,12vw,60px);padding:6px 6px 10px;border:2px solid var(--line);border-radius:12px;background:var(--paper);color:var(--ink);cursor:pointer}
@@ -397,7 +366,7 @@ select{border:1px solid var(--line);border-radius:10px;padding:8px;background:va
 /* progress */
 .bars{display:grid;gap:10px}
 .barrow{display:grid;grid-template-columns:minmax(120px,190px) 1fr 70px;gap:12px;align-items:center}
-.track{height:12px;background:var(--bg);border-radius:99px;overflow:hidden}
+.track{height:12px;background:var(--s3);border-radius:99px;overflow:hidden}
 .track i{display:block;height:100%;background:var(--accent);border-radius:99px}
 .barrow .v{font-variant-numeric:tabular-nums;text-align:end;color:var(--muted)}
 @media (max-width:480px){.barrow{grid-template-columns:1fr 64px}.barrow .track{grid-column:1/-1;grid-row:2}}
@@ -411,10 +380,10 @@ select{border:1px solid var(--line);border-radius:10px;padding:8px;background:va
 .cite{color:var(--muted);font-size:.9rem}
 
 /* settings sheet */
-.scrim{position:fixed;inset:0;background:rgba(5,15,18,.45);z-index:40;display:flex;justify-content:flex-start}
+.scrim{position:fixed;inset:0;background:rgba(0,0,0,.4);z-index:40;display:flex;justify-content:flex-start}
 .sheet{background:var(--surface);color:var(--ink);width:min(440px,100%);height:100%;overflow-y:auto;padding:calc(18px + env(safe-area-inset-top,0px)) max(18px,env(safe-area-inset-left,0px)) calc(24px + env(safe-area-inset-bottom,0px)) max(18px,env(safe-area-inset-right,0px));display:grid;gap:18px;align-content:start;box-shadow:0 0 30px rgba(0,0,0,.25)}
 .field{display:grid;gap:8px}
-.field label,.field .label{font-weight:700;font-size:.95rem;color:var(--ink);letter-spacing:0}
+.field label,.field .label{font-weight:500;font-size:.95rem;color:var(--ink);letter-spacing:0}
 .swatches{display:flex;gap:10px;flex-wrap:wrap}
 .sw{width:44px;height:44px;border-radius:12px;border:2px solid var(--line);cursor:pointer}
 .sw[aria-pressed="true"]{border-color:var(--accent);box-shadow:0 0 0 3px var(--accent-soft)}
@@ -422,7 +391,7 @@ select{border:1px solid var(--line);border-radius:10px;padding:8px;background:va
 .switch input{width:20px;height:20px;accent-color:var(--accent)}
 
 /* toast */
-#toast{position:fixed;bottom:calc(20px + env(safe-area-inset-bottom,0px));left:50%;transform:translateX(-50%);background:var(--ink);color:var(--surface);padding:10px 20px;border-radius:16px;font-weight:700;z-index:50;width:max-content;max-width:min(520px,calc(100% - 32px));text-align:center;opacity:0;pointer-events:none;transition:opacity .2s}
+#toast{position:fixed;bottom:calc(20px + env(safe-area-inset-bottom,0px));left:50%;transform:translateX(-50%);padding:14px 20px;z-index:50;width:max-content;max-width:min(520px,calc(100% - 32px));text-align:center;opacity:0;pointer-events:none;transition:opacity .2s}
 #toast.show{opacity:1}
 /* language, guide */
 .lopt{gap:4px;align-content:center}
@@ -451,7 +420,7 @@ select{border:1px solid var(--line);border-radius:10px;padding:8px;background:va
     <div class="side-head">
       <a class="brand" href="#home"><span class="mark" aria-hidden="true">אָ</span><span class="bname">קוראים בקלות</span></a>
       <div class="tools">
-        <button class="icon-btn" id="openSettings" type="button" aria-label="הגדרות תצוגה" title="הגדרות תצוגה"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 6h10M18 6h2M4 12h4M12 12h8M4 18h12"/><circle cx="16" cy="6" r="2"/><circle cx="10" cy="12" r="2"/><circle cx="18" cy="18" r="2"/></svg></button>
+        <button class="icon-btn" id="openSettings" type="button" aria-label="הגדרות תצוגה" title="הגדרות תצוגה">⟦tune⟧</button>
       </div>
       <button class="who" id="who" type="button" aria-haspopup="true" aria-expanded="false" aria-controls="whoMenu">
         <span class="ava" id="whoAva" aria-hidden="true"></span>
@@ -464,18 +433,18 @@ select{border:1px solid var(--line);border-radius:10px;padding:8px;background:va
     <nav class="nav" aria-label="פעילויות">
       <a class="nl" data-v="home" href="#home"><span class="ni" data-i="home"></span>בית</a>
       <span class="nsec">שלבי הלימוד</span>
-      <a class="nl" data-v="teach" href="#teach"><span class="ni" aria-hidden="true">אַ</span>לימוד קריאה<span class="nn">★</span></a>
-      <a class="nl" data-v="sounds" href="#sounds"><span class="ni" aria-hidden="true">צְ</span>צלילים<span class="nn">1</span></a>
-      <a class="nl" data-v="language" href="#language"><span class="ni" aria-hidden="true">שָׂ</span>שפה והבנה<span class="nn">+</span></a>
-      <a class="nl" data-v="ran" href="#ran"><span class="ni" aria-hidden="true">⏱</span>שיום מהיר<span class="nn">+</span></a>
+      <a class="nl" data-v="teach" href="#teach"><span class="ni" aria-hidden="true">⟦school⟧</span>לימוד קריאה<span class="nn">★</span></a>
+      <a class="nl" data-v="sounds" href="#sounds"><span class="ni" aria-hidden="true">⟦hearing⟧</span>צלילים<span class="nn">1</span></a>
+      <a class="nl" data-v="language" href="#language"><span class="ni" aria-hidden="true">⟦psychology⟧</span>שפה והבנה<span class="nn">+</span></a>
+      <a class="nl" data-v="ran" href="#ran"><span class="ni" aria-hidden="true">⟦timer⟧</span>שיום מהיר<span class="nn">+</span></a>
       <a class="nl" data-v="letters" href="#letters"><span class="ni" aria-hidden="true">אָ</span>אותיות<span class="nn">2</span></a>
       <a class="nl" data-v="syllables" href="#syllables"><span class="ni" aria-hidden="true">בָּ</span>צירופים<span class="nn">3</span></a>
-      <a class="nl" data-v="words" href="#words"><span class="ni" aria-hidden="true">מִ</span>מילים<span class="nn">4</span></a>
-      <a class="nl" data-v="spelling" href="#spelling"><span class="ni" aria-hidden="true">כְּ</span>כתיבה<span class="nn">5</span></a>
-      <a class="nl" data-v="fluency" href="#fluency"><span class="ni" aria-hidden="true">שׁ</span>שטף<span class="nn">6</span></a>
-      <a class="nl" data-v="roots" href="#roots"><span class="ni" aria-hidden="true">שֹׁ</span>שורשים<span class="nn">7</span></a>
-      <a class="nl" data-v="grammar" href="#grammar"><span class="ni" aria-hidden="true">דְּ</span>דקדוק<span class="nn">8</span></a>
-      <a class="nl" data-v="aramaic" href="#aramaic"><span class="ni" aria-hidden="true">תָּא</span>ארמית לגמרא<span class="nn">9</span></a>
+      <a class="nl" data-v="words" href="#words"><span class="ni" aria-hidden="true">⟦style⟧</span>מילים<span class="nn">4</span></a>
+      <a class="nl" data-v="spelling" href="#spelling"><span class="ni" aria-hidden="true">⟦edit⟧</span>כתיבה<span class="nn">5</span></a>
+      <a class="nl" data-v="fluency" href="#fluency"><span class="ni" aria-hidden="true">⟦speed⟧</span>שטף<span class="nn">6</span></a>
+      <a class="nl" data-v="roots" href="#roots"><span class="ni" aria-hidden="true">⟦potted_plant⟧</span>שורשים<span class="nn">7</span></a>
+      <a class="nl" data-v="grammar" href="#grammar"><span class="ni" aria-hidden="true">⟦spellcheck⟧</span>דקדוק<span class="nn">8</span></a>
+      <a class="nl" data-v="aramaic" href="#aramaic"><span class="ni" aria-hidden="true">⟦history_edu⟧</span>ארמית לגמרא<span class="nn">9</span></a>
       <span class="nsec">למבוגר</span>
       <a class="nl" data-v="progress" href="#progress"><span class="ni" data-i="chart"></span>התקדמות</a>
       <a class="nl" data-v="students" href="#students"><span class="ni" data-i="users"></span>תלמידים</a>
@@ -486,7 +455,7 @@ select{border:1px solid var(--line);border-radius:10px;padding:8px;background:va
   </aside>
   <main id="main" tabindex="-1"></main>
   <div id="sheetHost"></div>
-  <div id="toast" role="status" aria-live="polite"></div>
+  <div class="snack" id="toast" role="status" aria-live="polite"></div>
 </div>
 
 <script>
@@ -926,7 +895,7 @@ function warnVoice(){if(TTS.warned)return;TTS.warned=true;toast('לא נמצא �
    Inside the Claude viewer the platform's dictation is used; when the file is opened
    directly in a browser, the browser's own speech recognition (Chrome, Edge) is used. */
 const VOICE={api:null,kind:null,ready:false};
-const MIC='<svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true"><rect x="9" y="3" width="6" height="11" rx="3" fill="currentColor"/><path d="M6 11a6 6 0 0 0 12 0M12 17v4M8.5 21h7" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>';
+const MIC='⟦mic⟧';
 const VOICE_ERR={not_granted:'אין הרשאה להשתמש במיקרופון. אפשר לאשר אותה בתפריט ההרשאות של הדף, ובינתיים לסמן ידנית.',
   unavailable:'ההקשבה בעברית לא זמינה כאן. אפשר לסמן ידנית.',rate_limited:'ההקשבה תפוסה כרגע. נסו שוב בעוד רגע.',
   upstream_error:'הייתה תקלה בזיהוי הדיבור. נסו שוב.'};
@@ -1040,7 +1009,7 @@ function streak(){
 function renderStars(pop){$('#starN').textContent=S.stars;if(pop){const s=$('#stars');s.classList.remove('pop');void s.offsetWidth;s.classList.add('pop')}}
 
 let toastT=null;
-function toast(msg,ms=1800){const t=$('#toast');t.textContent=msg;t.classList.add('show');clearTimeout(toastT);toastT=setTimeout(()=>t.classList.remove('show'),ms)}
+function toast(msg,ms=1800){if(HUB&&HUB.toast){HUB.toast(msg,ms);return}const t=$('#toast');t.textContent=msg;t.classList.add('show');clearTimeout(toastT);toastT=setTimeout(()=>t.classList.remove('show'),ms)}
 
 /* ---------- settings ---------- */
 const FONTS={noto:['Noto Sans Hebrew','נקי ופשוט'],alef:['Alef','עגול ורחב'],serif:['Noto Serif Hebrew','עם תגים'],rubik:['Rubik','עבה ומעוגל']};
@@ -1114,25 +1083,27 @@ function route(){
   $$('.nl').forEach(t=>t.setAttribute('aria-current',t.dataset.v===v?'page':'false'));
   const draw=()=>{const m=$('#main');m.innerHTML='';VIEWS[v](m);voiceUI()};
   const calm=matchMedia('(prefers-reduced-motion: reduce)').matches;
-  if(routed&&!calm&&document.startViewTransition)document.startViewTransition(draw);else draw();
+  if(routed&&!calm&&document.startViewTransition)document.startViewTransition(draw).ready.catch(()=>{});else draw();
   routed=true;window.scrollTo(0,0);
   const a=$('.nl[aria-current="page"]');if(a&&innerWidth<900)a.scrollIntoView({block:'nearest',inline:'center'});
 }
 window.addEventListener('hashchange',route);
+/* keys, on a computer. 1-9: the answer in that place on the screen; H: hear again; Enter: on; Esc: back to the list */
+document.addEventListener('keydown',e=>{
+  if(HUB&&HUB.key&&HUB.key(e))return;
+  if(e.defaultPrevented||e.ctrlKey||e.metaKey||e.altKey||/^(INPUT|TEXTAREA|SELECT)$/.test(e.target.tagName)||$('#scrim'))return;
+  const press=b=>{if(b&&!b.disabled){e.preventDefault();b.click()}},all=s=>$$(s,$('#main')).filter(b=>b.offsetParent);
+  if(/^[1-9]$/.test(e.key))press(all('.opt,.qopt')[Number(e.key)-1]);
+  else if(e.code==='KeyH')press(all('button').find(b=>b.textContent.includes('⟦volume_up⟧')));
+  else if(e.key==='Escape')press(all('button').find(b=>b.textContent.startsWith('⟦arrow_forward⟧')));
+  else if(e.key==='Enter'&&e.target.tagName!=='BUTTON'&&e.target.tagName!=='A'){const l=all('.btn.primary');if(l.length===1)press(l[0])}
+});
 
 function setSeg(box,val){$$('button',box).forEach(b=>b.setAttribute('aria-pressed',b.dataset.m===val))}
 function acc(k){const s=S.stats[k];return s&&s.t?Math.round(100*s.c/s.t):null}
 
 /* ---------- icons ---------- */
-const svgI=d=>`<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${d}</svg>`;
-const ICON={
-  home:svgI('<path d="M4 11l8-7 8 7v8a1 1 0 0 1-1 1h-4v-6H9v6H5a1 1 0 0 1-1-1z"/>'),
-  chart:svgI('<path d="M5 20V10M12 20V4M19 20v-7"/>'),
-  users:svgI('<circle cx="9" cy="8" r="3.2"/><path d="M3 20c.6-3.4 3-5.4 6-5.4s5.4 2 6 5.4"/><path d="M16 4.6a3.2 3.2 0 0 1 0 6.4M18 14.8c1.7.7 2.7 2.4 3 5.2"/>'),
-  info:svgI('<circle cx="12" cy="12" r="9"/><path d="M12 11v6M12 7.5v.01"/>'),
-  book:svgI('<path d="M4 5.5C4 4.7 4.7 4 5.5 4H11v16H5.5A1.5 1.5 0 0 1 4 18.5zM20 5.5c0-.8-.7-1.5-1.5-1.5H13v16h5.5c.8 0 1.5-.7 1.5-1.5z"/>'),
-  plus:svgI('<path d="M12 5v14M5 12h14"/>')
-};
+const ICON={home:'⟦home⟧',chart:'⟦trending_up⟧',users:'⟦group⟧',info:'⟦help⟧',book:'⟦info⟧',plus:'⟦add⟧'};
 $$('.ni[data-i]').forEach(n=>{n.innerHTML=ICON[n.dataset.i];n.setAttribute('aria-hidden','true')});
 
 /* ---------- student switcher ---------- */
@@ -1429,7 +1400,7 @@ function viewTeach(m){
        <li>הקול של התוכנה קורא בהגייה הרגילה בארץ. מי שמלמד בהגייה אחרת, למשל קָמַץ שנשמע "אוֹ", יכול לקרוא בעצמו בקול במקום הקול של התוכנה.</li>
       </ul></details>
      ${TLESSONS.map((T,i)=>{const sc=ST.done[T.id],part=T.p==='a'?'a':'v';const hd=part!==lastP?`${i?'</div>':''}<h3 class="sec-t" style="margin-top:20px">${part==='a'?'חלק א׳: כל האותיות, עם קָמַץ וּפַתָּח':'חלק ב׳: שאר התנועות'}</h3><div class="tlist">`:'';lastP=part;
-       return hd+`<button type="button" class="tles${sc>=80?' done':''}${i===nx?' now':''}" data-i="${i}"><span class="tn">${sc>=80?'✓':i+1}</span><span class="read tt">${tTitle(T)}</span>${T.p!=='a'?`<span class="small">${TPARTS[T.p]}</span>`:''}<span class="muted small">${sc!=null?`ציון ${sc}%`:i===nx?'הבא בתור':''}</span></button>`}).join('')}</div>`;
+       return hd+`<button type="button" class="tles${sc>=80?' done':''}${i===nx?' now':''}" data-i="${i}"><span class="tn">${sc>=80?'⟦check⟧':i+1}</span><span class="read tt">${tTitle(T)}</span>${T.p!=='a'?`<span class="small">${TPARTS[T.p]}</span>`:''}<span class="muted small">${sc!=null?`ציון ${sc}%`:i===nx?'הבא בתור':''}</span></button>`}).join('')}</div>`;
     if(nx!==null)$('#tGo').onclick=e=>{e.preventDefault();lesson(nx)};
     $$('.tles',m).forEach(b=>b.onclick=()=>lesson(Number(b.dataset.i)));
   }
@@ -1440,7 +1411,7 @@ function viewTeach(m){
     const items=[...T.L.map(l=>({t:'l',g:l})),...T.V.map(v=>({t:'v',g:v}))];
     const STEPS=['הכרות','צירוף','שמע ובחר','קריאה לבד','סיכום'];
     let step=0;const score={c:0,t:0};
-    m.innerHTML=`<header class="vh"><button class="btn small" id="tBack" type="button">→ כל השיעורים</button>
+    m.innerHTML=`<header class="vh"><button class="btn small" id="tBack" type="button">⟦arrow_forward⟧ כל השיעורים</button>
       <h2 style="margin-top:10px">שיעור ${i+1}: <span class="read" style="letter-spacing:.25em">${tTitle(T)}</span></h2><p>${TPARTS[T.p]}</p></header>
       <ol class="tsteps" id="tSteps">${STEPS.map((s,k)=>`<li data-k="${k}">${s}</li>`).join('')}</ol>
       <section class="desk stack" id="tStage"></section>`;
@@ -1482,7 +1453,7 @@ function viewTeach(m){
              <div class="row"><button class="btn primary" id="tName" type="button">שם התנועה</button></div></div></div>`;
           $('#tName').onclick=()=>speak(name);$$('.tsay',c).forEach(b=>b.onclick=()=>speak(b.dataset.say));speak(name);
         }
-        navRow(sel<items.length-1?'הבא':'לצירוף ←',()=>{if(sel<items.length-1){sel++;draw()}else go(1)});
+        navRow(sel<items.length-1?'הבא':'לצירוף ⟦arrow_back⟧',()=>{if(sel<items.length-1){sel++;draw()}else go(1)});
       }
     }
 
@@ -1502,7 +1473,7 @@ function viewTeach(m){
       $$('.tsyl',stage).forEach(b=>b.onclick=()=>{const x=syl[Number(b.dataset.k)];show(x,true);speak(tChant(x.l,x.v))});
       let run=0;
       $('#tAll').onclick=async()=>{const me=++run;for(const x of syl){if(me!==run||step!==1||!document.body.contains(bl))return;show(x,true);await speak(tChant(x.l,x.v),{queue:true});await sleep(250)}};
-      navRow('לשמע ובחר ←',()=>{run++;go(2)});
+      navRow('לשמע ובחר ⟦arrow_back⟧',()=>{run++;go(2)});
     }
 
     /* 3. hear and choose — checked automatically; about a third are review from earlier lessons */
@@ -1523,7 +1494,7 @@ function viewTeach(m){
         shuffle(inv).forEach(add);
         return shuffle([x.s,...o])}
       function next(){
-        if(r>=N){score.c+=c0;score.t+=N;stage.innerHTML=`<p class="center feedback ok">${c0} מתוך ${N} נכון בפעם הראשונה.</p>`;navRow('לקריאה לבד ←',()=>go(3));return}
+        if(r>=N){score.c+=c0;score.t+=N;stage.innerHTML=`<p class="center feedback ok">${c0} מתוך ${N} נכון בפעם הראשונה.</p>`;navRow('לקריאה לבד ⟦arrow_back⟧',()=>go(3));return}
         const x=rounds[r],os=opts(x);let tries=0;
         const say=()=>speak(x.t==='s'?x.s:x.s);
         stage.innerHTML=`<p class="muted small"><b>למבוגר:</b> הילד מקשיב ובוחר לבד. אפשר לשמוע שוב כמה פעמים שרוצים.</p>
@@ -1547,7 +1518,7 @@ function viewTeach(m){
       const again=new Set();let k=0,c0=0,first=list.length;
       next();
       function next(){
-        if(k>=list.length){score.c+=c0;score.t+=first;stage.innerHTML=`<p class="center feedback ok">${c0} מתוך ${first} נקראו נכון בפעם הראשונה.</p>`;navRow('לסיכום ←',()=>go(4));return}
+        if(k>=list.length){score.c+=c0;score.t+=first;stage.innerHTML=`<p class="center feedback ok">${c0} מתוך ${first} נקראו נכון בפעם הראשונה.</p>`;navRow('לסיכום ⟦arrow_back⟧',()=>go(4));return}
         const it=list[k],isRe=k>=first;
         const body=it.t==='s'?it.s:it.t==='w'?sylHTML(it.s):sentHTML(it.s);
         stage.innerHTML=`<p class="muted small"><b>למבוגר:</b> הילד קורא לבד, בקול, ומצביע באצבע. מסמנים בהגינות. אם הייתה טעות, שומעים יחד וקוראים שוב.</p>
@@ -1805,7 +1776,7 @@ function viewWords(m){
     const k=choose(pool.map(w=>'w:'+w[0]),last);last=k;const word=k.slice(2);const emo=WORDS.find(w=>w[0]===word)[1];
     const opts=shuffle([[word,emo],...shuffle(WORDS.filter(w=>w[0]!==word)).slice(0,2)]);
     const syl=syllables(word);
-    stage.innerHTML=`<div class="paper center read" style="font-size:calc(var(--read-size) * 1.9)" id="wd">${syl.map((s,i)=>`<span class="s ${i%2?'sb':'sa'}" data-i="${i}" role="button" tabindex="0" style="cursor:pointer">${s}</span>`).join('')}</div>
+    stage.innerHTML=`<div class="paper center read" style="font-size:min(calc(var(--read-size) * 1.9),14vw)" id="wd">${syl.map((s,i)=>`<span class="s ${i%2?'sb':'sa'}" data-i="${i}" role="button" tabindex="0" style="cursor:pointer">${s}</span>`).join('')}</div>
       <div class="row" style="justify-content:center" data-voice hidden><button class="btn" id="mic" type="button">${MIC} <span>קראו את המילה בקול</span></button></div>
       <p class="center feedback" id="vfb" aria-live="polite"></p>
       <p class="center">איזו תמונה מתאימה למילה?</p>
@@ -1883,7 +1854,7 @@ function viewFluency(m){
       ${FLU_GROUPS.map(([gid,gname,gnote])=>`<h3 class="sec-t" style="margin-top:18px">${gname}</h3>${gnote?`<p class="muted small" style="margin:-6px 0 12px">${gnote}</p>`:''}<div class="plist">${PASSAGES.filter(p=>(p.grp||'')===gid).sort((a,b)=>gid==='tehillim'?Number(a.id.slice(1))-Number(b.id.slice(1)):gid===''?a.lvl-b.lvl:0).map(p=>{const at=S.flu[p.id]||[];const b=at.length?Math.max(...at.map(a=>a.w)):0;const n=p.text.split(/\s+/).length;
         return `<button type="button" class="pcard" data-p="${p.id}"><span class="lvl" aria-label="רמה ${p.lvl}">${[1,2,3,4,5].map(i=>`<i class="${i<=p.lvl?'on':''}"></i>`).join('')}</span><h3>${p.title}</h3>
         <span class="muted small">${n} מילים · ${at.length?`${at.length} קריאות · שיא ${b} מילים לדקה`:'עוד לא נקרא'}</span></button>`}).join('')}</div>`).join('')}
-      ${HUB?`<section class="desk stack" style="margin-top:18px"><h3>✨ קטע חדש מה-AI</h3><p class="muted small">קטע מנוקד חדש, בנושא שתבחרו, בנוי רק מהאותיות והתנועות שהילד כבר למד בלימוד הקריאה. עם שאלות הבנה בסוף.</p><div class="row"><button class="btn primary" id="aiPass" type="button">ליצירת קטע</button></div></section>`:''}
+      ${HUB?`<section class="desk stack" style="margin-top:18px"><h3>קטע חדש מה-AI</h3><p class="muted small">קטע מנוקד חדש, בנושא שתבחרו, בנוי רק מהאותיות והתנועות שהילד כבר למד בלימוד הקריאה. עם שאלות הבנה בסוף.</p><div class="row"><button class="btn primary" id="aiPass" type="button">ליצירת קטע</button></div></section>`:''}
       <section class="desk stack" style="margin-top:18px"><h3>טקסט משלכם</h3><p class="muted small">אפשר להדביק כאן טקסט מנוקד מספר הלימוד, ולתרגל אותו באותה צורה.</p>
       <label for="ctext" class="label">הטקסט</label><textarea id="ctext" placeholder="הדביקו כאן טקסט מנוקד">${S.custom?S.custom.replace(/</g,'&lt;'):''}</textarea>
       <div class="row"><button class="btn primary" id="cgo" type="button">לקריאה</button></div></section>`;
@@ -1906,7 +1877,7 @@ function viewFluency(m){
     const rap=S.rap[p.id]||(S.rap[p.id]={f:1,h:[]});
     let mode=S.fmode||'self';
     const HINT_SELF='לפני הקריאה: הקשה על מילה משמיעה אותה. בזמן הקריאה: המבוגר מקיש על מילה שנקראה בטעות, כדי לסמן אותה.';
-    m.innerHTML=`<div class="row" style="margin-bottom:14px"><button class="btn ghost" id="back" type="button">→ כל הקטעים</button><h2 style="flex:1">${p.title}</h2></div>
+    m.innerHTML=`<div class="row" style="margin-bottom:14px"><button class="btn ghost" id="back" type="button">⟦arrow_forward⟧ כל הקטעים</button><h2 style="flex:1">${p.title}</h2></div>
       <div class="seg" id="mseg"><button type="button" data-m="self">קריאה בקצב שלי</button><button type="button" data-m="along">יחד עם הקריין</button><button type="button" data-m="acc">קריאה מואצת</button></div>
       <section class="desk stack">
        <div class="toolbar"><div class="row"><button class="btn primary lg" id="go" type="button">התחלת קריאה</button><span class="timer" id="clock">0:00</span></div>
@@ -1928,7 +1899,7 @@ function viewFluency(m){
     const helpBox=$('#aiHelp');
     const drawHelp=()=>{if(p.hard&&p.hard.length){helpBox.innerHTML='<details class="adult" open><summary>מילים שכדאי להסביר לפני הקריאה</summary><ul class="hardw"></ul></details>';
         p.hard.forEach(h=>{const li=document.createElement('li');li.innerHTML='<b class="read" style="letter-spacing:0;font-size:1.1em"></b> – <span></span>';li.firstChild.textContent=h.w;li.lastChild.textContent=h.m;$('.hardw',helpBox).appendChild(li)})}
-      else if(HUB&&HUB.ai&&HUB.ai.ok()){helpBox.innerHTML='<div class="row"><button class="btn" id="aiH" type="button">✨ מילים קשות'+(p.q&&p.q.length?'':' ושאלות הבנה')+'</button><span class="small muted" id="aiHs"></span></div>';
+      else if(HUB&&HUB.ai&&HUB.ai.ok()){helpBox.innerHTML='<div class="row"><button class="btn" id="aiH" type="button">⟦auto_awesome⟧ מילים קשות'+(p.q&&p.q.length?'':' ושאלות הבנה')+'</button><span class="small muted" id="aiHs"></span></div>';
         $('#aiH').onclick=async()=>{$('#aiH').disabled=true;$('#aiHs').textContent='רגע…';
           try{const r=await HUB.ai.passageHelp({title:p.title,text:p.text});p.hard=r.hard||[];if(!(p.q&&p.q.length)&&r.q&&r.q.length)p.q=r.q;drawHelp()}
           catch(e){$('#aiHs').textContent=HUB.ai.errText(e);$('#aiH').disabled=false}}}
@@ -1990,7 +1961,7 @@ function viewFluency(m){
     {let cur=null;$('.measure',box).textContent.trim().split(/(?<=[.!?:׃])\s+|(?<=[,;])\s+(?=(?:\S+\s+){3})/).forEach(t=>{const n=(t.match(/[^\s־]*[א-ת][^\s־]*/g)||[]).length;if(!n)return;
       if(cur&&cur.n<3){cur.text+=' '+t;cur.n+=n}else sents.push(cur={text:t,first:cur?cur.first+cur.n:0,n})})}
     function alStep(n){al=n;$$('#alS button').forEach(b=>{const k=Number(b.dataset.s);b.classList.toggle('did',k<n);if(k===n)b.setAttribute('aria-current','step');else b.removeAttribute('aria-current')});
-      const go=$('#go');go.textContent=['▶ הקריין קורא','▶ קוראים יחד','התחלת קריאה לבד'][n-1];
+      const go=$('#go');go.textContent=['⟦play_arrow⟧ הקריין קורא','⟦play_arrow⟧ קוראים יחד','התחלת קריאה לבד'][n-1];
       $('#hint').textContent=['מקשיבים לקריין, והאצבע עוברת על המילה שמסומנת. הקשה על מילה משמיעה אותה.','קוראים בקול יחד עם הקריין, ומנסים להישאר על המילה שמסומנת. אם קשה, בוחרים קצב איטי יותר.','עכשיו קוראים את הקטע לבד. בסוף רואים אם הקריאה השתפרה.'][n-1]}
     function stopAlong(){NARR++;narrating=false;hush();words.forEach(w=>w.classList.remove('now'));const go=$('#go');go.classList.replace('warn','primary');alStep(al)}
     async function runAlong(from){
@@ -2347,7 +2318,7 @@ function delR(stage,again){
   stage.innerHTML=`<p class="center" style="font-size:1.2rem">הילד שומע מילה, ואומר אותה בלי ההברה הראשונה. התשובה לא חייבת להיות מילה אמיתית.</p>
     <div class="row" style="justify-content:center"><button class="btn primary lg" id="say" type="button">שמיעה</button></div>
     <details class="adult"><summary>למבוגר: התשובה</summary><span class="read" style="letter-spacing:0">${X[0]} בלי ${X[1]} ← <b>${X[2]}</b></span></details>
-    <div class="row" style="justify-content:center" id="mk"><button class="btn good lg" type="button" data-ok="1">✓ אמר נכון</button><button class="btn lg" type="button" data-ok="0">עוד לא</button></div><p class="feedback center" id="fb"></p>`;
+    <div class="row" style="justify-content:center" id="mk"><button class="btn good lg" type="button" data-ok="1">⟦check⟧ אמר נכון</button><button class="btn lg" type="button" data-ok="0">עוד לא</button></div><p class="feedback center" id="fb"></p>`;
   $('#say').onclick=()=>speak(line);speak(line);
   $$('#mk button',stage).forEach(b=>b.onclick=()=>{const ok=b.dataset.ok==='1',fb=$('#fb');$$('#mk button',stage).forEach(x=>x.disabled=true);
     stat('del',ok);grade(k,ok);if(ok)award(2);fb.className='feedback center '+(ok?'ok':'bad');fb.textContent=ok?pick(PRAISE):'אומרים יחד: '+X[2];speak(ok?X[2]:'אוֹמְרִים יַחַד: '+X[2]);nextBtn(fb,'הבא',again)});
@@ -2370,11 +2341,11 @@ function viewRan(m){
     const hist=(S.ran||[]).filter(r=>r.set===set),best=hist.length?Math.min(...hist.map(r=>r.s)):null;
     stage.innerHTML=`<p class="muted">${set==='letters'?'אומרים את הצליל או את שם האות, כמו שלמדתם.':'אומרים את השם של כל תמונה.'} לפני שמתחילים, עוברים יחד על חמשת הפריטים: <span class="read" style="letter-spacing:.3em">${items.map(x=>x[0]).join(' ')}</span></p>
       <div class="rangrid${set==='letters'?' read':''}" id="rg" aria-hidden="true">${grid.map(x=>`<span>${x[0]}</span>`).join('')}</div>
-      <div class="row" style="justify-content:center"><button class="btn primary lg" id="rs" type="button">▶ התחלה</button><span class="timer" id="rc">0.0</span></div>
+      <div class="row" style="justify-content:center"><button class="btn primary lg" id="rs" type="button">⟦play_arrow⟧ התחלה</button><span class="timer" id="rc">0.0</span></div>
       <div id="rres"></div>
       ${hist.length?`<div class="stack" style="gap:6px"><h3>התוצאות הקודמות${best?` · השיא: ${best} שניות`:''}</h3>${ranChart(hist.slice(-12))}</div>`:''}`;
     let t0=0,on=false;const rg=$('#rg');rg.classList.add('hid');
-    $('#rs').onclick=()=>{if(!on){on=true;rg.classList.remove('hid');t0=performance.now();$('#rs').textContent='■ סיום';
+    $('#rs').onclick=()=>{if(!on){on=true;rg.classList.remove('hid');t0=performance.now();$('#rs').textContent='⟦stop⟧ סיום';
         const tick=()=>{if(!on)return;$('#rc').textContent=((performance.now()-t0)/1000).toFixed(1);requestAnimationFrame(tick)};tick();return}
       on=false;const sec=Math.round((performance.now()-t0)/100)/10;$('#rs').hidden=true;let e=0;
       const r=$('#rres');r.innerHTML=`<div class="stack" style="gap:10px;border-top:1px solid var(--line);padding-top:14px"><div class="res"><div class="tile"><b>${sec}</b><span>שניות</span></div><div class="tile"><b>${(40/sec).toFixed(1)}</b><span>פריטים לשנייה</span></div></div>
@@ -2443,7 +2414,7 @@ function viewRoots(m){
   /* build a long word from pieces, by what it should say */
   function build(x){
     const others=shuffle(Object.keys(PIECE).filter(t=>!x.p.includes(t)&&!x.p.some(u=>PIECE[u]===PIECE[t]||PLURAL.has(u)&&PLURAL.has(t)))).slice(0,2),tiles=shuffle([...x.p,...others]),got=[];let tries=0,done=false;
-    stage.innerHTML=`<p class="center">המילה: <b class="read" style="font-size:1.4em">${sylHTML(x.b)}</b></p><p class="center">בנו ממנה מילה שאומרת:</p><p class="center read" style="font-size:1.35rem;letter-spacing:0" id="bM">${x.m} <button class="btn" id="bH" type="button" aria-label="שמיעה">🔊</button></p>
+    stage.innerHTML=`<p class="center">המילה: <b class="read" style="font-size:1.4em">${sylHTML(x.b)}</b></p><p class="center">בנו ממנה מילה שאומרת:</p><p class="center read" style="font-size:1.35rem;letter-spacing:0" id="bM">${x.m} <button class="btn" id="bH" type="button" aria-label="שמיעה">⟦volume_up⟧</button></p>
       <div class="paper fam read" id="bW" style="min-height:92px;align-items:center" aria-live="polite"></div>
       <div class="qopts" style="justify-content:center" id="bT">${tiles.map((t,i)=>`<button type="button" class="qopt" data-i="${i}">${t}</button>`).join('')}</div>
       <div class="row" style="justify-content:center"><button class="btn" id="bX" type="button">מחיקה</button><button class="btn good" id="chk" type="button" disabled>בדיקה</button></div>
@@ -2669,7 +2640,7 @@ function grItem(T,i){
   return {w:it.w,q:it.q||T.qq,o:T.opts&&!it.o?T.opts.slice():shuffle(o),ok,x:it.x};
 }
 const GR_HEAD=`<header class="vh"><h2>דקדוק</h2><p>כללי הדקדוק של לשון הקודש: איך קוראים נכון (דגש, שווא, פתח גנובה), איך מילים משתנות, ואיך בנויים הפעלים. בכל נושא יש הסבר קצר, דוגמאות שאפשר לשמוע ותרגול.</p></header>`;
-function viewGrammar(m){grammarUI(m,{data:GRAMMAR,groups:GR_GROUPS,head:GR_HEAD,stat:'gram',tk:'g',key:'gr',back:'→ כל נושאי הדקדוק',
+function viewGrammar(m){grammarUI(m,{data:GRAMMAR,groups:GR_GROUPS,head:GR_HEAD,stat:'gram',tk:'g',key:'gr',back:'⟦arrow_forward⟧ כל נושאי הדקדוק',
   note:'אלה הכללים העיקריים, בסדר שמתאים ללימוד. כדאי ללמוד נושא אחד בכל פעם: לקרוא את הכלל עם המבוגר, להקיש על הדוגמאות כדי לשמוע אותן, ורק אז לתרגל.'})}
 function grammarUI(m,cfg){
   let topic=null;
@@ -2838,13 +2809,13 @@ function viewAramaic(m){
   show();
   function show(){
     stopAll();setSeg($('#atab'),tab);
-    ({dict,quiz,rules:()=>grammarUI(host,{data:ARAM_RULES,groups:[['rules','כללי הארמית']],stat:'aramr',tk:'ar',key:'arr',back:'→ כל הכללים',
+    ({dict,quiz,rules:()=>grammarUI(host,{data:ARAM_RULES,groups:[['rules','כללי הארמית']],stat:'aramr',tk:'ar',key:'arr',back:'⟦arrow_forward⟧ כל הכללים',
       note:'כדאי ללמוד כלל אחד בכל פעם, ולחזור אליו כשפוגשים אותו בגמרא.'}),read})[tab]();
   }
   function dict(){
     host.innerHTML=ARAM_GROUPS.map(g=>`<section class="stack" style="gap:10px;margin-bottom:22px"><h3 class="sec-t" style="margin:0">${g.t}</h3>
       <div class="agrid">${g.w.map(([a,h])=>{const known=boxOf('ar:'+a)>=3;
-        return `<button type="button" class="acard${known?' known':''}" data-say="${a}"><b class="read">${a}</b><span>${h}</span>${known?'<i class="kn-badge" aria-label="כבר יודעים">✓</i>':''}</button>`}).join('')}</div></section>`).join('')+
+        return `<button type="button" class="acard${known?' known':''}" data-say="${a}"><b class="read">${a}</b><span>${h}</span>${known?'<i class="kn-badge" aria-label="כבר יודעים">⟦check⟧</i>':''}</button>`}).join('')}</div></section>`).join('')+
       `<p class="note">הקשה על מילה משמיעה אותה. מילים שנענו נכון כמה פעמים בתרגול מסומנות ב־✓.</p>`;
     $$('.acard',host).forEach(b=>b.onclick=()=>speak(b.dataset.say));
   }
@@ -3215,6 +3186,11 @@ if(HUB)HUB.register('read',{
   onRoster(){hubSync();applySettings();renderWho();renderStars();route()},
   onShow(){},
   onHide(){stopAll()},
+  settings(){if(location.hash!=='#home')location.hash='#home';setTimeout(openSettings,60)},
+  passage(id){FLU_OPEN=id;this.open('fluency')},
+  /* a child is deleted, and may come back */
+  takeOut(id){const k=STORE.kids[id];return k?JSON.parse(JSON.stringify(k)):null},
+  putBack(id,k){if(!k)return;k.st=fill(k.st);STORE.kids[id]=k;if(!STORE.order.includes(id))STORE.order.push(id);saveKid(id)},
   summary:readSummary,
   views:READ_VIEWS,
   learned:readLearned,

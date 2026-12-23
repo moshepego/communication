@@ -68,11 +68,11 @@ function needYes(t,g){
 }
 function tabNeed(t){
   const N=needX(),mic=listen.ok(),D=ND.done,k=curKid();
-  t.innerHTML=`<div class="card stack"><h2>🫶 מה הילד צריך?</h2><p class="muted" style="margin:0">הילד אומר משהו לא ברור? מקליטים או כותבים מה שמעתם, מסמנים מה קורה, ומקבלים ניחושים בתמונות. כל אישור נשמר במילון של הילד.</p>
-    <div class="row">${mic?'<button class="btn sun lg" id="ndM" type="button">🎙️ להקשיב לילד</button>':''}<input type="text" id="ndT" maxlength="120" placeholder="מה שמעתם? גם חצי מילה, למשל: טו" style="flex:1 1 200px" aria-label="מה שמעתם"></div><p class="small muted" id="ndS" role="status" style="margin:0"></p>
+  t.innerHTML=`<div class="card stack"><h2>מה הילד צריך?</h2><p class="muted" style="margin:0">הילד אומר משהו לא ברור? מקליטים או כותבים מה שמעתם, מסמנים מה קורה, ומקבלים ניחושים בתמונות. כל אישור נשמר במילון של הילד.</p>
+    <div class="row">${mic?'<button class="btn sun lg" id="ndM" type="button">⟦mic⟧ להקשיב לילד</button>':''}<input type="text" id="ndT" maxlength="120" placeholder="מה שמעתם? גם חצי מילה, למשל: טו" style="flex:1 1 200px" aria-label="מה שמעתם"></div><p class="small muted" id="ndS" role="status" style="margin:0"></p>
     <div class="chips" id="ndW" role="group" aria-label="איפה">${ND_WHERE.map(x=>`<button type="button" class="chip" data-w="${x[0]}" aria-pressed="${ND.where===x[0]}">${x[1]}</button>`).join('')}</div>
     <div class="chips" id="ndB" role="group" aria-label="מה רואים">${ND_SIGN.map(x=>`<button type="button" class="chip" data-s="${x[0]}" aria-pressed="${ND.sign.includes(x[0])}">${x[1]}</button>`).join('')}</div>
-    <div class="row"><button class="btn pri lg" id="ndGo" type="button">✨ מה הוא רוצה לומר?</button></div><div id="ndG" class="stack"></div></div>
+    <div class="row"><button class="btn pri lg" id="ndGo" type="button">⟦auto_awesome⟧ מה הוא רוצה לומר?</button></div><div id="ndG" class="stack"></div></div>
     <div id="ndD"></div>`;
   $('#ndT').value=ND.said;$('#ndT').oninput=e=>{ND.said=e.target.value};
   if(mic)micInto($('#ndM'),$('#ndT'),$('#ndS'),s=>{ND.said=s});
@@ -84,25 +84,25 @@ function tabNeed(t){
   if(ND.out){
     if(ND.out.length){G.appendChild(el('h3',null,'שואלים את הילד, תמונה אחרי תמונה:'));const g=el('div','agrid');G.appendChild(g);
       ND.out.forEach(x=>{const c=el('div','acell nd');c.innerHTML='<button type="button" class="ndq"><span class="e" aria-hidden="true"></span><b></b><small></small></button>';$('.e',c).textContent=x.e;$('b',c).textContent=x.q||x.say;$('small',c).textContent=x.why||'';
-        $('button',c).onclick=()=>sayIt(x.q||x.say);btnIn(c,'👍 כן, זה!','sm pri',()=>needYes(t,x));g.appendChild(c)})}
+        $('button',c).onclick=()=>sayIt(x.q||x.say);btnIn(c,'⟦thumb_up⟧ כן, זה!','sm pri',()=>needYes(t,x));g.appendChild(c)})}
     else if(!ND.busy)G.appendChild(el('p','muted','אין עדיין ניחוש. אפשר לסמן מה קורה, או לכתוב כאן למטה מה הוא רצה, והתוכנה תזכור.'));
     if(ND.busy){const p=el('p','muted');p.innerHTML='<span class="spin" aria-hidden="true"></span> ה-AI מחפש עוד אפשרויות…';G.appendChild(p)}
-    else{const r=el('div','row');if(ND.out.length)btnIn(r,'👎 שום דבר מאלה','',()=>{ND.skip=ND.skip.concat(ND.out.map(x=>plainW(x.say)));needGo(t)});
-      btnIn(r,'🗂️ ללוח התקשורת','',()=>{location.hash='#/ai/aac'});G.appendChild(r);
+    else{const r=el('div','row');if(ND.out.length)btnIn(r,'⟦thumb_down⟧ שום דבר מאלה','',()=>{ND.skip=ND.skip.concat(ND.out.map(x=>plainW(x.say)));needGo(t)});
+      btnIn(r,'⟦grid_view⟧ ללוח התקשורת','',()=>{location.hash='#/ai/aac'});G.appendChild(r);
       const f=el('div','row');f.innerHTML='<input type="text" id="ndX" maxlength="60" placeholder="מצאתם? כותבים מה הוא רצה, למשל: אֲנִי רוֹצֶה בָּנָנָה" style="flex:1 1 220px" aria-label="מה הוא רצה"><button class="btn" type="button" id="ndXs">לזכור</button>';G.appendChild(f);
       $('#ndXs').onclick=()=>{const v=$('#ndX').value.trim();if(!v){$('#ndX').focus();return}needYes(t,{say:v,q:'',e:'💬'})}}}
   if(D){const b=el('div','note stack');b.innerHTML='<p style="margin:0;font-size:1.5rem"><span class="e"></span> <b></b></p><p class="small" style="margin:0">עונים לבקשה מיד. אחר כך אומרים את המשפט לאט ומחכים רגע. לא חייבים לדרוש חזרה.</p>';$('.e',b).textContent=D.e;$('b',b).textContent=D.say;
     if(D.say===NEEDS.find(n=>n.id==='pain').say)b.appendChild(el('p','small','אם הכאב חזק, נמשך או מדאיג, פונים לרופא.'));
-    const r=el('div','row');btnIn(r,'🔊 שמיעת המשפט','',()=>sayIt(D.say));
-    const sp=W.speak.api;if(sp)btnIn(r,'🎯 לתרגל את המשפט','',()=>{sp.start('custom',{kind:'words',title:'לבקש במילים',words:[{w:D.say.replace(/[.?!]$/,''),e:D.e}]});location.hash='#/speak'});
+    const r=el('div','row');btnIn(r,'⟦volume_up⟧ שמיעת המשפט','',()=>sayIt(D.say));
+    const sp=W.speak.api;if(sp)btnIn(r,'⟦target⟧ לתרגל את המשפט','',()=>{sp.start('custom',{kind:'words',title:'לבקש במילים',words:[{w:D.say.replace(/[.?!]$/,''),e:D.e}]});location.hash='#/speak'});
     btnIn(r,'בקשה חדשה','pri',()=>{ND.said='';ND.sign=[];ND.done=null;tabNeed(t)});b.appendChild(r);G.appendChild(b)}
   if((ND.out||D)&&G.getBoundingClientRect().top>innerHeight*.55)G.scrollIntoView({behavior:'smooth',block:'start'});
   const H=$('#ndD');
-  if(N.dict.length||N.log.length){const c=el('div','card stack');c.appendChild(el('h3',null,'📒 המילון של '+(k?k.name:'הילד')));
+  if(N.dict.length||N.log.length){const c=el('div','card stack');c.appendChild(el('h3',null,'⟦import_contacts⟧ המילון של '+(k?k.name:'הילד')));
     const top={};N.log.forEach(l=>{(top[l.say]=top[l.say]||{e:l.e,n:0}).n++});const T=Object.entries(top).sort((a,b)=>b[1].n-a[1].n).slice(0,3);
     if(N.log.length>=3)c.appendChild(el('p',null,'הבקשות הנפוצות: '+T.map(([s,x])=>x.e+' '+s.replace(/\.$/,'')+' ('+x.n+')').join(' · ')+'. כדאי לתרגל אותן ראשונות.'));
-    N.dict.slice().reverse().slice(0,30).forEach(d=>{const r=el('div','row nddict');r.appendChild(el('b',null,'"'+d.s+'"'));r.appendChild(el('span','grow','= '+d.e+' '+d.say));const x=btnIn(r,'✕','sm',()=>{N.dict.splice(N.dict.indexOf(d),1);saveX();tabNeed(t)});if(x&&x.setAttribute)x.setAttribute('aria-label','מחיקה: '+d.s);c.appendChild(r)});
+    N.dict.slice().reverse().slice(0,30).forEach(d=>{const r=el('div','row nddict');r.appendChild(el('b',null,'"'+d.s+'"'));r.appendChild(el('span','grow','= '+d.e+' '+d.say));const x=btnIn(r,'⟦close⟧','sm',()=>{N.dict.splice(N.dict.indexOf(d),1);saveX();tabNeed(t)});if(x&&x.setAttribute)x.setAttribute('aria-label','מחיקה: '+d.s);c.appendChild(r)});
     H.appendChild(c)}
 }
-TOOLS.splice(TOOLS.findIndex(x=>x.id==='aac'),0,{id:'need',grp:'aids',g:'g3',ic:'🫶',t:'מה הילד צריך?',d:'הילד אמר משהו לא ברור? התוכנה מנחשת בתמונות למה הוא מתכוון, ולומדת את המילים שלו.'});
+TOOLS.splice(TOOLS.findIndex(x=>x.id==='aac'),0,{id:'need',grp:'aids',g:'g3',ic:'⟦volunteer_activism⟧',t:'מה הילד צריך?',d:'הילד אמר משהו לא ברור? התוכנה מנחשת בתמונות למה הוא מתכוון, ולומדת את המילים שלו.'});
 NO_AI_OK.add('need');TABFN.need=tabNeed;

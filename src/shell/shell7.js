@@ -6,19 +6,19 @@
    ============================================================ */
 const ASKS=[
   /* w: world. a: practice area in the speech world, v: page in the reading world */
-  {id:'sound',w:'speak',ic:'👄',t:'צלילים שלא יוצאים נכון',a:'artic'},
-  {id:'hear',w:'speak',ic:'👂',t:'מחליף צלילים דומים',a:'listen'},
-  {id:'words',w:'speak',ic:'🧺',t:'חסרות לו מילים',a:'words'},
-  {id:'sent',w:'speak',ic:'🧱',t:'משפטים קצרים או לא נכונים',a:'grammar'},
-  {id:'und',w:'speak',ic:'💡',t:'לא תמיד מבין מה אומרים לו',a:'understand'},
-  {id:'tell',w:'speak',ic:'📚',t:'קשה לו לספר מה קרה',a:'story'},
-  {id:'flow',w:'speak',ic:'🌊',t:'גמגום או דיבור מהיר מאוד',a:'fluency'},
-  {id:'talk',w:'speak',ic:'🤝',t:'שיחה עם חברים',a:'social'},
-  {id:'start',w:'read',ic:'🔤',t:'עוד לא קורא, או רק מתחיל',v:'teach'},
-  {id:'mix',w:'read',ic:'🔍',t:'מתבלבל באותיות ובניקוד',v:'syllables'},
-  {id:'slow',w:'read',ic:'🐢',t:'קורא נכון, אבל לאט',v:'fluency'},
-  {id:'spell',w:'read',ic:'✏️',t:'שגיאות כתיב',v:'spelling'},
-  {id:'gem',w:'read',ic:'📜',t:'ארמית לגמרא',v:'aramaic'}
+  {id:'sound',w:'speak',ic:'⟦record_voice_over⟧',t:'צלילים שלא יוצאים נכון',a:'artic'},
+  {id:'hear',w:'speak',ic:'⟦hearing⟧',t:'מחליף צלילים דומים',a:'listen'},
+  {id:'words',w:'speak',ic:'⟦shopping_basket⟧',t:'חסרות לו מילים',a:'words'},
+  {id:'sent',w:'speak',ic:'⟦view_module⟧',t:'משפטים קצרים או לא נכונים',a:'grammar'},
+  {id:'und',w:'speak',ic:'⟦lightbulb⟧',t:'לא תמיד מבין מה אומרים לו',a:'understand'},
+  {id:'tell',w:'speak',ic:'⟦auto_stories⟧',t:'קשה לו לספר מה קרה',a:'story'},
+  {id:'flow',w:'speak',ic:'⟦waves⟧',t:'גמגום או דיבור מהיר מאוד',a:'fluency'},
+  {id:'talk',w:'speak',ic:'⟦handshake⟧',t:'שיחה עם חברים',a:'social'},
+  {id:'start',w:'read',ic:'⟦spellcheck⟧',t:'עוד לא קורא, או רק מתחיל',v:'teach'},
+  {id:'mix',w:'read',ic:'⟦troubleshoot⟧',t:'מתבלבל באותיות ובניקוד',v:'syllables'},
+  {id:'slow',w:'read',ic:'⟦speed⟧',t:'קורא נכון, אבל לאט',v:'fluency'},
+  {id:'spell',w:'read',ic:'⟦edit⟧',t:'שגיאות כתיב',v:'spelling'},
+  {id:'gem',w:'read',ic:'⟦history_edu⟧',t:'ארמית לגמרא',v:'aramaic'}
 ];
 const GRADES=['גן','א','ב','ג','ד','ה','ו','ז','ח'];
 const needOf=i=>ASKS.find(n=>n.id===i);
@@ -33,14 +33,14 @@ function needSpeak(n,D,cat,day){
   if(n.id==='sound'){
     const st=cat.sounds.map(s=>soundState(s.id,s.name,D)),want=needsOf(D.id).snd,open=st.filter(s=>s.s!=='ok');
     const pool=open.filter(s=>want.includes(s.id)).length?open.filter(s=>want.includes(s.id)):open.filter(s=>s.s==='on'||s.s==='no');
-    if(!pool.length)return D.s&&D.s.probe?null:{w:'speak',ic:'👄',t:'סקירת צלילים',why:'כדי לדעת מאיזה צליל להתחיל',open:'probe'};
+    if(!pool.length)return D.s&&D.s.probe?null:{w:'speak',ic:'⟦record_voice_over⟧',t:'סקירת צלילים',why:'כדי לדעת מאיזה צליל להתחיל',open:'probe'};
     /* the sound already in progress comes first, so a child finishes one before starting another */
     const s=pool.sort((a,b)=>b.lvl-a.lvl)[0];
-    return {w:'speak',ic:'👄',t:'היגוי: '+s.name,why:s.lvl?'ממשיכים מהשלב שהגיעו אליו':why,act:'artic',opt:{snd:s.id,lvl:Math.min(7,s.lvl||1),n:10}};
+    return {w:'speak',ic:'⟦record_voice_over⟧',t:'היגוי: '+s.name,why:s.lvl?'ממשיכים מהשלב שהגיעו אליו':why,act:'artic',opt:{snd:s.id,lvl:Math.min(7,s.lvl||1),n:10}};
   }
   const ms=cat.modes[n.a];if(!ms||!ms.length)return null;
   const m=ms[day%ms.length],opt={mode:m.id,n:10};if(n.a==='understand')opt.lv=1;
-  return {w:'speak',ic:'🗣️',t:((cat.areas.find(a=>a.id===n.a)||{}).t||'')+': '+m.t,why,act:n.a,opt};
+  return {w:'speak',ic:'⟦record_voice_over⟧',t:((cat.areas.find(a=>a.id===n.a)||{}).t||'')+': '+m.t,why,act:n.a,opt};
 }
 /* the needs take turns: a different one leads each day, and all of them come round */
 const turns=(list,day)=>list.length?list.map((x,i)=>list[(day+i)%list.length]):[];
@@ -53,8 +53,8 @@ function needSteps(id,D,cat,rv,taken){
     const s=needSpeak(n,D,cat,day+r);if(s&&![...taken,...out].some(x=>x.t===s.t||(s.act==='artic'&&x.act==='artic')))out.push(s)}
   rd.slice(0,sp.length||taken.length?1:2).forEach(n=>{
     if(!rv[n.v])return;const L=D.learned;
-    if(n.v==='teach'&&L&&L.all)return out.push({w:'read',ic:'📖',t:rv.fluency+': קוראים קטע',why:'סיימתם את לימוד הקריאה. עכשיו שטף',view:'fluency',need:10,got:0});
-    out.push({w:'read',ic:'📖',t:n.v==='teach'?teachTitle(L):rv[n.v]+(n.v==='fluency'?': קוראים קטע':''),why:n.v==='fluency'?'אפשר לבחור "יחד עם הקריין"':'ביקשתם לחזק: '+n.t,view:n.v,need:10,got:0})});
+    if(n.v==='teach'&&L&&L.all)return out.push({w:'read',ic:'⟦menu_book⟧',t:rv.fluency+': קוראים קטע',why:'סיימתם את לימוד הקריאה. עכשיו שטף',view:'fluency',need:10,got:0});
+    out.push({w:'read',ic:'⟦menu_book⟧',t:n.v==='teach'?teachTitle(L):rv[n.v]+(n.v==='fluency'?': קוראים קטע':''),why:n.v==='fluency'?'אפשר לבחור "יחד עם הקריין"':'ביקשתם לחזק: '+n.t,view:n.v,need:10,got:0})});
   return out;
 }
 const teachTitle=L=>!L||!L.started?'לימוד קריאה: מתחילים':`לימוד קריאה: שיעור ${Math.min(L.lessons,L.lesson+1)}`;
@@ -85,13 +85,13 @@ function meetOpen(){
   const sp=sumOf('speak'),rd=sumOf('read');return !(sp&&sp.sessions)&&!(rd&&rd.stars);
 }
 function meetHTML(){
-  return `<section class="card stack meet" id="meet" aria-labelledby="mtT"><h2 id="mtT">👋 ברוכים הבאים! נכיר את הילד</h2>
+  return `<section class="card stack meet" id="meet" aria-labelledby="mtT"><h2 id="mtT">ברוכים הבאים! נכיר את הילד</h2>
     <p class="muted" style="margin:0">חצי דקה, והתוכנה תבנה תרגול יומי שמתאים בדיוק לו. אפשר לשנות הכול אחר כך.</p>
     <div class="row" style="align-items:flex-end"><label class="field" style="flex:3 1 260px"><span class="label">איך קוראים לו?</span><input type="text" id="mN" maxlength="40" autocomplete="off"></label>
       <label class="field" style="flex:1 1 100px"><span class="label">גיל</span><select id="mA"><option value="">לא צוין</option>${[3,4,5,6,7,8,9,10,11,12,13].map(a=>`<option>${a}</option>`).join('')}</select></label>
       <label class="field" style="flex:1 1 100px"><span class="label">כיתה</span><select id="mG"><option value="">לא צוין</option>${GRADES.map(a=>`<option>${a}</option>`).join('')}</select></label></div>
     <div id="mNeeds">${needsHTML()}</div>
-    <div class="row"><button class="btn ai lg" id="mS" type="button">לבנות את התרגול שלו ←</button><button class="btn" id="mX" type="button">אחר כך</button></div></section>`;
+    <div class="row"><button class="btn ai lg" id="mS" type="button">לבנות את התרגול שלו ⟦arrow_back⟧</button><button class="btn" id="mX" type="button">אחר כך</button></div></section>`;
 }
 function meetBind(){
   const box=$('#meet');if(!box)return;if(MEET.id!==R.cur||!MEET.v){MEET.id=R.cur;MEET.v={name:'',age:'',grade:'',l:[],snd:[]};MEET.touched=false}
@@ -129,7 +129,7 @@ function initSite(){
 }
 function instHTML(){
   if(!SITE||INST.app||(!INST.ev&&!INST.ios))return '';try{if(localStorage.getItem(INST.key))return ''}catch(e){}
-  return `<section class="card stack inst" id="inst"><h2>📱 להתקין במכשיר</h2><p class="muted" style="margin:0">התוכנה נפתחת כמו יישום רגיל, ועובדת גם בלי אינטרנט (חוץ מהכלים שצריכים AI).</p>
+  return `<section class="card stack inst" id="inst"><h2>להתקין במכשיר</h2><p class="muted" style="margin:0">התוכנה נפתחת כמו יישום רגיל, ועובדת גם בלי אינטרנט (חוץ מהכלים שצריכים AI).</p>
     ${INST.ev?'':'<p style="margin:0">לוחצים על כפתור <b>השיתוף</b> של הדפדפן, ובוחרים <b>"הוספה למסך הבית"</b>.</p><p class="small muted" style="margin:0">כדאי להתקין לפני שמתחילים לתרגל: באייפון היישום שומר את ההתקדמות בנפרד מהדפדפן. כבר תרגלתם? שומרים גיבוי בדף "הילדים", ומשחזרים ביישום.</p>'}
     <div class="row">${INST.ev?'<button class="btn pri" id="inGo" type="button">להתקין</button>':''}<button class="btn" id="inX" type="button">${INST.ev?'לא עכשיו':'הבנתי'}</button></div></section>`;
 }

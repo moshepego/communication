@@ -15,16 +15,16 @@ const aiOn=()=>!!(HUB&&HUB.ai&&HUB.ai.ok());
 /* record what the child says, and (if the AI is there) let it check */
 function voiceBox(host,{kind,ctx,onAI}){
   if(!hasMic()){host.innerHTML='';return}
-  host.innerHTML=`<div class="card stack" style="gap:10px"><div class="row"><button class="btn sun" type="button" data-r>🎙️ להקליט את התשובה</button><span class="small muted" data-st role="status"></span></div>
+  host.innerHTML=`<div class="card stack" style="gap:10px"><div class="row"><button class="btn sun" type="button" data-r>⟦mic⟧ להקליט את התשובה</button><span class="small muted" data-st role="status"></span></div>
     <p class="hw" data-tx style="font-size:1.2rem;min-height:1.4em;margin:0"></p>
-    <div class="row"><button class="btn pri" type="button" data-ai hidden>✨ בדיקה</button></div><div data-fb class="stack" style="gap:6px"></div></div>`;
+    <div class="row"><button class="btn pri" type="button" data-ai hidden>⟦auto_awesome⟧ בדיקה</button></div><div data-fb class="stack" style="gap:6px"></div></div>`;
   const rec=$('[data-r]',host),st=$('[data-st]',host),tx=$('[data-tx]',host),ai=$('[data-ai]',host),fb=$('[data-fb]',host);let on=false,said='';
-  const stop=()=>{on=false;rec.textContent='🎙️ הקלטה מחדש';st.textContent='';
+  const stop=()=>{on=false;rec.textContent='⟦mic⟧ הקלטה מחדש';st.textContent='';
     return HUB.listen.stop().then(t=>{said=(t||said||'').trim();tx.textContent=said||'לא נשמע דיבור. אפשר לנסות שוב.';ai.hidden=!(said&&aiOn())})};
   rec.onclick=()=>{if(on){stop();return}hush();said='';tx.textContent='';fb.innerHTML='';ai.hidden=true;
     const ok=HUB.listen.start({onText:t=>{said=t;tx.textContent=t},onEnd:()=>{if(on)stop()}});
-    if(!ok){toast('המיקרופון לא זמין כאן.',3000);return}on=true;rec.textContent='⏹ סיום';st.textContent='מקשיב…'};
-  ai.onclick=async()=>{ai.disabled=true;fb.innerHTML='<p class="muted">✨ בודק…</p>';
+    if(!ok){toast('המיקרופון לא זמין כאן.',3000);return}on=true;rec.textContent='⟦stop⟧ סיום';st.textContent='מקשיב…'};
+  ai.onclick=async()=>{ai.disabled=true;fb.innerHTML='<p class="muted">⟦auto_awesome⟧ בודק…</p>';
     try{const r=await HUB.ai.check(kind,Object.assign({said},ctx));fb.innerHTML='<div class="note"><p data-a></p><p data-b></p><p data-c></p></div>';
       $('[data-a]',fb).textContent=r.praise||'';$('[data-b]',fb).textContent=r.tip?'הצעה: '+r.tip:'';$('[data-c]',fb).textContent=r.better?'אפשר גם לומר: '+r.better:'';
       if(onAI)onAI(r)}
@@ -32,7 +32,7 @@ function voiceBox(host,{kind,ctx,onAI}){
     finally{ai.disabled=false}};
   return {stop:()=>{if(on)HUB.listen.stop()}};
 }
-const timerTxt=(left,c)=>{const p=$('#pTxt');if(p)p.textContent=`⏱️ ${left} שניות · ${c} נכונות`};
+const timerTxt=(left,c)=>{const p=$('#pTxt');if(p)p.textContent=`⟦timer⟧ ${left} שניות · ${c} נכונות`};
 
 /* ---------- words: "מה אני?" riddles ---------- */
 const RIDDLES=[
@@ -59,7 +59,7 @@ function riddleRun(stage,o,api){
     if(i>=N)return api.end();api.round(i,N);const R=order[i%order.length];let shown=1;
     const opts=shuffle([R,...shuffle(RIDDLES.filter(x=>x!==R)).slice(0,3)]);
     stage.innerHTML=`<div class="pcard"><div class="pic" style="font-size:64px">❓</div><p class="q">מָה אֲנִי?</p><div class="stack" id="rC" style="gap:6px;text-align:center"></div>
-      <div class="row center"><button class="btn" id="rMore" type="button">💡 עוד רמז</button><button class="btn" id="rSay" type="button">🔊 שמיעה שוב</button></div></div><div id="rQ"></div>`;
+      <div class="row center"><button class="btn" id="rMore" type="button">⟦lightbulb⟧ עוד רמז</button><button class="btn" id="rSay" type="button">⟦volume_up⟧ שמיעה שוב</button></div></div><div id="rQ"></div>`;
     const draw=()=>{$('#rC').innerHTML=R[2].slice(0,shown).map(c=>`<p class="hw" style="font-size:1.3rem;margin:0">${esc(c)}</p>`).join('');$('#rMore').hidden=shown>=3};
     const say=()=>speak(R[2].slice(0,shown).join(' '),slow());
     $('#rMore').onclick=()=>{shown++;draw();speak(R[2][shown-1],slow())};$('#rSay').onclick=say;draw();later(say,300);
@@ -81,7 +81,7 @@ function describeRun(stage,o,api){
     if(vb)vb.stop();if(i>=N)return api.end();api.round(i,N);const T=pool[i];
     stage.innerHTML=`<div class="pcard"><div class="pic">${T[1]}</div><div class="word">${esc(T[0])}</div><p class="q">סַפְּרוּ לִי עַל זֶה</p></div>
       <p class="center muted small">הילד מתאר במילים שלו. אם הוא נתקע, מקישים על שאלה כדי לעזור. המבוגר מסמן כל דבר שהילד אמר.</p>
-      <div class="stack" style="gap:8px;max-width:560px;margin-inline:auto;width:100%">${DESC_F.map((f,j)=>`<div class="row" style="justify-content:space-between;gap:8px"><label class="row" style="gap:10px;cursor:pointer"><input type="checkbox" data-j="${j}" style="width:22px;height:22px"> <b class="hw">${f[0]}</b></label><button class="btn sm" type="button" data-q="${j}">🔊 לשאול</button></div>`).join('')}</div>
+      <div class="stack" style="gap:8px;max-width:560px;margin-inline:auto;width:100%">${DESC_F.map((f,j)=>`<div class="row" style="justify-content:space-between;gap:8px"><label class="row" style="gap:10px;cursor:pointer"><input type="checkbox" data-j="${j}" style="width:22px;height:22px"> <b class="hw">${f[0]}</b></label><button class="btn sm" type="button" data-q="${j}">⟦volume_up⟧ לשאול</button></div>`).join('')}</div>
       <div id="dV"></div><div class="row center"><button class="btn good lg" id="dDone" type="button">הבא</button></div>`;
     const boxes=$$('input[type=checkbox]',stage);
     $$('[data-q]',stage).forEach(b=>b.onclick=()=>speak(DESC_F[Number(b.dataset.q)][1]));
@@ -100,7 +100,7 @@ function timedRun(kind){
     const L=kind==='opp'?OPP:SYN,T=60;let left=T,c=0,n=0,last=null,over=false;
     const tick=()=>{if(!api.alive())return;left--;timerTxt(left,c);if(left<=0){over=true;return api.end()}later(tick,1000)};
     stage.innerHTML=`<div class="card center stack" style="justify-items:center"><div class="pic" style="font-size:64px">⏱️</div><h3>${kind==='opp'?'הֲפָכִים':'מִלִּים דּוֹמוֹת'}: דַּקָּה אַחַת</h3>
-      <p class="muted">${kind==='opp'?'שומעים מילה ובוחרים את ההפך שלה.':'שומעים מילה ובוחרים מילה שאומרת כמעט אותו דבר.'} כמה תספיקו בדקה?</p><button class="btn pri lg" id="tGo" type="button">▶ מתחילים</button></div>`;
+      <p class="muted">${kind==='opp'?'שומעים מילה ובוחרים את ההפך שלה.':'שומעים מילה ובוחרים מילה שאומרת כמעט אותו דבר.'} כמה תספיקו בדקה?</p><button class="btn pri lg" id="tGo" type="button">⟦play_arrow⟧ מתחילים</button></div>`;
     $('#tGo').onclick=()=>{timerTxt(left,c);later(tick,1000);next()};
     function next(){
       if(over||!api.alive())return;const P=pick(L.filter(x=>x!==last));last=P;const flip=kind==='opp'&&Math.random()<.5,w=flip?P[1]:P[0],ans=flip?P[0]:P[1];
@@ -118,7 +118,7 @@ function memoryRun(stage,o,api){
     if(i>=N){X.memL=L;save();return api.end()}api.round(i,N);
     const items=shuffle(VOCAB).slice(0,Math.min(8,L+3)),seq=items.slice(0,L),grid=shuffle(items);let pos=0,bad=false;
     stage.innerHTML=`<div class="card center stack" style="justify-items:center"><p class="q">מַקְשִׁיבִים טוֹב: ${L} מִלִּים</p><p class="muted">אחר כך מקישים על התמונות לפי הסדר ששמעתם.</p>
-      <div class="row center"><button class="btn pri lg" id="mGo" type="button">🔊 שמיעה</button></div></div><div class="opts" id="mG" hidden>${grid.map((x,j)=>`<button type="button" class="opt" data-j="${j}" aria-label="${esc(x[0])}" style="position:relative"><span class="e">${x[1]}</span></button>`).join('')}</div><p class="fb" id="mFb" aria-live="polite"></p>`;
+      <div class="row center"><button class="btn pri lg" id="mGo" type="button">⟦volume_up⟧ שמיעה</button></div></div><div class="opts" id="mG" hidden>${grid.map((x,j)=>`<button type="button" class="opt" data-j="${j}" aria-label="${esc(x[0])}" style="position:relative"><span class="e">${x[1]}</span></button>`).join('')}</div><p class="fb" id="mFb" aria-live="polite"></p>`;
     $('#mGo').onclick=async e=>{e.currentTarget.disabled=true;const me=RUN.tok;hush();
       for(const w of seq){if(RUN.tok!==me)return;await speak(w[0],{queue:true,rate:slow().rate});await sleep(550)}
       if(RUN.tok!==me)return;$('#mG').hidden=false};
@@ -170,7 +170,7 @@ function orderRun(stage,o,api){
     if(i>=N)return api.end();api.round(i,N);const s=list[i%list.length],ws=s.split(' ');let tiles=shuffle(ws.map((w,j)=>({w,j})));
     while(ws.length>1&&tiles.every((t,j)=>t.j===j))tiles=shuffle(tiles);
     const put=[];
-    stage.innerHTML=`<p class="q">סַדְּרוּ אֶת הַמִּלִּים לְמִשְׁפָּט</p><div class="row center"><button class="btn" id="oSay" type="button">🔊 שמיעת המשפט</button><button class="btn" id="oUndo" type="button">↩ מחיקה</button></div>
+    stage.innerHTML=`<p class="q">סַדְּרוּ אֶת הַמִּלִּים לְמִשְׁפָּט</p><div class="row center"><button class="btn" id="oSay" type="button">⟦volume_up⟧ שמיעת המשפט</button><button class="btn" id="oUndo" type="button">⟦undo⟧ מחיקה</button></div>
       <div class="tline" id="oLine"></div><div class="tiles2" id="oT"></div><p class="fb" id="oFb" aria-live="polite"></p>`;
     $('#oSay').onclick=()=>speak(s,slow());
     const draw=()=>{$('#oLine').innerHTML=put.map(t=>`<span class="tl on">${esc(t.w)}</span>`).join('')||'<span class="muted small">מקישים על המילים לפי הסדר</span>';
@@ -207,7 +207,7 @@ function roleRun(stage,o,api){
   function next(){
     if(vb)vb.stop();if(i>=N)return api.end();api.round(i,N);const [r,t]=turns[i];used('role',r);
     stage.innerHTML=`<div class="pcard"><div class="pic" style="font-size:clamp(56px,12vw,88px)">${r[0]}</div><p class="small muted" style="margin:0">${esc(r[1])}</p>
-      <p class="q"><span class="muted"></span> <span class="ln"></span></p><div class="row center"><button class="btn" id="roS" type="button">🔊 שמיעה שוב</button><button class="btn" id="roH" type="button">💡 רמז</button></div><p class="cue" id="roC" hidden></p></div>
+      <p class="q"><span class="muted"></span> <span class="ln"></span></p><div class="row center"><button class="btn" id="roS" type="button">⟦volume_up⟧ שמיעה שוב</button><button class="btn" id="roH" type="button">⟦lightbulb⟧ רמז</button></div><p class="cue" id="roC" hidden></p></div>
       <p class="center muted small">הילד עונה במילים שלו, כאילו זה קורה באמת. המבוגר מסמן.</p><div id="roV"></div><div id="roM"></div>`;
     $('.q .muted',stage).textContent=t[0]+':';$('.q .ln',stage).textContent=t[1];
     $('#roS').onclick=()=>speak(t[1],slow());later(()=>speak(t[1],slow()),300);
@@ -221,7 +221,7 @@ function roleRun(stage,o,api){
 function meterRun(stage,o,api){
   const X=S.x||(S.x={}),tasks=[['quiet','דַּבְּרוּ בְּקוֹל שָׁקֵט, כְּמוֹ בַּלַּיְלָה.',.12,.38],['normal','דַּבְּרוּ בְּקוֹל רָגִיל.',.38,.66],['loud','דַּבְּרוּ בְּקוֹל חָזָק, אֲבָל בְּלִי לִצְעֹק.',.66,.92],['long','אִמְרוּ "סססס" אָרֹךְ, כַּמָּה שֶׁאֶפְשָׁר.',.15,1]];
   const N=Math.min(o.n,8);let i=0,an=null,ctx=null;
-  stage.innerHTML=`<div class="card center stack" style="justify-items:center"><div class="pic" style="font-size:64px">🎚️</div><h3>מד הקול</h3><p class="muted">הפס מראה כמה חזק הקול. משחקים עם הקול: שקט, רגיל, חזק, וצליל ארוך אחד.</p><button class="btn pri lg" id="mtGo" type="button">🎙️ להפעיל מיקרופון</button><p class="fb no" id="mtE"></p></div>`;
+  stage.innerHTML=`<div class="card center stack" style="justify-items:center"><div class="pic" style="font-size:64px">🎚️</div><h3>מד הקול</h3><p class="muted">הפס מראה כמה חזק הקול. משחקים עם הקול: שקט, רגיל, חזק, וצליל ארוך אחד.</p><button class="btn pri lg" id="mtGo" type="button">⟦mic⟧ להפעיל מיקרופון</button><p class="fb no" id="mtE"></p></div>`;
   $('#mtGo').onclick=async()=>{
     try{const st=await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:false,noiseSuppression:false,autoGainControl:false}});MEDIA=st;
       ctx=new (window.AudioContext||window.webkitAudioContext)();const src=ctx.createMediaStreamSource(st);an=ctx.createAnalyser();an.fftSize=1024;src.connect(an);next()}
@@ -234,7 +234,7 @@ function meterRun(stage,o,api){
     stage.innerHTML=`<div class="pcard"><p class="q">${T[1]}</p>${long?`<p class="muted">המטרה: ${goal} שניות${X.sus?` (השיא שלך: ${X.sus} שניות)`:''}</p>`:''}
       <div class="vm"><i class="zone" style="inset-inline-start:${T[2]*100}%;width:${(T[3]-T[2])*100}%"></i><i class="lvl" id="vmL"></i></div>
       <p class="hw" id="vmT" style="font-size:1.6rem;margin:0">${long?'0.0 שניות':''}</p></div>
-      <div class="row center"><button class="btn" id="vmS" type="button">🔊 ההוראה</button></div>${an?'':'<div id="vmM"></div>'}<p class="fb" id="vmF" aria-live="polite"></p>
+      <div class="row center"><button class="btn" id="vmS" type="button">⟦volume_up⟧ ההוראה</button></div>${an?'':'<div id="vmM"></div>'}<p class="fb" id="vmF" aria-live="polite"></p>
       <div class="row center"><button class="btn" id="vmSkip" type="button">דילוג</button></div>`;
     $('#vmS').onclick=()=>speak(T[1]);later(()=>speak(T[1]),200);
     let inZone=0,run=0,best=0,last=performance.now(),done=false;const me=RUN.tok;
@@ -273,7 +273,7 @@ const MELODY=[['up',1,'😮','אוֹאָה!','הַקּוֹל עוֹלֶה, כְ�
  ['up',0,'🚌','הָאוֹטוֹבּוּס הִגִּיעַ?','שׁוֹאֲלִים: הַקּוֹל עוֹלֶה בַּסּוֹף.'],['down',0,'🚌','הָאוֹטוֹבּוּס הִגִּיעַ.','מְסַפְּרִים: הַקּוֹל יוֹרֵד בַּסּוֹף.']];
 function melodyRun(stage,o,api){
   const N=Math.min(o.n,MELODY.length);let i=0,ctx=null,an=null;
-  stage.innerHTML=`<div class="card center stack" style="justify-items:center"><div class="pic" style="font-size:64px">🎶</div><h3>נגינת הקול</h3><p class="muted">כששואלים, הקול עולה בסוף. כשמספרים, הוא יורד. הקו על המסך מצייר את הקול שלכם.</p><button class="btn pri lg" id="mlGo" type="button">🎙️ להפעיל מיקרופון</button><p class="fb no" id="mlE"></p></div>`;
+  stage.innerHTML=`<div class="card center stack" style="justify-items:center"><div class="pic" style="font-size:64px">🎶</div><h3>נגינת הקול</h3><p class="muted">כששואלים, הקול עולה בסוף. כשמספרים, הוא יורד. הקו על המסך מצייר את הקול שלכם.</p><button class="btn pri lg" id="mlGo" type="button">⟦mic⟧ להפעיל מיקרופון</button><p class="fb no" id="mlE"></p></div>`;
   $('#mlGo').onclick=async()=>{
     try{const st=await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:false,noiseSuppression:false,autoGainControl:false}});MEDIA=st;
       ctx=new (window.AudioContext||window.webkitAudioContext)();an=ctx.createAnalyser();an.fftSize=2048;ctx.createMediaStreamSource(st).connect(an);next()}
@@ -286,7 +286,7 @@ function melodyRun(stage,o,api){
     if(i>=N){try{ctx&&ctx.close()}catch(e){}return api.end()}api.round(i,N);const T=MELODY[i],up=T[0]==='up',me=RUN.tok;let tries=0,busy=false,done=false;
     stage.innerHTML=`<div class="pcard"><div class="pic">${T[2]}</div><div class="word">${T[3]}</div><p class="q">${up?'⤴️':'⤵️'} ${T[4]}</p>
       <canvas id="mlC" width="640" height="170" dir="ltr" role="img" aria-label="ציור של גובה הקול" style="width:100%;max-width:640px;background:var(--card,#fff);border-radius:14px;border:1px solid var(--line,#ddd)" ${an?'':'hidden'}></canvas></div>
-      <p class="fb" id="mlF" aria-live="polite"></p><div class="row center"><button class="btn" id="mlS" type="button">🎵 שמיעת המנגינה</button>${an?'<button class="btn pri lg" id="mlR" type="button">🎙️ אני אומר</button>':''}<button class="btn" id="mlK" type="button">דילוג</button></div><div id="mlM"></div>`;
+      <p class="fb" id="mlF" aria-live="polite"></p><div class="row center"><button class="btn" id="mlS" type="button">⟦music_note⟧ שמיעת המנגינה</button>${an?'<button class="btn pri lg" id="mlR" type="button">⟦mic⟧ אני אומר</button>':''}<button class="btn" id="mlK" type="button">דילוג</button></div><div id="mlM"></div>`;
     const F=$('#mlF'),finish=p=>{if(done)return;done=true;api.score(p);i++;later(next,1500)};
     $('#mlS').onclick=()=>{if(!busy)hum(up)};$('#mlK').onclick=()=>{if(done)return;done=true;i++;next()};
     if(!an){marker($('#mlM'),finish,['הצליח','בערך','עוד לא']);return}
@@ -314,7 +314,7 @@ function customPairs(stage,o,api){
     if(i>=N)return api.end();api.round(i,N);const p=P[i%P.length],tg=Math.random()<.5?p.a:p.b;
     if(i%2===0)choice(stage,{q:'מקשיבים טוב: איזו תמונה?',say:()=>speak(tg.w,slow()),opts:shuffle([p.a,p.b]).map(x=>({e:x.e,label:x.w,ok:x===tg}))},f=>{api.score(f?1:0);i++;next()});
     else{stage.innerHTML=`<div class="pcard"><div class="pic">${esc(tg.e)}</div><div class="word">${esc(tg.w)}</div><p class="q">אִמְרוּ אֶת הַמִּלָּה</p>
-        <div class="row center"><button class="btn" id="cpS" type="button">🔊 איך אומרים</button></div></div><p class="center muted small">שימו לב לצליל: ${esc(o.c||'')}</p><div id="cpM"></div>`;
+        <div class="row center"><button class="btn" id="cpS" type="button">⟦volume_up⟧ איך אומרים</button></div></div><p class="center muted small">שימו לב לצליל: ${esc(o.c||'')}</p><div id="cpM"></div>`;
       $('#cpS').onclick=()=>speak(tg.w,slow());marker($('#cpM'),x=>{api.score(x);if(x<1)logMiss({label:tg.w},{label:'(הגייה)'});i++;later(next,500)})}
   }
 }

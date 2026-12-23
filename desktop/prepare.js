@@ -12,10 +12,10 @@ fs.mkdirSync(FONTS, { recursive: true });
 
 // family as the page names it, package folder, file name prefix, weights
 const SETS = [
+  ['Google Sans', '@fontsource-variable/google-sans', 'google-sans', 'wght-normal', '400 700'],
   ['Rubik', '@fontsource-variable/rubik', 'rubik', 'wght-normal', '300 900'],
   ['Noto Sans Hebrew', '@fontsource-variable/noto-sans-hebrew', 'noto-sans-hebrew', 'wght-normal', '100 900'],
   ['Noto Serif Hebrew', '@fontsource-variable/noto-serif-hebrew', 'noto-serif-hebrew', 'wght-normal', '100 900'],
-  ['Assistant', '@fontsource-variable/assistant', 'assistant', 'wght-normal', '200 800'],
   ['Alef', '@fontsource/alef', 'alef', '400-normal', '400'],
   ['Alef', '@fontsource/alef', 'alef', '700-normal', '700']
 ];

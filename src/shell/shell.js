@@ -10,7 +10,11 @@ const IN_CLAUDE=!!(window.claude&&typeof window.claude.use==='function');
 /* the desktop program (Electron) says so through its preload script */
 const DESK=window.DESKTOP||null;
 const later=(f,ms)=>setTimeout(f,ms||0);
-function toast(t,ms){const el=$('#toast');el.textContent=t;el.classList.add('show');clearTimeout(toast.t);toast.t=setTimeout(()=>el.classList.remove('show'),ms||2600)}
+/* act: [text, what to do], a button in the message (undo) */
+function toast(t,ms,act){const el=$('#toast');el.textContent=t;if(act){const b=document.createElement('button');b.type='button';b.textContent=act[0];b.onclick=()=>{el.classList.remove('show');act[1]()};el.appendChild(b)}el.classList.add('show');clearTimeout(toast.t);
+  /* above the bar of today's practice, when there is one */
+  setTimeout(()=>{const bar=[...document.querySelectorAll('.tbar')].find(x=>x.offsetHeight);el.style.bottom=bar?Math.round(innerHeight-bar.getBoundingClientRect().top+10)+'px':''},0);
+  toast.t=setTimeout(()=>el.classList.remove('show'),ms||2600)}
 const newId=()=>'k'+Date.now().toString(36)+Math.random().toString(36).slice(2,6);
 
 /* ---------- the worlds reach Claude through the shell (their frames cannot hand it plain data of their own) ---------- */
@@ -286,9 +290,9 @@ tip: הצעה אחת קצרה למבוגר, מה לשאול או לתרגל בפ
 window.HUB={
   voice:{ok:()=>VOICE.ok(),say:(t,o)=>VOICE.say(t,o),stop:()=>VOICE.stop()},
   claim,roster,
-  register(w,api){if(!W[w])return;W[w].api=api;if(ROUTE.r===w)try{api.onShow()}catch(e){}paint()},
+  register(w,api){if(!W[w])return;W[w].api=api;dress();if(ROUTE.r===w)try{api.onShow()}catch(e){}paint()},
   open(v){go(v==='kids'?'#/kids':v==='ai'?'#/ai':'#/')},
-  setCur,listen,
+  setCur,listen,ui:uiState,playing,key:hubKey,toast,
   ai:{ok:aiOk,retellCheck,errText}
 };
 
@@ -299,14 +303,15 @@ const ROUTE={r:'home',sub:''};
 function go(h){if(location.hash===h)route();else location.hash=h}
 function route(){
   const h=(location.hash||'#/').replace(/^#\/?/,'');const [r,sub]=h.split('/');
-  VOICE.stop();const prev=ROUTE.r;ROUTE.r=['speak','read','kids','ai','today','progress'].includes(r)?r:'home';ROUTE.sub=sub||'';
+  VOICE.stop();const prev=ROUTE.r;ROUTE.r=['speak','read','kids','ai','today','progress','settings'].includes(r)?r:'home';ROUTE.sub=sub||'';
   if(prev!==ROUTE.r&&W[prev]&&W[prev].api)try{W[prev].api.onHide()}catch(e){}
   Object.keys(W).forEach(w=>W[w].frame&&W[w].frame.classList.toggle('show',w===ROUTE.r));
-  document.body.classList.toggle('in-world',!!W[ROUTE.r]);renderBar();
-  $$('[data-r]').forEach(a=>a.setAttribute('aria-current',a.dataset.r===ROUTE.r?'page':'false'));
+  document.body.classList.toggle('in-world',!!W[ROUTE.r]);playing();renderBar();
+  $$('[data-r]').forEach(a=>a.setAttribute('aria-current',a.dataset.r===(ROUTE.r==='today'?'home':ROUTE.r)?'page':'false'));
   if(W[ROUTE.r]){if(prev!==ROUTE.r&&W[ROUTE.r].api)try{W[ROUTE.r].api.onShow()}catch(e){}
+    $('#topT').textContent=W[ROUTE.r].name;if(prev!==ROUTE.r)W[ROUTE.r].frame.focus();
     document.title=W[ROUTE.r].name+' · מדברים בקלות · קוראים בקלות';return}
-  document.title='מדברים בקלות · קוראים בקלות';
+  document.title='מדברים בקלות · קוראים בקלות';$('#topT').textContent='מדברים · קוראים';
   closeMenu();paint(true);
 }
 /* the current page draws again on a change; true = also scroll to top */
@@ -315,10 +320,10 @@ function paint(fresh){
   renderKidBtn();updateBell();
   if(W[ROUTE.r])return;
   const v=$('#view');
-  if(!fresh&&meetBusy())return;
+  if(!fresh&&(meetBusy()||findBusy()))return;
   if(!fresh&&ROUTE.r==='ai'&&BUSY.n)return;/* never redraw under a running request */
   const key=ROUTE.r+'/'+ROUTE.sub;
-  if(ROUTE.r==='home')viewHome(v);else if(ROUTE.r==='kids')viewKids(v);else if(ROUTE.r==='ai')viewAI(v);else if(ROUTE.r==='today')viewToday(v);else if(ROUTE.r==='progress')viewProgress(v);
+  if(ROUTE.r==='home')viewHome(v);else if(ROUTE.r==='kids')viewKids(v);else if(ROUTE.r==='ai')viewAI(v);else if(ROUTE.r==='today')viewToday(v);else if(ROUTE.r==='progress')viewProgress(v);else if(ROUTE.r==='settings')viewSettings(v);
   if(fresh||key!==lastPaint){window.scrollTo(0,0)}lastPaint=key;
 }
 
@@ -327,7 +332,7 @@ function renderKidBtn(){const k=curKid();if(!k)return;$('#kidAva').textContent=k
 function openMenu(){
   const m=$('#kidMenu');
   m.innerHTML=`<div class="small muted" style="padding:6px 10px">מי מתרגל עכשיו?</div>${R.order.map(id=>`<button type="button" role="menuitemradio" data-id="${esc(id)}" aria-current="${id===R.cur}"><span class="ava" style="width:32px;height:32px;font-size:20px"></span><span class="n"></span></button>`).join('')}
-    <hr><a href="#/kids" role="menuitem">👥 ניהול הילדים</a>`;
+    <hr><a href="#/kids" role="menuitem">⟦group⟧ ניהול הילדים</a>`;
   $$('[data-id]',m).forEach(b=>{const k=R.kids[b.dataset.id];$('.ava',b).textContent=k.ava;$('.n',b).textContent=k.name;b.onclick=()=>{setCur(b.dataset.id);closeMenu()}});
   $$('a',m).forEach(a=>a.onclick=closeMenu);
   m.hidden=false;$('#kidBtn').setAttribute('aria-expanded','true');
@@ -340,49 +345,44 @@ document.addEventListener('keydown',e=>{if(e.key==='Escape')closeMenu()});
 /* ============================================================
    Home
    ============================================================ */
-const ART_SPEAK=`<svg class="art" viewBox="0 0 200 200" aria-hidden="true"><circle cx="120" cy="120" r="80" fill="rgba(255,255,255,.08)"/><path d="M40 60a22 22 0 0 1 22-22h70a22 22 0 0 1 22 22v36a22 22 0 0 1-22 22H96l-30 24v-24h-4a22 22 0 0 1-22-22z" fill="rgba(255,255,255,.18)"/><path d="M70 78v8M86 68v28M102 74v16M118 64v36M134 76v12" stroke="#fff" stroke-width="7" stroke-linecap="round" opacity=".9"/><circle cx="160" cy="150" r="22" fill="#FF6A4D"/><path d="M152 150h16M160 142v16" stroke="#fff" stroke-width="5" stroke-linecap="round" opacity="0"/></svg>`;
-const ART_READ=`<svg class="art" viewBox="0 0 200 200" aria-hidden="true"><circle cx="120" cy="120" r="80" fill="rgba(255,255,255,.08)"/><path d="M30 70c25-12 50-12 70 6 20-18 45-18 70-6v90c-25-12-50-12-70 6-20-18-45-18-70-6z" fill="rgba(255,255,255,.18)"/><path d="M100 76v90" stroke="#fff" stroke-width="4" opacity=".7"/><path d="M45 92c14-5 28-5 40 2M45 110c14-5 28-5 40 2M115 94c12-7 26-7 40-2M115 112c12-7 26-7 40-2" stroke="#fff" stroke-width="5" stroke-linecap="round" opacity=".85"/><circle cx="160" cy="50" r="16" fill="#F2A516"/></svg>`;
+/* the soft round shape behind a big icon */
+const COOKIE=`<svg class="art" viewBox="0 0 100 100" aria-hidden="true"><path d="${(()=>{let d='';for(let i=0;i<=180;i++){const a=i*Math.PI/90,q=44+4.5*Math.cos(9*a);d+=(i?'L':'M')+(50+q*Math.cos(a)).toFixed(1)+' '+(50+q*Math.sin(a)).toFixed(1)}return d})()}Z"/></svg>`;
 function hello(){const h=new Date().getHours();return h<5?'לילה טוב':h<12?'בוקר טוב':h<17?'צהריים טובים':h<20?'ערב טוב':'לילה טוב'}
 function hebDate(){
   const d=new Date();let he='';try{he=new Intl.DateTimeFormat('he-IL-u-ca-hebrew',{day:'numeric',month:'long'}).format(d)}catch(e){}
   return ['יום ראשון','יום שני','יום שלישי','יום רביעי','יום חמישי','יום שישי','שבת קודש'][d.getDay()]+(he?' · '+he:'');
 }
 const TOOLS=[
-  {id:'gen',g:'g1',ic:'🪄',t:'יוצר תרגולים',d:'מילים לצליל, סיפור עם שאלות או קטע קריאה מנוקד, לפי הגיל והנושא שתבחרו.'},
-  {id:'retell',g:'g2',ic:'🎙️',t:'בדיקת סיפור בקול',d:'הילד מספר את הסיפור, התוכנה רושמת, וה-AI מסמן מה הוא כלל ומציע מה לתרגל.'},
-  {id:'chat',g:'g3',ic:'💬',t:'עוזר להורה ולמלמד',d:'שאלות על התרגול בבית ובחדר: איך לעזור, מה לשים לב, ורעיונות למשחק.'},
-  {id:'plan',g:'g4',ic:'📋',t:'דוח ותוכנית שבועית',d:'סיכום ההתקדמות בשני העולמות ותוכנית לשבוע, שאפשר להוסיף לשיעורי הבית.'},
-  {id:'errors',g:'g5',ic:'🔍',t:'ניתוח שגיאות',d:'מה הילד מבלבל בדיבור, בקריאה ובכתיבה, אילו דפוסים חוזרים, ותרגול שמתאים לכל דפוס.'},
-  {id:'free',g:'g6',ic:'🗨️',t:'ניתוח דיבור חופשי',d:'הילד מספר במילים שלו. מחשבים אורך משפט ומגוון מילים, וה-AI מסמן טעויות דקדוק. רואים את המגמה לאורך זמן.'},
-  {id:'letter',g:'g7',ic:'✉️',t:'מכתב לאיש מקצוע',d:'סיכום מסודר ועניני לקלינאי התקשורת, למלמד או למורה, לפי נתוני התרגול. אפשר לערוך ולהעתיק.'}
+  {id:'gen',g:'g1',ic:'⟦wand_stars⟧',t:'יוצר תרגולים',d:'מילים לצליל, סיפור עם שאלות או קטע קריאה מנוקד, לפי הגיל והנושא שתבחרו.'},
+  {id:'retell',g:'g2',ic:'⟦mic⟧',t:'בדיקת סיפור בקול',d:'הילד מספר את הסיפור, התוכנה רושמת, וה-AI מסמן מה הוא כלל ומציע מה לתרגל.'},
+  {id:'chat',g:'g3',ic:'⟦chat_bubble⟧',t:'עוזר להורה ולמלמד',d:'שאלות על התרגול בבית ובחדר: איך לעזור, מה לשים לב, ורעיונות למשחק.'},
+  {id:'plan',g:'g4',ic:'⟦assignment⟧',t:'דוח ותוכנית שבועית',d:'סיכום ההתקדמות בשני העולמות ותוכנית לשבוע, שאפשר להוסיף לשיעורי הבית.'},
+  {id:'errors',g:'g5',ic:'⟦troubleshoot⟧',t:'ניתוח שגיאות',d:'מה הילד מבלבל בדיבור, בקריאה ובכתיבה, אילו דפוסים חוזרים, ותרגול שמתאים לכל דפוס.'},
+  {id:'free',g:'g6',ic:'⟦forum⟧',t:'ניתוח דיבור חופשי',d:'הילד מספר במילים שלו. מחשבים אורך משפט ומגוון מילים, וה-AI מסמן טעויות דקדוק. רואים את המגמה לאורך זמן.'},
+  {id:'letter',g:'g7',ic:'⟦mail⟧',t:'מכתב לאיש מקצוע',d:'סיכום מסודר ועניני לקלינאי התקשורת, למלמד או למורה, לפי נתוני התרגול. אפשר לערוך ולהעתיק.'}
 ];
 function viewHome(v){
   const k=curKid(),sp=sumOf('speak'),rd=sumOf('read');
-  const spStat=sp?`<span>🗓️ השבוע: ${sp.sessionsThisWeek} תרגולים</span>${sp.homework&&sp.homework.length?`<span>📝 שיעורי בית: ${sp.homework.reduce((a,h)=>a+Math.min(h.doneThisWeek,h.perWeek),0)}/${sp.homework.reduce((a,h)=>a+h.perWeek,0)}</span>`:''}`:'<span>נטען…</span>';
-  const rdStat=rd?`<span>⭐ ${rd.stars} כוכבים</span><span>🗓️ השבוע: ${rd.daysThisWeek} ימים</span>${rd.streak>1?`<span>🔥 ${rd.streak} ימים ברצף</span>`:''}`:'<span>נטען…</span>';
+  const spStat=sp?`<span>⟦calendar_month⟧ השבוע: ${sp.sessionsThisWeek} תרגולים</span>${sp.homework&&sp.homework.length?`<span>⟦assignment⟧ שיעורי בית: ${sp.homework.reduce((a,h)=>a+Math.min(h.doneThisWeek,h.perWeek),0)}/${sp.homework.reduce((a,h)=>a+h.perWeek,0)}</span>`:''}`:'<span>נטען…</span>';
+  const rdStat=rd?`<span>⟦star⟧ ${rd.stars} כוכבים</span><span>⟦calendar_month⟧ השבוע: ${rd.daysThisWeek} ימים</span>${rd.streak>1?`<span>⟦local_fire_department⟧ ${rd.streak} ימים ברצף</span>`:''}`:'<span>נטען…</span>';
   const meet=meetOpen();
-  v.innerHTML=`${meet?meetHTML():''}
-  <section class="hero" aria-labelledby="hT">
-    <div class="hi"><span class="ava" id="hAva"></span><div><div class="date">${esc(hebDate())}</div><h1 id="hT">${hello()}, <bdi id="hName"></bdi>!</h1><p>במה מתרגלים היום?</p></div><a class="btn go1" href="#/today">▶ מתחילים את תרגול היום</a></div>
-    <div class="doors">
-      <a class="door speak" href="#/speak">${ART_SPEAK}<span class="tag">🗣️ דיבור ושפה</span><h2>מדברים בקלות</h2>
-        <p>הגייה נכונה של צלילים, אוצר מילים, הבנה, סיפור ודיבור רגוע, עם שיעורי בית ומעקב.</p>
-        <div class="chips"><span>היגוי</span><span>שמיעה</span><span>אוצר מילים</span><span>הבנה</span><span>סיפור</span><span>שטף</span></div>
-        <div class="stat">${spStat}</div><span class="go">כניסה <i>←</i></span></a>
-      <a class="door read" href="#/read">${ART_READ}<span class="tag">📖 קריאה</span><h2>קוראים בקלות</h2>
-        <p>מהצלילים והאותיות, דרך צירופים ומילים, ועד קריאה שוטפת, דקדוק וארמית לגמרא.</p>
-        <div class="chips"><span>אותיות</span><span>צירופים</span><span>מילים</span><span>שטף</span><span>הבנה</span><span>ארמית</span></div>
-        <div class="stat">${rdStat}</div><span class="go">כניסה <i>←</i></span></a>
-    </div>
-  </section>
+  const door=(w,ic,t,d,list,stat)=>`<div class="door ${w}">${COOKIE}<i aria-hidden="true">${ic}</i><h2><a href="#/${w}">${t}</a></h2><p>${d}</p>
+      <div class="chips">${list.map(([v,x])=>`<button type="button" data-w="${w}" data-v="${v}">${x}</button>`).join('')}</div><div class="stat">${stat}</div></div>`;
+  v.innerHTML=`${findHTML()}
+  <section class="hero" aria-labelledby="hT"><span class="ava" id="hAva"></span><div><div class="date">${esc(hebDate())}</div><h1 id="hT">${hello()}, <bdi id="hName"></bdi></h1></div></section>
+  ${meet?meetHTML():''}
   <div id="hExtra"></div>
+  <section class="doors" aria-label="שני העולמות">
+    ${door('speak','⟦record_voice_over⟧','מדברים בקלות','הגייה, אוצר מילים, הבנה, סיפור ודיבור רגוע.',[['artic','היגוי'],['listen','שמיעה'],['words','אוצר מילים'],['understand','הבנה'],['story','סיפור'],['fluency','שטף']],spStat)}
+    ${door('read','⟦menu_book⟧','קוראים בקלות','מהאותיות ועד קריאה שוטפת, דקדוק וארמית.',[['letters','אותיות'],['syllables','צירופים'],['words','מילים'],['fluency','שטף'],['spelling','כתיבה'],['aramaic','ארמית']],rdStat)}
+  </section>
   ${instHTML()}
   <section class="sec" aria-labelledby="aiT">
-    <div class="sec-h"><h2 id="aiT">✨ כלים חכמים</h2><span class="small muted">${AI.mode==='claude'?'פועלים דרך Claude':AI.mode==='key'?'פועלים עם המפתח שהגדרתם':IN_CLAUDE?'לא זמינים בתצוגה הזאת':'צריך הגדרה קצרה של מפתח'}</span></div>
+    <div class="sec-h"><h2 id="aiT">כלים חכמים</h2><span class="small muted">${AI.mode==='claude'?'פועלים דרך Claude':AI.mode==='key'?'פועלים עם המפתח שהגדרתם':IN_CLAUDE?'לא זמינים בתצוגה הזאת':'צריך הגדרה קצרה של מפתח'}</span></div>
     ${TOOL_GROUPS.map(([gid,gt])=>`<h3 class="tgh">${gt}</h3><div class="tools4">${TOOLS.filter(t=>t.grp===gid).map(t=>`<a class="tool" href="#/ai/${t.id}"><span class="ic ${t.g}" aria-hidden="true">${t.ic}</span><h3>${t.t}</h3><p>${t.d}</p>${aiOk()||NO_AI_OK.has(t.id)?'':`<span class="need">${IN_CLAUDE?'לא זמין':'דורש מפתח'}</span>`}</a>`).join('')}</div>`).join('')}
   </section>
   <section class="sec" aria-labelledby="kT">
-    <div class="sec-h"><h2 id="kT">👥 הילדים</h2><a class="btn sm" href="#/kids">ניהול הילדים</a></div>
+    <div class="sec-h"><h2 id="kT">הילדים</h2><a class="btn sm" href="#/kids">ניהול הילדים</a></div>
     <div class="strip" id="kStrip"></div>
   </section>
   <footer class="foot">
@@ -390,11 +390,12 @@ function viewHome(v){
     <span>תוכן שנוצר בכלים החכמים כדאי לקרוא לפני שנותנים לילד.</span>
     <span>${IN_CLAUDE?'ההתקדמות נשמרת בחשבון שלכם, והיא פרטית לכם.':DESK?'ההתקדמות נשמרת בתוכנה, במחשב הזה. כדאי לשמור גיבוי מדי פעם (בדף "הילדים").':'ההתקדמות נשמרת במכשיר הזה בלבד.'}</span>${DESK&&DESK.version?`<span>גרסה ${esc(DESK.version)}</span>`:''}
   </footer>`;
+  findBind();$$('.door [data-v]').forEach(b=>b.onclick=()=>openWorld(b.dataset.w,b.dataset.v));
   if(k){$('#hAva').textContent=k.ava;$('#hName').textContent=k.name}
   const st=$('#kStrip');
   R.order.forEach(id=>{const x=R.kids[id],b=document.createElement('button');b.type='button';b.className='kchip';b.setAttribute('aria-pressed',String(id===R.cur));
     b.innerHTML='<span class="ava"></span><span></span>';b.firstChild.textContent=x.ava;b.lastChild.textContent=x.name;b.onclick=()=>setCur(id);st.appendChild(b)});
-  const add=document.createElement('a');add.className='kchip';add.href='#/kids/new';add.textContent='+ ילד חדש';st.appendChild(add);
+  const add=document.createElement('a');add.className='kchip';add.href='#/kids/new';add.textContent='⟦add⟧ ילד חדש';st.appendChild(add);
   homeExtras($('#hExtra'));instBind();if(meet)meetBind();
 }
 
@@ -403,11 +404,11 @@ function viewHome(v){
    ============================================================ */
 function viewKids(v){
   const editing=ROUTE.sub==='new'?'new':(ROUTE.sub&&R.kids[ROUTE.sub]?ROUTE.sub:'');
-  v.innerHTML=`<header class="vh"><h1>👥 הילדים</h1><p class="muted">רשימה אחת לשני העולמות. מה שמשנים כאן משתנה גם במדברים בקלות וגם בקוראים בקלות.</p></header>
+  v.innerHTML=`<header class="vh"><h1>הילדים</h1><p class="muted">רשימה אחת לשני העולמות. מה שמשנים כאן משתנה גם במדברים בקלות וגם בקוראים בקלות.</p></header>
     <div id="kForm"></div><div class="kgrid" id="kGrid"></div>
-    ${IN_CLAUDE?'':`<section class="card stack" style="margin-top:22px"><h2>💾 גיבוי ושחזור</h2>
+    ${IN_CLAUDE?'':`<section class="card stack" style="margin-top:22px"><h2>גיבוי ושחזור</h2>
       <p class="muted" style="margin:0">כל הילדים וכל ההתקדמות שמורים ${DESK?'בתוכנה, במחשב הזה':'בדפדפן, במכשיר הזה'}. כדאי לשמור גיבוי בקובץ מדי פעם: כך אפשר לשחזר אחרי פרמוט, או להעביר למחשב אחר.</p>
-      <div class="row"><button class="btn pri" id="bkSave" type="button">💾 שמירת גיבוי לקובץ</button><button class="btn" id="bkLoad" type="button">📂 שחזור מקובץ גיבוי</button><input type="file" id="bkFile" accept=".json,application/json" hidden></div>
+      <div class="row"><button class="btn pri" id="bkSave" type="button">⟦save⟧ שמירת גיבוי לקובץ</button><button class="btn" id="bkLoad" type="button">⟦folder_open⟧ שחזור מקובץ גיבוי</button><input type="file" id="bkFile" accept=".json,application/json" hidden></div>
       <label class="small" style="display:block;margin-top:10px">סיסמה לגיבוי (לא חובה)<br><input class="inp" type="password" id="bkPw" autocomplete="new-password" maxlength="100" dir="auto"></label><p class="small muted" style="margin:4px 0 0">עם סיסמה, רק מי שיודע אותה יכול לפתוח את הקובץ. אין דרך לשחזר סיסמה שנשכחה.</p>
       <p class="small muted" style="margin:0">הגיבוי לא כולל את מפתח ה-AI.</p></section>`}`;
   const g=$('#kGrid');
@@ -420,10 +421,10 @@ function viewKids(v){
     const pk=$('[data-a=pick]',c);if(pk)pk.onclick=()=>setCur(id);
     $('[data-a=del]',c).onclick=()=>{
       if(R.order.length<2&&!k.auto){toast('צריך להישאר לפחות ילד אחד ברשימה. אפשר לערוך אותו.');return}
-      if(confirm(`למחוק את ${k.name}? כל ההתקדמות שלו בשני העולמות תימחק, ואי אפשר לבטל.`)){removeKid(id);toast('נמחק')}};
+      deleteKid(id)};
     g.appendChild(c);
   });
-  const add=document.createElement('a');add.className='card kc';add.href='#/kids/new';add.style.cssText='place-items:center;text-decoration:none;min-height:180px;border-style:dashed;color:var(--muted);font-weight:700;font-size:1.1rem';add.textContent='+ הוספת ילד';g.appendChild(add);
+  const add=document.createElement('a');add.className='card kc';add.href='#/kids/new';add.style.cssText='place-items:center;place-content:center;text-decoration:none;min-height:180px;background:none;border:2px dashed var(--line);color:var(--speak);font-weight:500;font-size:1.1rem';add.textContent='⟦add⟧ הוספת ילד';g.appendChild(add);
   if(editing)kidForm($('#kForm'),editing==='new'?null:editing);
   if($('#bkSave')){$('#bkSave').onclick=backupSave;$('#bkLoad').onclick=()=>$('#bkFile').click();$('#bkFile').onchange=e=>{const f=e.target.files[0];if(f)backupLoad(f);e.target.value=''}}
 }
@@ -493,12 +494,12 @@ const STATE={gen:{world:'speak',kind:'words',snd:'',pos:'start',topic:'',free:''
 const TOPICS=['שבת קודש','החגים','החדר והמלמד','הבית והמשפחה','בעלי חיים','בטבע','כלי רכב','מידות טובות','חסד ועזרה'];
 function viewAI(v){
   const tab=TOOLS.some(x=>x.id===ROUTE.sub)||ROUTE.sub==='key'?ROUTE.sub:'gen';const k=curKid();
-  v.innerHTML=`<header class="vh"><h1>✨ כלים חכמים</h1><p class="muted">בעזרת AI, בשביל <b id="aiKid"></b>. אפשר להחליף ילד למעלה.</p></header>
+  v.innerHTML=`<header class="vh"><h1>כלים חכמים</h1><p class="muted">בעזרת AI, בשביל <b id="aiKid"></b>. להחלפה לוחצים על התמונה של הילד.</p></header>
     <div class="studio"><nav class="tabs" aria-label="הכלים">${TOOL_GROUPS.map(([gid,gt])=>`<div class="tgrp">${gt}</div>`+TOOLS.filter(t=>t.grp===gid).map(t=>`<a href="#/ai/${t.id}" aria-current="${t.id===tab?'page':'false'}"><span class="${t.g}" aria-hidden="true">${t.ic}</span>${t.t}</a>`).join('')).join('')}
-      ${IN_CLAUDE?'':`<a href="#/ai/key" aria-current="${tab==='key'?'page':'false'}"><span class="g4" aria-hidden="true">🔑</span>הגדרה</a>`}
+      ${IN_CLAUDE?'':`<a href="#/ai/key" aria-current="${tab==='key'?'page':'false'}"><span class="g4" aria-hidden="true">⟦key⟧</span>הגדרה</a>`}
       <div class="aistat"><span class="dot ${aiOk()?'on':''}"></span>${AI.mode==='claude'?'מחובר דרך Claude':AI.mode==='key'?'מחובר עם המפתח שלכם':IN_CLAUDE?'לא זמין בתצוגה הזאת':'עוד לא הוגדר מפתח'}</div></nav>
       <div>
-      <label class="tpick"><span class="label">הכלי</span><select id="tPick">${TOOL_GROUPS.map(([gid,gt])=>`<optgroup label="${gt}">`+TOOLS.filter(t=>t.grp===gid).map(t=>`<option value="${t.id}" ${t.id===tab?'selected':''}>${t.ic} ${t.t}</option>`).join('')+'</optgroup>').join('')}${IN_CLAUDE?'':`<option value="key" ${tab==='key'?'selected':''}>🔑 הגדרה</option>`}</select></label>
+      <label class="tpick"><span class="label">הכלי</span><select id="tPick">${TOOL_GROUPS.map(([gid,gt])=>`<optgroup label="${gt}">`+TOOLS.filter(t=>t.grp===gid).map(t=>`<option value="${t.id}" ${t.id===tab?'selected':''}>${t.t}</option>`).join('')+'</optgroup>').join('')}${IN_CLAUDE?'':`<option value="key" ${tab==='key'?'selected':''}>הגדרה</option>`}</select></label>
       <div id="tab"></div></div></div>`;
   $('#tPick').onchange=e=>go('#/ai/'+e.target.value);
   $('#aiKid').textContent=k?k.name:'';
@@ -508,7 +509,7 @@ function viewAI(v){
 }
 function noAI(t){
   t.innerHTML=IN_CLAUDE?`<div class="card stack"><h2>הכלים החכמים לא זמינים כאן</h2><p class="muted">בתצוגה הזאת אין גישה ל־Claude. אפשר לפתוח את התוכנה ב־Claude בחשבון שלכם, או להשתמש בגרסה שב־GitHub עם מפתח.</p></div>`
-    :`<div class="card stack"><h2>עוד צעד קטן</h2><p>כדי להשתמש בכלים החכמים מחוץ ל־Claude צריך מפתח אישי של Anthropic. ההגדרה לוקחת דקה.</p><div class="row"><a class="btn ai lg" href="#/ai/key">🔑 להגדרת המפתח</a></div></div>`;
+    :`<div class="card stack"><h2>עוד צעד קטן</h2><p>כדי להשתמש בכלים החכמים מחוץ ל־Claude צריך מפתח אישי של Anthropic. ההגדרה לוקחת דקה.</p><div class="row"><a class="btn ai lg" href="#/ai/key">⟦key⟧ להגדרת המפתח</a></div></div>`;
 }
 function busy(btn,on,label){BUSY.n+=on?1:-1;if(btn){btn.disabled=on;if(on){btn.dataset.l=btn.innerHTML;btn.innerHTML='<span class="spin" aria-hidden="true"></span> '+esc(label||'רגע…')}else if(btn.dataset.l)btn.innerHTML=btn.dataset.l}}
 function errBox(box,e){box.innerHTML='<div class="note" role="alert" style="border-color:var(--bad);color:var(--bad)"></div>';box.firstChild.textContent=errText(e)}
@@ -526,12 +527,12 @@ function tabGen(t){
   const G=STATE.gen,cat=W.speak.api?W.speak.api.catalog():null;
   const sounds=cat?cat.sounds:[];if(!G.snd&&sounds.length)G.snd=sounds[0].id;
   t.innerHTML=`<div class="card stack">
-    <div class="row" style="justify-content:space-between"><h2>🪄 יוצר תרגולים</h2>${seg('gW',[['speak','🗣️ מדברים בקלות'],['read','📖 קוראים בקלות']],G.world)}</div>
+    <div class="row" style="justify-content:space-between"><h2>יוצר תרגולים</h2>${seg('gW',[['speak','⟦record_voice_over⟧ מדברים בקלות'],['read','⟦menu_book⟧ קוראים בקלות']],G.world)}</div>
     <div id="gKind"></div>
     <div id="gOpts" class="stack"></div>
     <div class="field"><span class="label">נושא</span><div class="chips" id="gT">${TOPICS.map(x=>`<button type="button" class="chip" aria-pressed="${G.topic===x}">${x}</button>`).join('')}</div>
       <input type="text" id="gF" maxlength="80" placeholder="או נושא משלכם, למשל: הסוכה שבנינו, טיול לגן החיות"></div>
-    <div class="row"><button class="btn ai lg" id="gGo" type="button">✨ ליצור</button><span class="small muted">${esc(ageLine())}</span></div>
+    <div class="row"><button class="btn ai lg" id="gGo" type="button">⟦auto_awesome⟧ ליצור</button><span class="small muted">${esc(ageLine())}</span></div>
   </div><div id="gOut" class="out" style="margin-top:18px"></div>`;
   $('#gF').value=G.free;$('#gF').oninput=e=>{G.free=e.target.value;if(G.free){G.topic='';$$('#gT .chip').forEach(c=>c.setAttribute('aria-pressed','false'))}};
   $$('#gT .chip').forEach(c=>c.onclick=()=>{G.topic=G.topic===c.textContent?'':c.textContent;$$('#gT .chip').forEach(x=>x.setAttribute('aria-pressed',String(x.textContent===G.topic)))});
@@ -651,27 +652,27 @@ function showGen(r){
   const A=$('#oA'),sp=W.speak.api,rd=W.read.api;
   const btn=(label,cls,fn)=>{const x=document.createElement('button');x.type='button';x.className='btn '+cls;x.textContent=label;x.onclick=fn;A.appendChild(x);return x};
   const speechText=r.kind==='words'?r.words.map(x=>x.w).join(', '):r.kind==='pairs'?r.pairs.map(p=>p.a.w+', '+p.b.w).join('. '):r.text;
-  if(sp)btn('🔊 להקשיב','',()=>sp.say(speechText));
+  if(sp)btn('⟦volume_up⟧ להקשיב','',()=>sp.say(speechText));
   const opt=r.kind==='words'?{kind:'words',title:r.title,snd:r.snd,words:r.words}:r.kind==='pairs'?{kind:'pairs',title:r.title,pairs:r.pairs,c:r.conf,n:Math.min(16,r.pairs.length*2)}:r.world==='read'?null:{kind:r.kind==='personal'?'story':r.kind,title:r.title,text:r.text,questions:r.questions};
   if(opt&&sp){
-    btn('▶ לתרגל עכשיו','pri',()=>{sp.start('custom',opt);go('#/speak')});
-    const hw=btn('📝 הוספה לשיעורי הבית','',()=>{if(sp.addHomework(R.cur,{act:'custom',opt,freq:3,note:''})){toast('נוסף לשיעורי הבית של '+curKid().name);hw.disabled=true}else toast('לא הצלחתי להוסיף')});
+    btn('⟦play_arrow⟧ לתרגל עכשיו','pri',()=>{sp.start('custom',opt);go('#/speak')});
+    const hw=btn('⟦assignment⟧ הוספה לשיעורי הבית','',()=>{if(sp.addHomework(R.cur,{act:'custom',opt,freq:3,note:''})){toast('נוסף לשיעורי הבית של '+curKid().name);hw.disabled=true}else toast('לא הצלחתי להוסיף')});
   }
   if(r.limited){const n=document.createElement('p');n.className='small';n.style.margin='10px 0 0';n.style.color=r.bad.length?'var(--bad)':'var(--ok)';
-    n.textContent=r.bad.length?'שימו לב: בקטע יש גם סימנים שעוד לא נלמדו: '+r.bad.join(' ')+'. אפשר ליצור שוב, או לעזור לילד בהם.':'✓ נבדק: בקטע יש רק אותיות ותנועות שהילד כבר למד.';b.appendChild(n)}
-  if((r.kind==='passage'||(r.kind==='personal'&&r.world==='read'))&&rd)btn('📖 לקרוא בקוראים בקלות','teal',()=>{rd.openText({title:r.title,text:r.text,q:(r.questions||[]).map(q=>({t:q.q,o:[q.options[q.answer],...q.options.filter((_,j)=>j!==q.answer)]}))});go('#/read')});
+    n.textContent=r.bad.length?'שימו לב: בקטע יש גם סימנים שעוד לא נלמדו: '+r.bad.join(' ')+'. אפשר ליצור שוב, או לעזור לילד בהם.':'⟦check⟧ נבדק: בקטע יש רק אותיות ותנועות שהילד כבר למד.';b.appendChild(n)}
+  if((r.kind==='passage'||(r.kind==='personal'&&r.world==='read'))&&rd)btn('⟦menu_book⟧ לקרוא בקוראים בקלות','teal',()=>{rd.openText({title:r.title,text:r.text,q:(r.questions||[]).map(q=>({t:q.q,o:[q.options[q.answer],...q.options.filter((_,j)=>j!==q.answer)]}))});go('#/read')});
   btn('📋 העתקה','',()=>copy(genText(r)));
-  btn('🔄 ליצור אחר','',()=>generate(null));
+  btn('⟦refresh⟧ ליצור אחר','',()=>generate(null));
 }
 
 /* ---------- 2. retelling check ---------- */
 function tabRetell(t){
   const sp=W.speak.api;
-  t.innerHTML=`<div class="card stack"><h2>🎙️ בדיקת סיפור בקול</h2>
+  t.innerHTML=`<div class="card stack"><h2>בדיקת סיפור בקול</h2>
     <p>סיפור מחדש הוא אחד התרגולים החשובים לשפה: הילד צריך להבין, לזכור ולסדר את הדברים במילים שלו.</p>
     <ol class="stack" style="gap:8px;margin:0;padding-inline-start:22px"><li>הילד שומע סיפור קצר מהקריין.</li><li>לוחצים "להקליט", והילד מספר את הסיפור במילים שלו. התוכנה רושמת את מה שהוא אומר.</li>
       <li>לוחצים "בדיקה של הסיפור": ה-AI מסמן מה הילד כלל (מי, איפה, מה קרה, הסוף והסדר), כותב מילה טובה לילד והצעה למבוגר.</li><li>המבוגר מתקן את הסימון אם צריך, ומסיים.</li></ol>
-    <div class="row"><button class="btn ai lg" id="rGo" type="button">🎙️ להתחיל עם סיפור מהתוכנה</button><a class="btn lg" href="#/ai/gen">🪄 ליצור סיפור חדש</a></div>
+    <div class="row"><button class="btn ai lg" id="rGo" type="button">⟦mic⟧ להתחיל עם סיפור מהתוכנה</button><a class="btn lg" href="#/ai/gen">⟦wand_stars⟧ ליצור סיפור חדש</a></div>
     <p class="small muted">${listen.ok()?'':'המיקרופון לא זמין במכשיר או בדפדפן הזה (עובד בכרום ובאפליקציית Claude). אפשר לתרגל גם בלי, והמבוגר מסמן לבד. '}${aiOk()?'':'הבדיקה ב-AI תופיע אחרי שתגדירו את הכלים החכמים.'}</p></div>`;
   $('#rGo').onclick=()=>{if(!sp){toast('העולם עוד נטען. נסו שוב בעוד רגע.');return}sp.start('story',{mode:'retell',n:4});go('#/speak')};
 }
@@ -690,7 +691,7 @@ function mdHTML(s){
 }
 function tabChat(t){
   const k=curKid();
-  t.innerHTML=`<div class="card stack"><div class="row" style="justify-content:space-between"><h2>💬 עוזר להורה ולמלמד</h2>${STATE.chat.length?'<button class="btn sm" id="cClr" type="button">שיחה חדשה</button>':''}</div>
+  t.innerHTML=`<div class="card stack"><div class="row" style="justify-content:space-between"><h2>עוזר להורה ולמלמד</h2>${STATE.chat.length?'<button class="btn sm" id="cClr" type="button">שיחה חדשה</button>':''}</div>
       <label class="row" style="gap:8px;cursor:pointer"><input type="checkbox" id="cCtx" style="width:20px;height:20px" ${STATE.ctx?'checked':''}> <span>לצרף את נתוני ההתקדמות של <b id="cK"></b>, כדי שהתשובות יתאימו לו</span></label>
       <div class="chat" id="cLog" aria-live="polite"></div>
       <div class="chips" id="cAsk">${STATE.chat.length?'':ASK.map(q=>`<button type="button" class="chip">${esc(q)}</button>`).join('')}</div></div>
@@ -729,9 +730,9 @@ const PLAN_SCHEMA={type:'object',additionalProperties:false,required:['headline'
     world:{type:'string',enum:['speak','read']},title:{type:'string'},why:{type:'string'},perWeek:{type:'integer'},area:{type:'string'},mode:{type:'string'},sound:{type:'string'},level:{type:'integer'},view:{type:'string'}}}}}};
 function tabPlan(t){
   const k=curKid();
-  t.innerHTML=`<div class="card stack"><h2>📋 דוח ותוכנית שבועית</h2>
+  t.innerHTML=`<div class="card stack"><h2>דוח ותוכנית שבועית</h2>
     <p>ה-AI קורא את ההתקדמות של <b id="pK"></b> בשני העולמות, כותב סיכום קצר להורים, ומציע תוכנית לשבוע הקרוב. את המשימות של מדברים בקלות אפשר להוסיף לשיעורי הבית בלחיצה.</p>
-    <div class="row"><button class="btn ai lg" id="pGo" type="button">✨ להכין דוח ותוכנית</button></div></div><div id="pOut" class="out" style="margin-top:18px"></div>`;
+    <div class="row"><button class="btn ai lg" id="pGo" type="button">⟦auto_awesome⟧ להכין דוח ותוכנית</button></div></div><div id="pOut" class="out" style="margin-top:18px"></div>`;
   $('#pK').textContent=k?k.name:'';
   $('#pGo').onclick=()=>makePlan($('#pGo'));
   if(STATE.plan&&STATE.plan.kid===R.cur)showPlan(STATE.plan);
@@ -764,9 +765,9 @@ function planTask(p,cat){
 function showPlan(P){
   const out=$('#pOut');if(!out)return;const sp=W.speak.api,rd=W.read.api,cat=sp?sp.catalog():null,views=rd?rd.views:{};
   out.innerHTML=`<div class="card stack rep"><h2 id="rH"></h2><span class="small muted">נכתב ב-AI לפי נתוני התרגול · הוא אינו אבחון</span>
-      <div class="row" style="align-items:flex-start;gap:18px"><div style="flex:1 1 220px"><h3>👍 מה הולך טוב</h3><ul id="rS"></ul></div><div style="flex:1 1 220px"><h3>🎯 מה לחזק</h3><ul id="rF"></ul></div></div>
-      <div><h3>🏠 טיפים לבית</h3><ul id="rP"></ul></div></div>
-    <div class="card stack"><div class="row" style="justify-content:space-between"><h2>🗓️ התוכנית לשבוע</h2><div class="row"><button class="btn sm" id="pAll" type="button">📝 להוסיף את כל משימות הדיבור</button><button class="btn sm" id="pCp" type="button">📋 העתקה</button></div></div><div class="plan" id="pL"></div></div>`;
+      <div class="row" style="align-items:flex-start;gap:18px"><div style="flex:1 1 220px"><h3>מה הולך טוב</h3><ul id="rS"></ul></div><div style="flex:1 1 220px"><h3>מה לחזק</h3><ul id="rF"></ul></div></div>
+      <div><h3>טיפים לבית</h3><ul id="rP"></ul></div></div>
+    <div class="card stack"><div class="row" style="justify-content:space-between"><h2>התוכנית לשבוע</h2><div class="row"><button class="btn sm" id="pAll" type="button">⟦assignment⟧ להוסיף את כל משימות הדיבור</button><button class="btn sm" id="pCp" type="button">⟦content_copy⟧ העתקה</button></div></div><div class="plan" id="pL"></div></div>`;
   $('#rH').textContent=P.headline||'';
   const li=(ul,a)=>(a||[]).forEach(x=>{const l=document.createElement('li');l.textContent=x;$(ul).appendChild(l)});
   li('#rS',P.strengths);li('#rF',P.focus);li('#rP',P.forParents);
@@ -776,10 +777,10 @@ function showPlan(P){
     d.innerHTML=`<div><span class="w ${p.world==='read'?'read':'speak'}">${p.world==='read'?'קוראים':'מדברים'}</span><b class="t"></b><div class="small muted y"></div><div class="small f"></div></div><div class="row a" style="flex:none"></div>`;
     $('.t',d).textContent=p.title;$('.y',d).textContent=p.why;$('.f',d).textContent=(p.perWeek||3)+' פעמים בשבוע';
     const A=$('.a',d),task=planTask(p,cat);
-    if(task&&sp){const b=document.createElement('button');b.type='button';b.className='btn sm pri';b.textContent='📝 לשיעורי הבית';
-      const add=()=>{if(b.disabled)return;if(sp.addHomework(P.kid,{act:task.act,opt:task.opt,freq:p.perWeek||3,note:String(p.title||'').slice(0,80)})){b.disabled=true;b.textContent='✓ נוסף'}};
+    if(task&&sp){const b=document.createElement('button');b.type='button';b.className='btn sm pri';b.textContent='⟦assignment⟧ לשיעורי הבית';
+      const add=()=>{if(b.disabled)return;if(sp.addHomework(P.kid,{act:task.act,opt:task.opt,freq:p.perWeek||3,note:String(p.title||'').slice(0,80)})){b.disabled=true;b.textContent='⟦check⟧ נוסף'}};
       b.onclick=()=>{add();toast('נוסף לשיעורי הבית')};adds.push(add);A.appendChild(b)}
-    if(p.world==='read'&&rd&&views[p.view]){const b=document.createElement('button');b.type='button';b.className='btn sm teal';b.textContent='📖 לפתוח';b.onclick=()=>{rd.open(p.view);go('#/read')};A.appendChild(b)}
+    if(p.world==='read'&&rd&&views[p.view]){const b=document.createElement('button');b.type='button';b.className='btn sm teal';b.textContent='⟦menu_book⟧ לפתוח';b.onclick=()=>{rd.open(p.view);go('#/read')};A.appendChild(b)}
     $('#pL').appendChild(d);
   });
   $('#pAll').hidden=!adds.length;$('#pAll').onclick=()=>{adds.forEach(f=>f());toast('המשימות נוספו לשיעורי הבית');$('#pAll').disabled=true};
@@ -789,7 +790,7 @@ function showPlan(P){
 /* ---------- the person's own key (outside Claude) ---------- */
 function tabKey(t){
   const has=!!getKey();
-  t.innerHTML=`<div class="card stack"><h2>🔑 הגדרת הכלים החכמים</h2>
+  t.innerHTML=`<div class="card stack"><h2>הגדרת הכלים החכמים</h2>
     <p>מחוץ ל־Claude, הכלים החכמים עובדים עם מפתח אישי של Anthropic (החברה שמפתחת את Claude).</p>
     <ol class="stack" style="gap:6px;margin:0;padding-inline-start:22px"><li>נכנסים ל־<b dir="ltr">console.anthropic.com</b> ופותחים חשבון.</li><li>ב־API Keys יוצרים מפתח חדש ומעתיקים אותו.</li><li>מדביקים אותו כאן ושומרים.</li></ol>
     <label class="field"><span class="label">המפתח</span><input type="password" id="kIn" dir="ltr" autocomplete="off" spellcheck="false" placeholder="${has?'•••••••• (שמור במכשיר)':'sk-ant-…'}"></label>
@@ -799,7 +800,7 @@ function tabKey(t){
   $('#kSave').onclick=async()=>{
     const v=$('#kIn').value.trim();if(!v){st.textContent='צריך להדביק מפתח';return}
     try{localStorage.setItem(KEYK,v)}catch(e){}AI.client=null;AI.mode='key';busy($('#kSave'),true,'בודק…');st.textContent='';
-    try{await aiJSON('בדיקת חיבור. החזר ok=true.',{type:'object',additionalProperties:false,required:['ok'],properties:{ok:{type:'boolean'}}});st.style.color='var(--ok)';st.textContent='✓ המפתח עובד. אפשר להשתמש בכלים.';$('#kIn').value=''}
+    try{await aiJSON('בדיקת חיבור. החזר ok=true.',{type:'object',additionalProperties:false,required:['ok'],properties:{ok:{type:'boolean'}}});st.style.color='var(--ok)';st.textContent='⟦check⟧ המפתח עובד. אפשר להשתמש בכלים.';$('#kIn').value=''}
     catch(e){st.style.color='var(--bad)';st.textContent=errText(e);if(e.code==='bad_key'){try{localStorage.removeItem(KEYK)}catch(x){}AI.mode='none'}}
     finally{busy($('#kSave'),false);renderKidBtn()}
   };

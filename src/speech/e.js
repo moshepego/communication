@@ -1,13 +1,13 @@
 /* ---------- views ---------- */
 const AREAS=[
- {v:'artic',t:'היגוי',g:'סְ',d:'לומדים להגיד צלילים נכון: לבד, בהברות, במילים ובמשפטים.',a:'artic'},
- {v:'listen',t:'שמיעה והבחנה',g:'שׁ',d:'שומעים את ההבדל בין מילים קרובות: קוֹף או תּוֹף?',a:'listen'},
- {v:'words',t:'אוצר מילים',g:'מִ',d:'מכירים מילים, אומרים אותן, וממיינים לקבוצות.',a:'words'},
- {v:'understand',t:'הבנה',g:'הֲ',d:'מושגים, הוראות, וסיפור ששומעים ועונים עליו.',a:'understand'},
- {v:'grammar',t:'דקדוק',g:'ים',d:'יחיד ורבים, זכר ונקבה: משלימים משפט בקול.',a:'grammar'},
- {v:'story',t:'סיפור',g:'סִ',d:'מסדרים תמונות לפי הסדר, ומספרים סיפור מחדש.',a:'story'},
- {v:'fluency',t:'שטף ודיבור רגוע',g:'~',d:'נשימה, התחלה רכה ודיבור צב איטי וחלק.',a:'fluency'},
- {v:'social',t:'תקשורת חברתית',g:'☺',d:'מבינים רגשות, ויודעים מה אומרים במצבים שונים.',a:'social'}
+ {v:'artic',t:'היגוי',g:'⟦graphic_eq⟧',d:'לומדים להגיד צלילים נכון: לבד, בהברות, במילים ובמשפטים.',a:'artic'},
+ {v:'listen',t:'שמיעה והבחנה',g:'⟦hearing⟧',d:'שומעים את ההבדל בין מילים קרובות: קוֹף או תּוֹף?',a:'listen'},
+ {v:'words',t:'אוצר מילים',g:'⟦style⟧',d:'מכירים מילים, אומרים אותן, וממיינים לקבוצות.',a:'words'},
+ {v:'understand',t:'הבנה',g:'⟦psychology⟧',d:'מושגים, הוראות, וסיפור ששומעים ועונים עליו.',a:'understand'},
+ {v:'grammar',t:'דקדוק',g:'⟦spellcheck⟧',d:'יחיד ורבים, זכר ונקבה: משלימים משפט בקול.',a:'grammar'},
+ {v:'story',t:'סיפור',g:'⟦auto_stories⟧',d:'מסדרים תמונות לפי הסדר, ומספרים סיפור מחדש.',a:'story'},
+ {v:'fluency',t:'שטף ודיבור רגוע',g:'⟦waves⟧',d:'נשימה, התחלה רכה ודיבור צב איטי וחלק.',a:'fluency'},
+ {v:'social',t:'תקשורת חברתית',g:'⟦mood⟧',d:'מבינים רגשות, ויודעים מה אומרים במצבים שונים.',a:'social'}
 ];
 const MODES={
  listen:[['pick','איזו תמונה?','שומעים מילה ובוחרים את התמונה מתוך זוג מילים קרובות.'],['same','אותו דבר או שונה?','שומעים שתי מילים ואומרים אם הן אותו דבר.'],['say','אני אומר, המבוגר בוחר','הילד אומר מילה, והמבוגר מקיש על מה ששמע. כך הילד מגלה שהצליל משנה את המשמעות.']],
@@ -43,8 +43,10 @@ function areaView(act){
 }
 ['listen','words','understand','grammar','story','fluency','social'].forEach(a=>VIEWS[a]=areaView(a));
 
+/* a sound chosen from outside (the shell's search) */
+let OPEN_SND=null;
 VIEWS.artic=m=>{
-  let sel=null;draw();
+  let sel=OPEN_SND;OPEN_SND=null;draw();
   function draw(){
     if(!sel){
       m.innerHTML=`<header class="vh"><h2>היגוי</h2><p class="muted">בוחרים צליל. כל צליל מתרגלים בשלבים: לבד, בהברות, במילים, במשפטים ובדיבור חופשי. עוברים שלב אחרי שני סבבים ברצף עם 80% ומעלה.</p></header>
@@ -52,12 +54,12 @@ VIEWS.artic=m=>{
         <p class="note" style="margin-top:18px">לא בטוחים איזה צליל לתרגל? <a href="#probe">סקירת הצלילים</a> עוזרת לבחור. ההחלטה מה לתרגל היא של קלינאי התקשורת.</p>`;
       $$('.sb',m).forEach(b=>b.onclick=()=>{sel=b.dataset.s;draw()});return}
     const s=SND[sel],a=S.artic[sel]||{lvl:1,h:[]};let n=S.set.n;
-    m.innerHTML=`<header class="vh"><button class="btn sm" id="bk" type="button" style="justify-self:start">→ כל הצלילים</button><h2>הצליל <span class="tgt hw">${esc(s.L)}</span></h2></header>
+    m.innerHTML=`<header class="vh"><button class="btn sm" id="bk" type="button" style="justify-self:start">⟦arrow_forward⟧ כל הצלילים</button><h2>הצליל <span class="tgt hw">${esc(s.L)}</span></h2></header>
       <div class="mouth" style="margin-bottom:16px"><div class="L">${esc(s.L)}</div><div><b>איך אומרים</b><p>${esc(s.cue)}</p></div></div>
       <div class="field" style="margin-bottom:14px"><span class="label">כמה פעמים בסבב?</span><div class="chips" id="nn">${[10,20,30].map(x=>`<button class="chip" type="button" data-n="${x}" aria-pressed="${x===n}">${x}</button>`).join('')}</div>
         <span class="small muted">הרבה חזרות בכל סבב עוזרות ללמוד צליל חדש.</span></div>
       <div class="lvls">${LEVELS.map(L=>{const h=a.h.filter(x=>x.l===L.n),lp=h.length?h[h.length-1].p:null;
-        return `<button class="lv${L.n===a.lvl?' cur':''}${L.n<a.lvl?' ok':''}" type="button" data-l="${L.n}"><span class="n">${L.n<a.lvl?'✓':L.n}</span><span><b>${L.t}</b><br><span class="small muted">${L.d}</span></span><span class="small muted">${lp==null?'':lp+'%'}</span></button>`}).join('')}</div>`;
+        return `<button class="lv${L.n===a.lvl?' cur':''}${L.n<a.lvl?' ok':''}" type="button" data-l="${L.n}"><span class="n">${L.n<a.lvl?'⟦check⟧':L.n}</span><span><b>${L.t}</b><br><span class="small muted">${L.d}</span></span><span class="small muted">${lp==null?'':lp+'%'}</span></button>`}).join('')}</div>`;
     $('#bk').onclick=()=>{sel=null;draw()};
     $('#nn').onclick=e=>{const b=e.target.closest('.chip');if(!b)return;n=Number(b.dataset.n);$$('#nn .chip').forEach(x=>x.setAttribute('aria-pressed',x===b))};
     $$('.lv',m).forEach(b=>b.onclick=()=>startSession('artic',{snd:sel,lvl:Number(b.dataset.l),n}));
@@ -70,14 +72,14 @@ VIEWS.home=m=>{
   const date=new Date().toLocaleDateString('he-IL',{weekday:'long',day:'numeric',month:'long'});
   const stk=S.stickers.slice(-24);
   m.innerHTML=`<section class="hero">
-    <div class="hello"><svg class="bub" viewBox="0 0 100 100" aria-hidden="true"><path d="M10 20h60a12 12 0 0 1 12 12v24a12 12 0 0 1-12 12H40L22 84V68H10A12 12 0 0 1-2 56V32a12 12 0 0 1 12-12z" fill="#fff"/></svg>
+    <div class="hello">
       <div class="row"><span class="ava" style="width:56px;height:56px;font-size:34px">${esc(k.ava)}</span><div><p class="small" style="opacity:.85">${esc(date)}</p><h1 id="hi"></h1></div></div>
-      <h3 style="color:#fff">${items.length?'שיעורי הבית להיום':'מה נתרגל היום?'}</h3>
+      <h3>${items.length?'שיעורי הבית להיום':'מה נתרגל היום?'}</h3>
       <div class="today">${items.length?items.map(it=>{const A=ACTS[it.act],dd=doneDays(it.id),did=dd.has(td),f=it.freq||3;
-        return `<button class="task${did?' done':''}" type="button" data-h="${it.id}"><span class="ti">${did?'✓':esc((AREAS.find(x=>x.a===it.act)||{}).g||'•')}</span>
+        return `<button class="task${did?' done':''}" type="button" data-h="${it.id}"><span class="ti">${did?'⟦check⟧':esc((AREAS.find(x=>x.a===it.act)||{}).g||'•')}</span>
           <span><b>${esc(A.t)}</b><br><span class="small" style="opacity:.85">${esc(A.label?A.label(it.opt):'')}${it.note?' · '+esc(it.note):''}</span></span>
           <span class="dots" aria-label="${dd.size} מתוך ${f} השבוע">${[...Array(f)].map((_,j)=>`<i class="${j<dd.size?'on':''}"></i>`).join('')}</span></button>`}).join('')
-        :`<p style="opacity:.9">עוד אין שיעורי בית. המבוגר יכול לבנות תוכנית ב<a href="#homework" style="color:#fff;font-weight:700">שיעורי הבית</a>, או לבחור תרגול מהרשימה למטה.</p>`}</div>
+        :`<p style="opacity:.9">עוד אין שיעורי בית. המבוגר יכול לבנות תוכנית ב<a href="#homework" style="color:inherit;font-weight:700">שיעורי הבית</a>, או לבחור תרגול מהרשימה למטה.</p>`}</div>
     </div>
     <div class="album"><h3>אלבום המדבקות</h3><p class="small" style="color:var(--sun-ink)">${S.stickers.length} מדבקות. על כל תרגול שמסיימים מקבלים מדבקה.</p>
       <div class="stk">${stk.map(x=>`<span>${x}</span>`).join('')}${[...Array(Math.max(0,12-stk.length))].map(()=>'<span class="empty"></span>').join('')}</div></div>
@@ -138,7 +140,7 @@ VIEWS.homework=m=>adultGate(m,()=>{
     const need=items.reduce((s,it)=>s+(it.freq||3),0),got=items.reduce((s,it)=>s+Math.min(it.freq||3,doneDays(it.id).size),0);
     h.innerHTML=`<div class="stack"><p><b>${got} מתוך ${need}</b> תרגולים שתוכננו לשבוע הזה נעשו.</p>
       <div class="scroll"><table class="wk"><thead><tr><th>משימה</th>${w.map((d,i)=>`<th>${DAYN[i]}<br><span class="small muted">${fmtD(d)}</span></th>`).join('')}<th>יעד</th></tr></thead>
-      <tbody>${items.map(it=>{const dd=doneDays(it.id);return `<tr><td>${esc(hwLabel(it))}</td>${w.map(d=>`<td class="${dd.has(d)?'on':''} ${d===td?'today':''}">${dd.has(d)?'✓':''}</td>`).join('')}<td>${dd.size}/${it.freq||3}</td></tr>`}).join('')||`<tr><td colspan="9" class="muted">אין משימות בתוכנית.</td></tr>`}</tbody></table></div>
+      <tbody>${items.map(it=>{const dd=doneDays(it.id);return `<tr><td>${esc(hwLabel(it))}</td>${w.map(d=>`<td class="${dd.has(d)?'on':''} ${d===td?'today':''}">${dd.has(d)?'⟦check⟧':''}</td>`).join('')}<td>${dd.size}/${it.freq||3}</td></tr>`}).join('')||`<tr><td colspan="9" class="muted">אין משימות בתוכנית.</td></tr>`}</tbody></table></div>
       <p class="small muted">הסימון נעשה לבד כשהילד מסיים סבב של המשימה מעמוד הבית.</p></div>`;
   }
   function sheetText(){
@@ -203,7 +205,7 @@ VIEWS.probe=m=>{
     m.innerHTML=`<div class="prog"><span class="small muted">${i+1} מתוך ${list.length}</span><div class="meter"><i style="width:${100*i/list.length}%"></i></div></div>
       <div class="pcard"><div class="pic">${it.w[1]}</div><p class="q">מָה זֶה?</p><details class="adult"><summary>למבוגר: המילה</summary><span class="word" style="font-size:2rem">${tgtHTML(it.w[0])}</span></details></div>
       <p class="center muted small" style="margin-top:12px">הצליל הנבדק: <b class="tgt hw">${esc(it.s.L)}</b> ${['בתחילת המילה','באמצע המילה','בסוף המילה'][it.j]}</p>
-      <div class="marks"><button class="btn good lg" type="button" data-p="1">✓ נכון</button><button class="btn lg" type="button" data-p="0">✗ לא נכון</button><button class="btn sm" type="button" data-p="-1">דילוג</button></div>`;
+      <div class="marks"><button class="btn good lg" type="button" data-p="1">⟦check⟧ נכון</button><button class="btn lg" type="button" data-p="0">✗ לא נכון</button><button class="btn sm" type="button" data-p="-1">דילוג</button></div>`;
     $$('.marks button',m).forEach(b=>b.onclick=()=>{const p=Number(b.dataset.p);(res[it.s.id]||(res[it.s.id]=[null,null,null]))[it.j]=p<0?null:p;i++;step()});
   }
   function finish(){
@@ -220,7 +222,7 @@ VIEWS.probe=m=>{
   }
 };
 function resultTable(r){
-  const c=x=>x===1?'<span style="color:var(--ok)">✓</span>':x===0?'<span style="color:var(--coral)">✗</span>':'<span class="muted">–</span>';
+  const c=x=>x===1?'<span style="color:var(--ok)">⟦check⟧</span>':x===0?'<span style="color:var(--coral)">⟦close⟧</span>':'<span class="muted">–</span>';
   return `<div class="scroll"><table class="log"><thead><tr><th>צליל</th><th>בהתחלה</th><th>באמצע</th><th>בסוף</th></tr></thead><tbody>${SOUNDS.filter(s=>r[s.id]).map(s=>`<tr><td class="hw"><b>${esc(s.name)}</b></td>${r[s.id].map(x=>`<td>${c(x)}</td>`).join('')}</tr>`).join('')}</tbody></table></div>`;
 }
 
@@ -297,7 +299,7 @@ VIEWS.kids=m=>adultGate(m,()=>{
     if(TTS.cOK)(TTS.cVoices.length?TTS.cVoices:Object.keys(CVN)).forEach(v=>opts.push(['claude:'+v,CVN[v]||('קול Claude '+v),'קול איכותי שמגיע מ־Claude. דורש חיבור לרשת.']));
     TTS.voices.forEach(v=>opts.push(['dev:'+v.voiceURI,vName(v.name),(GOODV.test(v.name)?'קול טבעי של המכשיר':'קול של המכשיר')+(v.localService?', עובד גם בלי רשת':'')]));
     $('#vl').innerHTML=opts.map(([k],i)=>`<div class="hwi" style="padding:10px 14px"><label class="row" style="gap:10px;cursor:pointer;flex:1"><input type="radio" name="vv" value="${i}" ${k===cur?'checked':''} style="width:20px;height:20px"><span><b class="vn"></b><br><span class="small muted vd"></span></span></label>
-      <button class="btn sm" type="button" data-t="${i}" aria-label="השמעה">🔊</button></div>`).join('');
+      <button class="btn sm" type="button" data-t="${i}" aria-label="השמעה">⟦volume_up⟧</button></div>`).join('');
     $$('#vl .vn').forEach((x,i)=>x.textContent=opts[i][1]);$$('#vl .vd').forEach((x,i)=>x.textContent=opts[i][2]);
     $$('#vl input').forEach(r=>r.onchange=()=>{S.set.voice=opts[Number(r.value)][0];save();loadVoices();speak(TEST_LINE);voiceList()});
     $$('#vl [data-t]').forEach(b=>b.onclick=()=>{const keep=S.set.voice;S.set.voice=opts[Number(b.dataset.t)][0];loadVoices();speak(TEST_LINE);S.set.voice=keep;loadVoices()});

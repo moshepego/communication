@@ -10,7 +10,9 @@ const rnd=n=>Math.floor(Math.random()*n),pick=a=>a[rnd(a.length)];
 const itemId=x=>{let h=5381;for(const c of JSON.stringify(Array.isArray(x)?x.slice(0,2):x&&x.id||x))h=(h*33^c.charCodeAt(0))>>>0;return h.toString(36)};
 const seenOf=k=>{const X=S.x||(S.x={}),A=X.seen||(X.seen={});return A[k]||(A[k]={})};
 function freshList(k,list){const s=seenOf(k);return shuffle(list).map(x=>[x,s[itemId(x)]||0]).sort((a,b)=>a[1]-b[1]).map(x=>x[0])}
-function used(k,x,right=true){const s=seenOf(k),i=itemId(x);if(right)s[i]=1+Math.max(0,...Object.values(s));else delete s[i]}
+function used(k,x,right=true){const s=seenOf(k),i=itemId(x);if(right)s[i]=1+Math.max(0,...Object.values(s));else{delete s[i];hard(Array.isArray(x)?x[0]:x)}}
+/* what was hard in this round, for the summary at its end; raw = the item itself, when the round can be done again with these only */
+function hard(t,raw){t=typeof t==='string'?t.replace(/<[^>]+>/g,'').trim():'';if(!t||t.length>60||!RUN.hard||RUN.hard.length>11||RUN.hard.some(h=>base(h.t)===base(t)))return;RUN.hard.push({t,raw})}
 const shuffle=a=>{a=a.slice();for(let i=a.length-1;i>0;i--){const j=rnd(i+1);[a[i],a[j]]=[a[j],a[i]]}return a};
 const sleep=ms=>new Promise(r=>setTimeout(r,ms));
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -23,7 +25,7 @@ const IN_CLAUDE=!!(window.claude&&typeof window.claude.use==='function');
 const PRAISE=['כל הכבוד!','מצוין!','יפה מאוד!','איזה יופי!','נהדר!','ממש טוב!','אלוף!'];
 const RETRY=['כמעט! נסו שוב','עוד ניסיון קטן','לאט ובזהירות, נסו שוב'];
 let toastT=null;
-function toast(m,ms=2200){const t=$('#toast');t.textContent=m;t.classList.add('show');clearTimeout(toastT);toastT=setTimeout(()=>t.classList.remove('show'),ms)}
+function toast(m,ms=2200){if(HUB&&HUB.toast){HUB.toast(m,ms);return}const t=$('#toast');t.textContent=m;t.classList.add('show');clearTimeout(toastT);toastT=setTimeout(()=>t.classList.remove('show'),ms)}
 function clusters(w){const out=[];for(const ch of w){if(/[א-ת]/.test(ch))out.push({l:ch,m:'',t:ch});else if(out.length){out[out.length-1].m+=ch;out[out.length-1].t+=ch}}return out}
 function syllables(w){
   const cs=clusters(w),n=cs.length;if(!n)return [w];
@@ -204,7 +206,7 @@ const acc=key=>{const s=S.stats[key];return s&&s.t?Math.round(100*s.c/s.t):null}
 /* a finished session: log it, mark homework, give a sticker */
 /* what the child mixed up: kept for the error-pattern check */
 let CUR={act:'',opt:{}};
-function logMiss(want,got){try{const L=x=>String((x&&(x.label||x.text))||'').replace(/<[^>]+>/g,'').slice(0,60);
+function logMiss(want,got){hard(want&&(want.label||want.text));try{const L=x=>String((x&&(x.label||x.text))||'').replace(/<[^>]+>/g,'').slice(0,60);
   S.errs.push({d:today(),a:CUR.act,m:(CUR.opt&&CUR.opt.mode)||(CUR.opt&&CUR.opt.kind)||'',t:L(want),g:L(got)});if(S.errs.length>300)S.errs=S.errs.slice(-300);save()}catch(e){}}
 function logSession(act,tgtKey,label,c,t,hwId){
   const pct=t?Math.round(100*c/t):100;
@@ -229,7 +231,7 @@ const RUN={tok:0};
 const VIEWS={};
 function route(){
   const h=(location.hash||'').slice(1),v=VIEWS[h]?h:'home';
-  stopAll();$('#modalHost').innerHTML='';document.body.classList.remove('playing');
+  stopAll();$('#modalHost').innerHTML='';document.body.classList.remove('playing');if(HUB&&HUB.playing)HUB.playing();
   $$('.nl').forEach(a=>a.setAttribute('aria-current',a.dataset.v===v?'page':'false'));
   const m=$('#main');m.innerHTML='';VIEWS[v](m);window.scrollTo(0,0);
   const a=$('.nl[aria-current="page"]');if(a&&innerWidth<860)a.scrollIntoView({block:'nearest',inline:'center'});
@@ -240,14 +242,27 @@ function seg(host,items,cur,on){
   host.onclick=e=>{const b=e.target.closest('button');if(!b)return;$$('button',host).forEach(x=>x.setAttribute('aria-pressed',x===b));on(b.dataset.k)};
 }
 
+/* ---------- keys, on a computer ----------
+   1 2 3: the adult's mark, or the answer; H: hear again; Enter: on; Esc: back. Numbers follow the order on the screen. */
+document.addEventListener('keydown',e=>{
+  if(HUB&&HUB.key&&HUB.key(e))return;
+  if(e.ctrlKey||e.metaKey||e.altKey||/^(INPUT|TEXTAREA|SELECT)$/.test(e.target.tagName))return;
+  const press=b=>{if(b&&!b.disabled&&b.offsetParent){e.preventDefault();b.click()}},all=s=>$$(s,$('#stage')||document).filter(b=>b.offsetParent);
+  if(e.key==='Escape'){if($('#mdl'))$('#modalHost').innerHTML='';else press($('#sBack'));return}
+  if(!document.body.classList.contains('playing'))return;
+  if(/^[1-9]$/.test(e.key)){const m=all('.marks button');press((m.length?m:all('.opt,.tl,.box'))[Number(e.key)-1])}
+  else if(e.code==='KeyH')press(all('button').find(b=>b.textContent.includes('⟦volume_up⟧')));
+  else if(e.key==='Enter'&&e.target.tagName!=='BUTTON'&&e.target.tagName!=='A')press($('#again')||all('.btn.pri')[0]);
+});
+
 /* ---------- session runner ----------
    An exercise is run(stage, opt, api). It calls api.round(i, n) to show progress, api.score(points)
    for each item (1 right, 0.5 close or with help, 0 not yet), and api.end() when the items are over. */
 function startSession(act,opt,hwId){
-  stopAll();const A=ACTS[act];const m=$('#main');const me=RUN.tok;CUR={act,opt:opt||{}};document.body.classList.add('playing');
+  stopAll();const A=ACTS[act];const m=$('#main');const me=RUN.tok;CUR={act,opt:opt||{}};RUN.hard=[];document.body.classList.add('playing');if(HUB&&HUB.playing)HUB.playing();window.scrollTo(0,0);
   opt=Object.assign({n:S.set.n},opt||{});
   const label=A.label?A.label(opt):'';
-  m.innerHTML=`<div class="row noprint" style="margin-bottom:14px;justify-content:space-between"><button class="btn sm" id="sBack" type="button">→ חזרה</button>
+  m.innerHTML=`<div class="row noprint" style="margin-bottom:14px;justify-content:space-between"><button class="btn ghost sm" id="sBack" type="button">⟦arrow_forward⟧ חזרה</button>
     <span class="muted small">${hwId?'שיעורי בית · ':''}${esc(A.t)}${label?' · '+esc(label):''}</span></div>
     <div class="prog"><span class="small muted" id="pTxt"></span><div class="meter"><i id="pBar" style="width:0"></i></div></div>
     <section class="stack" id="stage"></section>`;
@@ -263,13 +278,17 @@ function startSession(act,opt,hwId){
   A.run($('#stage'),opt,api);
   function summary(r){
     const st=$('#stage');const good=r.pct>=80;
-    const extra=A.after?A.after(opt,r):'';
+    const extra=A.after?A.after(opt,r):'',H=RUN.hard||[],only=H.filter(h=>h.raw).map(h=>h.raw);RUN.hard=null;
     st.innerHTML=`<div class="card center stack" style="justify-items:center">
       <div class="stkpop" aria-hidden="true">${r.st}</div><h2>${good?pick(PRAISE):'עבודה טובה!'} קיבלת מדבקה</h2>
       ${t?`<p class="muted">${Math.round(c*10)/10} מתוך ${t} · ${r.pct}%</p>`:''}
       ${extra}
+      ${H.length?`<div class="hardl"><b>${H.length===1?'זה היה קשה, כדאי לחזור עליו:':'אלה היו קשים, כדאי לחזור עליהם:'}</b><div class="chips">${H.map((h,j)=>`<button type="button" class="hc" data-h="${j}" aria-label="${esc(h.t)}, לשמיעה">${esc(h.t)}</button>`).join('')}</div>
+        ${only.length?'<button class="btn sm" id="onlyH" type="button" style="color:inherit;border-color:currentColor">⟦refresh⟧ סבב קצר רק עם אלה</button>':''}</div>`:''}
       <div class="row center"><button class="btn pri lg" id="again" type="button">עוד סבב</button><button class="btn lg" id="home2" type="button">${hwId?'לשיעורי הבית':'חזרה'}</button></div></div>`;
-    $('#again').onclick=()=>startSession(act,opt,hwId);
+    $$('[data-h]',st).forEach(b=>b.onclick=()=>speak(H[Number(b.dataset.h)].t));
+    if($('#onlyH'))$('#onlyH').onclick=()=>startSession(act,Object.assign({},opt,{only,n:Math.min(10,Math.max(4,only.length*2))}));
+    $('#again').onclick=()=>{const o=Object.assign({},opt);if(o.only){delete o.only;o.n=S.set.n}startSession(act,o,hwId)};
     $('#home2').onclick=()=>{if(hwId){location.hash='#home';route()}else route()};
   }
 }
@@ -277,7 +296,7 @@ function startSession(act,opt,hwId){
 function choice(stage,{q,say,opts,cls,after,showLabels},cb){
   let first=true;
   stage.innerHTML=`${q?`<p class="q">${q}</p>`:''}
-    ${say?'<div class="row center"><button class="btn" id="cSay" type="button">🔊 שמיעה שוב</button></div>':''}
+    ${say?'<div class="row center"><button class="btn" id="cSay" type="button">⟦volume_up⟧ שמיעה שוב</button></div>':''}
     <div class="opts">${opts.map((o,j)=>`<button type="button" class="opt ${cls||''}" data-j="${j}" aria-label="${esc(o.label||'')}">${o.e?`<span class="e" aria-hidden="true">${o.e}</span>`:''}${o.text?`<span>${o.text}</span>`:''}${o.label&&showLabels!==false&&o.e?`<small>${esc(o.label)}</small>`:''}</button>`).join('')}</div>
     <p class="fb" id="cFb" aria-live="polite"></p>`;
   if(say){$('#cSay',stage).onclick=say;later(say,250)}
@@ -289,7 +308,7 @@ function choice(stage,{q,say,opts,cls,after,showLabels},cb){
 /* the adult marks how the child said it */
 function marker(host,cb,labels){
   const L=labels||['נכון','כמעט','עוד לא'];
-  host.innerHTML=`<div class="marks"><button class="btn good lg" data-p="1" type="button">✓ ${L[0]}</button><button class="btn sun lg" data-p="0.5" type="button">≈ ${L[1]}</button><button class="btn lg" data-p="0" type="button">${L[2]}</button></div>`;
+  host.innerHTML=`<div class="marks"><button class="btn good lg" data-p="1" type="button">⟦check⟧ ${L[0]}</button><button class="btn sun lg" data-p="0.5" type="button">≈ ${L[1]}</button><button class="btn lg" data-p="0" type="button">${L[2]}</button></div>`;
   $$('button',host).forEach(b=>b.onclick=()=>{$$('button',host).forEach(x=>x.disabled=true);cb(Number(b.dataset.p))});
 }
 /* adult-only areas: a small sum keeps little hands out */

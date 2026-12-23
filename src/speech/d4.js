@@ -9,7 +9,7 @@ ACTS.drill={t:'אימון חזק',label:o=>`${SND[o.snd].name} · ${LEVELS[o.lvl
   run(stage,o,api){
     const s=SND[o.snd],G=o.goal||70,L=Math.max(1,Math.min(6,o.lvl));let n=0,set=0,item=0,marking=false,AC=null,muted=0;const me=RUN.tok;
     const pool=L===1?[{w:s.long,say:cvSyl(s.cv,'ָ')}]:L===2?shuffle(sylItems(s)).map(x=>({w:x,say:x})):shuffle(L<=5?s[['i','m','f'][L-3]]:[...s.i,...s.m,...s.f]).map(([w,e])=>({t:w,e,say:plain(w)}));
-    stage.innerHTML=`<div class="pcard"><div class="pic" id="dP"></div><div class="word" id="dW"></div><div class="row center"><button class="btn" id="dS" type="button">🔊 דוגמה</button><button class="btn" id="dM" type="button" aria-pressed="false">🎙️ לספור לבד</button></div></div>
+    stage.innerHTML=`<div class="pcard"><div class="pic" id="dP"></div><div class="word" id="dW"></div><div class="row center"><button class="btn" id="dS" type="button">⟦volume_up⟧ דוגמה</button><button class="btn" id="dM" type="button" aria-pressed="false">⟦mic⟧ לספור לבד</button></div></div>
       <div class="center"><button class="btn pri" id="dT" type="button" style="min-width:min(320px,90%);min-height:96px;border-radius:28px;font-size:1.3rem"><span><b id="dN" style="font-size:2.4rem">0</b> / ${G}<br><span id="dL">לוחצים על כל אמירה</span></span></button></div>
       <p id="dR" aria-hidden="true" style="font-size:1.7rem;text-align:center;margin:0;min-height:1.5em;letter-spacing:.04em" dir="ltr"></p><div id="dK"></div>`;
     const say=()=>{muted=performance.now()+1800;speak(pool[item].say,slow())};
@@ -25,7 +25,7 @@ ACTS.drill={t:'אימון חזק',label:o=>`${SND[o.snd].name} · ${LEVELS[o.lvl
     $('#dM').onclick=async e=>{const b=e.currentTarget;if(AC){return}b.disabled=true;
       try{const st=await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:true,noiseSuppression:true,autoGainControl:false}});MEDIA=st;AC=new (window.AudioContext||window.webkitAudioContext)();
         const an=AC.createAnalyser();an.fftSize=1024;AC.createMediaStreamSource(st).connect(an);const buf=new Float32Array(1024),B=burstCounter();let last=performance.now();
-        b.setAttribute('aria-pressed','true');b.textContent='🎙️ סופר לבד';$('#dL').textContent='אומרים, והתוכנה סופרת';
+        b.setAttribute('aria-pressed','true');b.textContent='⟦mic⟧ סופר לבד';$('#dL').textContent='אומרים, והתוכנה סופרת';
         (function loop(){if(RUN.tok!==me){try{AC.close()}catch(_){}return}const now=performance.now(),dt=(now-last)/1000;last=now;an.getFloatTimeDomainData(buf);let q=0;for(const v of buf)q+=v*v;
           if(B(Math.sqrt(q/buf.length),dt)&&now>muted&&!marking)hit();requestAnimationFrame(loop)})()}
       catch(_){b.disabled=false;toast('המיקרופון לא נפתח כאן. אפשר ללחוץ על כל אמירה.',3000)}};
@@ -53,9 +53,9 @@ function keepRun(stage,o,api){
   const Q=list.map(x=>({...x,at:x.old?0:null,gaps:x.old?[]:[0,2,4],good:0,bad:0,done:false,taught:x.old}));let step=0,asked=0;const total=Q.reduce((a,q)=>a+(q.old?1:3),0);
   next();
   function next(){const q=keepNext(Q,step);if(!q)return finish();api.round(Math.min(asked,total-1),total);if(!q.taught)return teach(q);ask(q)}
-  function teach(q){const [w,e,d]=q.w;stage.innerHTML=`<div class="pcard"><p class="small muted" style="margin:0">מילה ${q.bad?'לחיזוק':'חדשה'}</p><div class="pic">${e}</div><div class="word">${w}</div><p class="q">${d}.</p><div class="row center"><button class="btn" id="kS" type="button">🔊 שמיעה שוב</button><button class="btn pri lg" id="kG" type="button">אָמַרְנוּ אוֹתָהּ. הָלְאָה</button></div></div>`;
+  function teach(q){const [w,e,d]=q.w;stage.innerHTML=`<div class="pcard"><p class="small muted" style="margin:0">מילה ${q.bad?'לחיזוק':'חדשה'}</p><div class="pic">${e}</div><div class="word">${w}</div><p class="q">${d}.</p><div class="row center"><button class="btn" id="kS" type="button">⟦volume_up⟧ שמיעה שוב</button><button class="btn pri lg" id="kG" type="button">אָמַרְנוּ אוֹתָהּ. הָלְאָה</button></div></div>`;
     const say=()=>speak(w+'. '+d+'. '+w+'.',slow());$('#kS').onclick=say;later(say,250);$('#kG').onclick=()=>{q.taught=true;q.at=step+(q.gaps.length?q.gaps.shift():0);step++;if(q.at<step)q.at=step;next()}}
-  function ask(q){const [w,e,d]=q.w;let hint=false;stage.innerHTML=`<div class="pcard"><div class="pic">${e}</div><p class="q">מָה זֶה?</p><p class="cue" id="kC" hidden></p><div class="row center"><button class="btn" id="kH" type="button">💡 רמז</button><button class="btn" id="kA" type="button">👁️ המילה</button></div></div><div id="kM"></div>`;
+  function ask(q){const [w,e,d]=q.w;let hint=false;stage.innerHTML=`<div class="pcard"><div class="pic">${e}</div><p class="q">מָה זֶה?</p><p class="cue" id="kC" hidden></p><div class="row center"><button class="btn" id="kH" type="button">⟦lightbulb⟧ רמז</button><button class="btn" id="kA" type="button">⟦visibility⟧ המילה</button></div></div><div id="kM"></div>`;
     later(()=>speak('מָה זֶה?'),200);const C=$('#kC');$('#kH').onclick=()=>{hint=true;C.hidden=false;C.textContent=d+'.';speak(d)};$('#kA').onclick=()=>{hint=true;C.hidden=false;C.textContent=w;speak(w,slow())};
     marker($('#kM'),p=>{if(hint&&p===1)p=.5;asked++;step++;api.score(p);p===1?q.good++:q.bad++;
       if(p===0){q.taught=false;q.gaps=[0].concat(q.gaps.slice(-1));q.at=null;if(q.bad>=3)q.done=true}
@@ -91,13 +91,13 @@ ACTS.hear={t:'איך זה נשמע לך?',label:o=>`${SND[o.snd].name} · ${LEVE
     function next(){
       if(i>=N)return api.end();api.round(i,N);const it=items[i];let clip='',tries=0;
       stage.innerHTML=`<div class="pcard">${it.e?`<div class="pic">${it.e}</div>`:''}<div class="word">${it.t?tgtHTML(it.t):esc(it.w)}</div>
-        <div class="row center"><button class="btn" id="hN" type="button">🔊 הקריין</button><button class="btn sun lg" id="hR" type="button">🎙️ עכשיו אני</button><button class="btn" id="hM" type="button" hidden>▶ אני</button></div>
+        <div class="row center"><button class="btn" id="hN" type="button">⟦volume_up⟧ הקריין</button><button class="btn sun lg" id="hR" type="button">⟦mic⟧ עכשיו אני</button><button class="btn" id="hM" type="button" hidden>⟦play_arrow⟧ אני</button></div>
         <div class="meter" style="max-width:260px;margin:0 auto"><i id="hL" style="width:0"></i></div></div><p class="center" id="hT" role="status">קוֹדֶם שׁוֹמְעִים אֶת הַקַּרְיָן, וְאָז אוֹמְרִים.</p><div id="hK"></div>`;
       const say=()=>speak(it.say,slow()),T=x=>{const e=$('#hT');if(e)e.textContent=x};
       $('#hN').onclick=say;later(say,300);
       $('#hM').onclick=()=>{hush();playClip(clip)};
-      $('#hR').onclick=async()=>{const b=$('#hR');hush();b.disabled=true;b.textContent='● מקליט…';$('#hK').innerHTML='';T('מְדַבְּרִים עַכְשָׁיו!');
-        const r=await recordClip(L>=6?5000:4000,v=>{const e=$('#hL');if(e)e.style.width=100*v+'%'});if(!live())return;$('#hL').style.width='0';b.disabled=false;b.textContent='🎙️ עוד פעם';
+      $('#hR').onclick=async()=>{const b=$('#hR');hush();b.disabled=true;b.textContent='⟦fiber_manual_record⟧ מקליט…';$('#hK').innerHTML='';T('מְדַבְּרִים עַכְשָׁיו!');
+        const r=await recordClip(L>=6?5000:4000,v=>{const e=$('#hL');if(e)e.style.width=100*v+'%'});if(!live())return;$('#hL').style.width='0';b.disabled=false;b.textContent='⟦mic⟧ עוד פעם';
         if(r===''&&tries<2){tries++;T('לֹא שָׁמַעְתִּי. אוֹמְרִים שׁוּב, קְצָת יוֹתֵר חָזָק.');return}
         if(clip)URL.revokeObjectURL(clip);clip=r||'';
         if(clip){$('#hM').hidden=false;T('מַקְשִׁיבִים: קוֹדֶם הַקַּרְיָן, וְאַחַר כָּךְ אַתֶּם.');await say();await sleep(250);if(!live())return;await playClip(clip);if(!live())return}
@@ -115,7 +115,7 @@ ACTS.hear={t:'איך זה נשמע לך?',label:o=>`${SND[o.snd].name} · ${LEVE
     const lv=Math.min(6,Number(cur&&cur.dataset.l)||1),b=document.createElement('div');b.id='dBox';b.className='card stack';b.style.marginBottom='14px';
     b.innerHTML=`<h3>💯 אימון חזק</h3><p class="muted" style="margin:0">הרבה אמירות באימון אחד, עם מונה, רכבת שגדלה והפסקה באמצע. בשלב שלכם: ${LEVELS[lv-1].t}.</p><div class="row">${[50,70,100].map(g=>`<button class="btn${g===70?' pri':''}" type="button" data-g="${g}">${g} אמירות</button>`).join('')}</div>`;
     L.before(b);const h=document.createElement('div');h.className='card stack';h.style.marginBottom='14px';
-    h.innerHTML='<h3>👂 איך זה נשמע לך?</h3><p class="muted" style="margin:0">הילד מקליט מילה, שומע את הקריין ואת עצמו, ומחליט ראשון אם יצא נכון. ההקלטה לא נשמרת.</p><div class="row"><button class="btn pri" type="button" id="hGo">מתחילים</button></div>';
+    h.innerHTML='<h3>איך זה נשמע לך?</h3><p class="muted" style="margin:0">הילד מקליט מילה, שומע את הקריין ואת עצמו, ומחליט ראשון אם יצא נכון. ההקלטה לא נשמרת.</p><div class="row"><button class="btn pri" type="button" id="hGo">מתחילים</button></div>';
     L.before(h);$('#hGo',h).onclick=()=>startSession('hear',{snd:s.id,lvl:lv,n:6});$$('[data-g]',b).forEach(x=>x.onclick=()=>startSession('drill',{snd:s.id,lvl:lv,goal:Number(x.dataset.g)}))};
   add();if(!m._drill){m._drill=true;m.addEventListener('click',()=>setTimeout(()=>{if(location.hash==='#artic'&&m._add)m._add()},0))}m._add=add}}
 if(location.hash&&location.hash!=='#home')route();

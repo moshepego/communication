@@ -32,9 +32,9 @@ function pageHTML(P){
   const k=curKid(),lt=n=>{const L=P.levels.find(x=>x.n===n);return L?esc(L.t):''},where=['התחלה','אמצע','סוף'];
   const who=[k?k.name:'',k&&k.age?'גיל '+k.age:'',k&&k.grade?'כיתה '+k.grade:''].filter(Boolean).map(esc).join(' · ');
   const span=PG.days===28?'ארבעת השבועות האחרונים, עד':PG.days?'שלושת החודשים האחרונים, עד':'כל התקופה, עד';
-  const cell=x=>`<div class="sm ${x.s}"><b class="hw">${esc(x.name)}</b><span>${PG_ST[x.s].join(' ')}</span>${x.pos?`<small>${x.pos.map((v,i)=>v==null?'':`<i>${where[i]} ${v===1?'✓':'✗'}</i>`).filter(Boolean).join(' · ')}</small>`:''}${x.sure?'<small>לפי התרגול</small>':x.lvl&&x.s==='on'?`<small>${lt(x.lvl)}</small>`:''}</div>`;
+  const cell=x=>`<div class="sm ${x.s}"><b class="hw">${esc(x.name)}</b><span>${PG_ST[x.s].join(' ')}</span>${x.pos?`<small>${x.pos.map((v,i)=>v==null?'':`<i>${where[i]} ${v===1?'⟦check⟧':'✗'}</i>`).filter(Boolean).join(' · ')}</small>`:''}${x.sure?'<small>לפי התרגול</small>':x.lvl&&x.s==='on'?`<small>${lt(x.lvl)}</small>`:''}</div>`;
   const map=P.list.length?`<div class="smap">${P.list.map(cell).join('')}</div>
-     <p class="small muted">✓ יציב: כל מה שנבדק נאמר נכון, או שני סבבים אחרונים במשפטים עם 80% ומעלה. ◐ בתרגול. ✗ עוד לא: היתה טעות בסקירה, ועוד לא תורגל. ${P.probe?'סקירת הצלילים האחרונה: '+pgShow(P.probe)+'.':'עוד לא נעשתה סקירת צלילים.'}</p>`:'<p>עוד אין נתונים על צלילים.</p>';
+     <p class="small muted">⟦check⟧ יציב: כל מה שנבדק נאמר נכון, או שני סבבים אחרונים במשפטים עם 80% ומעלה. ◐ בתרגול. ✗ עוד לא: היתה טעות בסקירה, ועוד לא תורגל. ${P.probe?'סקירת הצלילים האחרונה: '+pgShow(P.probe)+'.':'עוד לא נעשתה סקירת צלילים.'}</p>`:'<p>עוד אין נתונים על צלילים.</p>';
   const done=P.ses.length?`<p>${P.ses.length===1?'תרגול אחד':P.ses.length+' תרגולים'}${P.dates===1?', ביום אחד':` ב־${P.dates} ימים`}.</p><div style="overflow-x:auto"><table><thead><tr><th>תחום</th><th>תרגולים</th><th>דיוק</th><th>בהתחלה</th><th>עכשיו</th></tr></thead><tbody>${P.rows.slice(0,8).map(r=>`<tr><td>${esc(r.t)}</td><td>${r.n}</td><td>${r.all==null?'—':r.all+'%'}</td><td>${r.was==null?'—':r.was+'%'}</td><td>${r.now==null?'—':r.now+'%'}</td></tr>`).join('')}</tbody></table></div>`:'<p>לא נרשמו תרגולי דיבור בתקופה הזאת.</p>';
   const moved=P.moves.slice(0,6).map(m=>`<li><b class="hw">${esc(m.name)}</b>: ${m.n===1?`סבב אחד. ${lt(m.l0)}, ${m.p0}%`:`בהתחלה ${lt(m.l0)}, ${m.p0}%. עכשיו ${lt(m.l1)}, ${m.p1}%. סך הכל ${m.n} סבבים`}</li>`);
   const more=[...P.errs.map(e=>`<li>טעות שחזרה ${e.n} פעמים: במקום <b class="hw">${esc(e.t)}</b> נבחר <b class="hw">${esc(e.g)}</b></li>`),
@@ -63,10 +63,10 @@ function pageText(P){
 function tabPage(t){
   if(PG.kid!==R.cur){PG.kid=R.cur;PG.note=''}
   if(!W.speak.api||!W.read.api){t.innerHTML='<div class="card think"><span class="spin"></span> טוען את הנתונים…</div>';later(()=>{if(t.isConnected)tabPage(t)},600);return}
-  t.innerHTML=`<style>${PG_CSS}.slp h2{margin:16px 0 8px}</style><div class="card stack"><h2>🗺️ דף לקלינאי התקשורת</h2><p class="muted" style="margin:0">דף אחד לקחת לפגישה: אילו צלילים כבר יציבים, מה תרגלתם ומה השתנה. הכל לפי מה שסימנתם, בלי AI.</p>
+  t.innerHTML=`<style>${PG_CSS}.slp h2{margin:16px 0 8px}</style><div class="card stack"><h2>דף לקלינאי התקשורת</h2><p class="muted" style="margin:0">דף אחד לקחת לפגישה: אילו צלילים כבר יציבים, מה תרגלתם ומה השתנה. הכל לפי מה שסימנתם, בלי AI.</p>
     <div class="field"><span class="label">התקופה</span>${seg('pgD',[['28','ארבעה שבועות'],['91','שלושה חודשים'],['0','הכל']],String(PG.days))}</div>
     <label class="field"><span class="label">מה חשוב לכם לספר או לשאול (לא חובה)</span><textarea id="pgN" rows="2" maxlength="600" placeholder="למשל: הצליל ר יוצא טוב במילים, אבל לא בשיחה."></textarea></label>
-    <div class="row"><button class="btn pri lg" id="pgP" type="button">🖨️ הדפסה</button><button class="btn" id="pgC" type="button">📋 העתקת הטקסט</button><button class="btn" id="pgS" type="button">🔎 לסקירת הצלילים</button></div></div><div class="card" id="pgV" style="margin-top:18px;min-width:0"></div>`;
+    <div class="row"><button class="btn pri lg" id="pgP" type="button">⟦print⟧ הדפסה</button><button class="btn" id="pgC" type="button">⟦content_copy⟧ העתקת הטקסט</button><button class="btn" id="pgS" type="button">⟦search⟧ לסקירת הצלילים</button></div></div><div class="card" id="pgV" style="margin-top:18px;min-width:0"></div>`;
   let P=pageData(PG.days);const show=()=>{$('#pgV').innerHTML=pageHTML(P)};show();
   $('#pgN').value=PG.note;$('#pgN').oninput=e=>{PG.note=e.target.value;show()};
   bindSeg('pgD',v=>{PG.days=Number(v);P=pageData(PG.days);show()});
@@ -74,5 +74,5 @@ function tabPage(t){
   $('#pgC').onclick=()=>copy(pageText(P));
   $('#pgS').onclick=()=>{W.speak.api.open('probe');go('#/speak')};
 }
-TOOLS.splice(TOOLS.findIndex(x=>x.id==='letter'),0,{id:'page',grp:'know',g:'g6',ic:'🗺️',t:'דף לקלינאי התקשורת',d:'מפת הצלילים של הילד, מה תרגלתם ומה השתנה, בדף אחד להדפסה לפני הפגישה.'});
+TOOLS.splice(TOOLS.findIndex(x=>x.id==='letter'),0,{id:'page',grp:'know',g:'g6',ic:'⟦map⟧',t:'דף לקלינאי התקשורת',d:'מפת הצלילים של הילד, מה תרגלתם ומה השתנה, בדף אחד להדפסה לפני הפגישה.'});
 NO_AI_OK.add('page');TABFN.page=tabPage;

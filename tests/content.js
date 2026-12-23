@@ -51,6 +51,6 @@ const BADEMOJI=/[\u{1F467}\u{1F469}\u{1F475}\u{1F470}\u{1F478}\u{1F483}\u{1F930}
     await p.evaluate(()=>W.speak.api.start('artic',{snd:W.speak.api.catalog().sounds[0].id,lvl:3,n:6}));await p.waitForTimeout(300);await p.screenshot({path:SH+'play-phone.png'});
     await F.click('#sBack');await p.waitForTimeout(200);ok(await F.isVisible('.side'),'the menu is back after the exercise');
     await F.evaluate(()=>toast('לא נמצא קול עברי במכשיר. המבוגר יכול להקריא במקום, לבחור קול אחר בהגדרות, או להתקין קול עברי במכשיר.',5000)).catch(()=>{});await p.waitForTimeout(400);
-    const h=await F.evaluate(()=>{const t=document.querySelector('#toast').getBoundingClientRect();return {h:t.height,w:t.width}});ok(!h.h||h.h<130,'a message is wide and short '+JSON.stringify(h));await p.close()};
+    const h=await p.evaluate(()=>{const t=document.querySelector('#toast').getBoundingClientRect();return {h:t.height,w:t.width}});ok(h.h>0&&h.h<130,'a message is wide and short '+JSON.stringify(h));await p.close()};
   await Promise.all([speech(),met(),reading(),phone()].map(x=>x.catch(e=>ok(false,e.message.slice(0,400)))));
   ok(!errs.length,'no script errors '+errs.join(' | '));await b.close();srv.close();console.log(fails.length?`\n${fails.length} FAILED`:'\nPASSED');process.exit(fails.length?1:0)})();

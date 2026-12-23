@@ -6,7 +6,7 @@
 #   speech/index.html        "מדברים בקלות" on its own
 #   app/index.html           "קוראים בקלות" on its own
 #   desktop/app/index.html   the desktop program's page (fonts from inside the program)
-import json, re, sys
+import base64, json, re, sys
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
@@ -14,12 +14,49 @@ SRC = ROOT / 'src'
 rd = lambda p: (SRC / p).read_text(encoding='utf-8')
 
 SPEECH_PARTS = ['a.html', 'b.js', 'c.js', 'd.js', 'e.js', 'd3.js', 'd4.js', 'more.js']
-SHELL_CODE = ['shell.js', 'ear.js', 'voice.js', 'shell2.js', 'shell3.js', 'shell4.js', 'shell5.js', 'shell6.js', 'shell7.js', 'start.js']
+SHELL_CODE = ['shell.js', 'ear.js', 'voice.js', 'shell2.js', 'shell3.js', 'shell4.js', 'shell5.js', 'shell6.js', 'shell7.js', 'shell8.js', 'start.js']
 
-speak = ''.join(rd('speech/' + f) for f in SPEECH_PARTS) + '\n}\n</script>\n</body>\n</html>\n'
-read = rd('reading/index.html')
-shell = rd('shell/shell.html')
-code = ''.join(rd('shell/' + f) for f in SHELL_CODE)
+ICON = json.loads(rd('icons/names.json'))
+
+def icons(t):
+    """An icon is written ⟦name⟧ in the sources; here it becomes the character of that icon in icons.woff2."""
+    bad = sorted({n for n in re.findall('⟦([^⟧]*)⟧', t) if n not in ICON})
+    if bad:
+        sys.exit('icons not in src/icons (add to names.txt and run make.py): ' + ', '.join(bad))
+    return re.sub('⟦([a-z0-9_]+)⟧', lambda m: chr(int(ICON[m[1]], 16)), t)
+
+def split2(s):
+    """'a,b' at the comma that is outside brackets"""
+    d = 0
+    for i, c in enumerate(s):
+        d += (c == '(') - (c == ')')
+        if c == ',' and not d:
+            return s[:i].strip(), s[i + 1:].strip()
+    sys.exit('light-dark() needs two colours: ' + s)
+
+def old_browsers(css):
+    """Browsers that do not know light-dark() get the same colours written out, so an older tablet does not lose them all."""
+    lt, dk = [], []
+    for block in re.findall(r':root\{(.*?)\}', css, re.S):
+        for name, v in re.findall(r'(--[\w-]+):light-dark\(((?:[^()]|\([^()]*\))*)\)', block):
+            a, b = split2(v)
+            lt.append(f'{name}:{a}'); dk.append(f'{name}:{b}')
+    lt, dk = ';'.join(lt), ';'.join(dk)
+    return ('@supports not (color:light-dark(#000,#fff)){:root{' + lt + '}@media(prefers-color-scheme:dark){:root:not([data-theme=light]){' + dk
+            + '}}:root[data-theme=dark]{' + dk + '}}\n')
+
+def style(h):
+    """The shared Material style and the icon font, at the head of the page's own style."""
+    font = base64.b64encode((SRC / 'icons/icons.woff2').read_bytes()).decode()
+    m3 = ('@font-face{font-family:"Icons";src:url(data:font/woff2;base64,' + font + ') format("woff2");font-weight:100 900;unicode-range:U+E000-F8FF}\n' + rd('m3.css'))
+    assert h.count('/*M3*/') == 1, 'a page needs one /*M3*/ mark'
+    i = h.index('/*M3*/'); j = h.index('</style>', i)
+    return h[:i] + m3 + h[i + 6:j] + old_browsers(m3 + h[i:j]) + h[j:]
+
+speak = icons(style(''.join(rd('speech/' + f) for f in SPEECH_PARTS) + '\n}\n</script>\n</body>\n</html>\n'))
+read = icons(style(rd('reading/index.html')))
+shell = icons(style(rd('shell/shell.html')))
+code = icons(''.join(rd('shell/' + f) for f in SHELL_CODE))
 
 def js_json(x):
     s = json.dumps(x, ensure_ascii=False)

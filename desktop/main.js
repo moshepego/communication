@@ -36,7 +36,7 @@ function createWindow() {
     width: b?.width || 1280, height: b?.height || 860, x: b?.x, y: b?.y,
     minWidth: 380, minHeight: 520, title: NAME, show: false,
     icon: path.join(__dirname, 'assets', 'icon.png'),
-    backgroundColor: nativeTheme.shouldUseDarkColors ? '#0D1324' : '#F4F6FB',
+    backgroundColor: nativeTheme.shouldUseDarkColors ? '#131314' : '#F8FAFD',
     webPreferences: { preload: path.join(__dirname, 'preload.js'), contextIsolation: true, sandbox: true, autoplayPolicy: 'no-user-gesture-required', spellcheck: false }
   });
   if (b?.max) win.maximize();

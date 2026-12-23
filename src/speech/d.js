@@ -14,9 +14,9 @@ async function recordOnce(btn){
   let st;try{if(!window.MediaRecorder)throw 0;st=await navigator.mediaDevices.getUserMedia({audio:true})}
   catch(e){toast(IN_CLAUDE?'ההקלטה עובדת כשפותחים את התוכנה בדפדפן רגיל.':'אין גישה למיקרופון. אפשר לאשר אותה בהגדרות הדפדפן.',4200);return}
   const rec=new MediaRecorder(st),ch=[];rec.ondataavailable=e=>ch.push(e.data);
-  btn.disabled=true;btn.textContent='● מקליט…';
-  rec.onstop=()=>{st.getTracks().forEach(t=>t.stop());const a=new Audio(URL.createObjectURL(new Blob(ch)));btn.textContent='▶ שומעים את עצמנו…';
-    a.onended=()=>{btn.disabled=false;btn.textContent='🎙 הקלטה ושמיעה'};a.play().catch(()=>{btn.disabled=false;btn.textContent='🎙 הקלטה ושמיעה'})};
+  btn.disabled=true;btn.textContent='⟦fiber_manual_record⟧ מקליט…';
+  rec.onstop=()=>{st.getTracks().forEach(t=>t.stop());const a=new Audio(URL.createObjectURL(new Blob(ch)));btn.textContent='⟦play_arrow⟧ שומעים את עצמנו…';
+    a.onended=()=>{btn.disabled=false;btn.textContent='⟦mic⟧ הקלטה ושמיעה'};a.play().catch(()=>{btn.disabled=false;btn.textContent='⟦mic⟧ הקלטה ושמיעה'})};
   rec.start();setTimeout(()=>{try{rec.stop()}catch(e){}},3000);
 }
 
@@ -25,7 +25,8 @@ const ACTS={
   run(stage,o,api){
    const s=SND[o.snd],L=o.lvl,N=o.n;
    let pool;
-   if(L===1)pool=[...Array(N)].map(()=>({big:s.L,sub:s.long}));
+   if(o.only&&o.only.length)pool=o.only.map(([w,e])=>L===6?{w,e,fr:pick(FRAMES)}:{w,e});
+   else if(L===1)pool=[...Array(N)].map(()=>({big:s.L,sub:s.long}));
    else if(L===2)pool=sylItems(s).map(x=>({big:x,say:x}));
    else if(L<=5){const k=['i','m','f'][L-3];pool=s[k].map(([w,e])=>({w,e}))}
    else if(L===6)pool=[...s.i,...s.m,...s.f].map(([w,e])=>({w,e,fr:pick(FRAMES)}));
@@ -44,15 +45,15 @@ const ACTS={
        ${it.fr?`<div class="word" style="font-size:clamp(26px,5vw,38px);text-align:center">${sent}</div>`:''}
        ${it.free?`<p class="q">${esc(it.free)}</p><p class="muted small">המבוגר מקשיב לכל הצלילים ${esc(s.name)} בזמן שהילד מדבר, ומסמן בסוף איך היה.</p>`:''}
       </div>
-      <div class="row center noprint">${sayTxt?'<button class="btn" id="aSay" type="button">🔊 דוגמה</button>':''}<button class="btn" id="aCue" type="button">👄 איך אומרים</button>
-        <button class="btn" id="aMir" type="button">🪞 מראה</button><button class="btn" id="aRec" type="button">🎙 הקלטה ושמיעה</button></div>
+      <div class="row center noprint">${sayTxt?'<button class="btn" id="aSay" type="button">⟦volume_up⟧ דוגמה</button>':''}<button class="btn" id="aCue" type="button">⟦record_voice_over⟧ איך אומרים</button>
+        <button class="btn" id="aMir" type="button">⟦face⟧ מראה</button><button class="btn" id="aRec" type="button">⟦mic⟧ הקלטה ושמיעה</button></div>
       <div id="aCueBox" hidden class="mouth"><div class="L">${esc(s.L)}</div><p>${esc(s.cue)}</p></div><div id="aMirBox"></div>
       <p class="center muted small">הילד אומר ${it.free?'':'פעמיים או שלוש'}, והמבוגר מסמן:</p><div id="aMk"></div>`;
     if(sayTxt)$('#aSay').onclick=()=>speak(sayTxt,slow());
     $('#aCue').onclick=()=>{const b=$('#aCueBox');b.hidden=!b.hidden};
     $('#aMir').onclick=e=>{e.currentTarget.disabled=true;mirrorOn($('#aMirBox'))};
     $('#aRec').onclick=e=>recordOnce(e.currentTarget);
-    marker($('#aMk'),p=>{api.score(p);i++;later(next,p===1?500:900)});
+    marker($('#aMk'),p=>{if(p<1&&it.w)hard(plain(it.w),[it.w,it.e]);api.score(p);i++;later(next,p===1?500:900)});
    }
   },
   after(o,r){
@@ -102,7 +103,7 @@ const ACTS={
         <div class="row center"><button class="btn" id="c1" type="button">רמז: מה זה עושה</button><button class="btn" id="c2" type="button">רמז: הצליל הראשון</button><button class="btn" id="c3" type="button">המילה</button></div>
         <p class="cue" id="cueT" hidden></p>
         <p class="center muted small">המבוגר מסמן. אמר לבד: נקודה מלאה. אמר אחרי רמז: חצי נקודה.</p>
-        <div class="marks"><button class="btn good lg" id="nY" type="button">✓ אמר נכון</button><button class="btn lg" id="nN" type="button">עוד לא</button></div>`;
+        <div class="marks"><button class="btn good lg" id="nY" type="button">⟦check⟧ אמר נכון</button><button class="btn lg" id="nN" type="button">עוד לא</button></div>`;
       const cue=(t,s)=>{const c=$('#cueT');c.hidden=false;c.textContent=t;speak(s||t)};
       $('#c1').onclick=()=>{help=Math.max(help,1);cue(v[2])};
       $('#c2').onclick=()=>{help=Math.max(help,2);const f=firstPart(v[0]);cue('זה מתחיל ב… '+f+'…',f)};
@@ -128,24 +129,24 @@ const ACTS={
    function concept(cb){
     const k=pick(['size','color','row','shelf','many']);
     if(k==='size'){const t=pick(THINGS),big=Math.random()<.5,f=t[3]==='f';const word=big?(f?'הַגְּדוֹלָה':'הַגָּדוֹל'):(f?'הַקְּטַנָּה':'הַקָּטָן');const q=`גְּעוּ ${t[1]} ${word}`;
-      stage.innerHTML=`<p class="q">${q}</p><div class="row center"><button class="btn" id="cs" type="button">🔊 שמיעה שוב</button></div>
+      stage.innerHTML=`<p class="q">${q}</p><div class="row center"><button class="btn" id="cs" type="button">⟦volume_up⟧ שמיעה שוב</button></div>
        <div class="opts" style="max-width:420px"><button class="opt" data-b="1" type="button"><span style="font-size:96px">${t[0]}</span></button><button class="opt" data-b="0" type="button"><span style="font-size:40px">${t[0]}</span></button></div><p class="fb" id="cFb"></p>`;
       tapLogic(q,b=>(b.dataset.b==='1')===big,cb);return}
     if(k==='color'){const cs=shuffle(COLORS),tg=cs[0],q=`גְּעוּ בָּעִגּוּל ${tg[2]}`.replace('בָּעִגּוּל הַ','בָּעִגּוּל הַ');
-      stage.innerHTML=`<p class="q">${q}</p><div class="row center"><button class="btn" id="cs" type="button">🔊 שמיעה שוב</button></div>
+      stage.innerHTML=`<p class="q">${q}</p><div class="row center"><button class="btn" id="cs" type="button">⟦volume_up⟧ שמיעה שוב</button></div>
        <div class="opts" style="max-width:520px">${shuffle(cs).map(c=>`<button class="opt" type="button" data-c="${c[1]}" aria-label="${c[1]}"><span class="dot" style="background:${c[0]}"></span></button>`).join('')}</div><p class="fb" id="cFb"></p>`;
       tapLogic(q,b=>b.dataset.c===tg[1],cb);return}
     if(k==='row'){const ts=shuffle(THINGS).slice(0,3),w=pick([['רִאשׁוֹן',0],['אַחֲרוֹן',2],['בָּאֶמְצַע',1]]);
       const q=w[1]===1?'מָה יֵשׁ בָּאֶמְצַע?':`מָה ${w[0]} בַּשּׁוּרָה?`;
-      stage.innerHTML=`<p class="q">${q}</p><p class="center muted small">קוראים את השורה מימין לשמאל, כמו בספר.</p><div class="row center"><button class="btn" id="cs" type="button">🔊 שמיעה שוב</button></div>
+      stage.innerHTML=`<p class="q">${q}</p><p class="center muted small">קוראים את השורה מימין לשמאל, כמו בספר.</p><div class="row center"><button class="btn" id="cs" type="button">⟦volume_up⟧ שמיעה שוב</button></div>
        <div class="opts" style="grid-template-columns:repeat(3,minmax(0,1fr));max-width:480px">${ts.map((t,j)=>`<button class="opt" type="button" data-j="${j}"><span class="e">${t[0]}</span></button>`).join('')}</div><p class="fb" id="cFb"></p>`;
       tapLogic(q,b=>Number(b.dataset.j)===w[1],cb);return}
     if(k==='shelf'){const ts=shuffle(THINGS).slice(0,2),up=Math.random()<.5,q=up?'מָה יֵשׁ לְמַעְלָה?':'מָה יֵשׁ לְמַטָּה?';
-      stage.innerHTML=`<p class="q">${q}</p><div class="row center"><button class="btn" id="cs" type="button">🔊 שמיעה שוב</button></div>
+      stage.innerHTML=`<p class="q">${q}</p><div class="row center"><button class="btn" id="cs" type="button">⟦volume_up⟧ שמיעה שוב</button></div>
        <div class="shelf"><div class="sh"><button class="opt" type="button" data-u="1" style="min-height:100px"><span class="e">${ts[0][0]}</span></button></div><div class="sh"><button class="opt" type="button" data-u="0" style="min-height:100px"><span class="e">${ts[1][0]}</span></button></div></div><p class="fb" id="cFb"></p>`;
       tapLogic(q,b=>(b.dataset.u==='1')===up,cb);return}
     const t=pick(THINGS),many=Math.random()<.5,a=1+rnd(2),b=5+rnd(3),q=many?'אֵיפֹה יֵשׁ הַרְבֵּה?':'אֵיפֹה יֵשׁ מְעַט?',sides=shuffle([a,b]);
-    stage.innerHTML=`<p class="q">${q}</p><div class="row center"><button class="btn" id="cs" type="button">🔊 שמיעה שוב</button></div>
+    stage.innerHTML=`<p class="q">${q}</p><div class="row center"><button class="btn" id="cs" type="button">⟦volume_up⟧ שמיעה שוב</button></div>
      <div class="opts" style="max-width:520px">${sides.map(n=>`<button class="opt box" type="button" data-n="${n}">${t[0].repeat(n)}</button>`).join('')}</div><p class="fb" id="cFb"></p>`;
     tapLogic(q,x=>(Number(x.dataset.n)>4)===many,cb);
    }
@@ -157,7 +158,7 @@ const ACTS={
     if(lv===4){const [a,b]=tg;text=pick([`גְּעוּ ${b[1]}, אֲבָל קֹדֶם ${a[1]}.`,`לִפְנֵי שֶׁנּוֹגְעִים ${b[1]}, גְּעוּ ${a[1]}.`,`גְּעוּ ${b[1]} אַחֲרֵי שֶׁתִּגְּעוּ ${a[1]}.`])}
     else text='גְּעוּ '+tg.map(x=>x[1]).join(n===2?', וְאַחַר כָּךְ ':', אַחַר כָּךְ ').replace(/, אַחַר כָּךְ ([^,]+)$/,', וּבַסּוֹף $1')+'.';
     let step=0,first=true;
-    stage.innerHTML=`<p class="q">מקשיבים להוראה, ונוגעים בתמונות לפי הסדר.</p><div class="row center"><button class="btn pri" id="dS" type="button">🔊 שמיעת ההוראה</button></div>
+    stage.innerHTML=`<p class="q">מקשיבים להוראה, ונוגעים בתמונות לפי הסדר.</p><div class="row center"><button class="btn pri" id="dS" type="button">⟦volume_up⟧ שמיעת ההוראה</button></div>
      <div class="opts" style="grid-template-columns:repeat(3,minmax(0,1fr));max-width:480px">${items.map((x,j)=>`<button type="button" class="opt" data-j="${j}"><span class="e">${x[0]}</span></button>`).join('')}</div>
      <p class="fb" id="dF"></p><details class="adult"><summary>למבוגר: ההוראה</summary><span class="hw">${text}</span></details>`;
     const say=()=>speak(text,slow());$('#dS').onclick=say;later(say,250);
@@ -182,7 +183,7 @@ const ACTS={
       prompt=`${A[0][2]} ${A[1]}, וְ${B[0][2]}…`;ans=`${B[0][2]} ${B[1]}`;
       html=`<div class="opts" style="max-width:560px"><div class="box" style="cursor:default;font-size:64px">${A[0][0]}</div><div class="box" style="cursor:default;font-size:64px">${B[0][0]}</div></div>`}
     stage.innerHTML=`<p class="q">${prompt}</p>${html}
-      <div class="row center"><button class="btn" id="gS" type="button">🔊 שמיעה</button><button class="btn" id="gA" type="button">הצגת התשובה</button></div>
+      <div class="row center"><button class="btn" id="gS" type="button">⟦volume_up⟧ שמיעה</button><button class="btn" id="gA" type="button">הצגת התשובה</button></div>
       <p class="word center" id="gAns" hidden style="font-size:2rem">${ans}</p>
       <p class="center muted small">הילד משלים את המשפט בקול, והמבוגר מסמן:</p><div id="gM"></div>`;
     const say=()=>speak(prompt,slow());$('#gS').onclick=say;later(say,250);
@@ -235,18 +236,18 @@ const ACTS={
     if(i>=N)return api.end();api.round(i,N);
     if(o.mode==='onset'){const w=FL[i%FL.length];used('onset',w);
       stage.innerHTML=`<div class="pcard"><div class="word">${w}</div></div><p class="note" style="max-width:520px;margin-inline:auto">נושפים קצת אוויר, ומתחילים את המילה רך ולאט, כאילו היא מתחילה ב"הַ…" שקטה. הקול נכנס בעדינות.</p>
-        <div class="row center"><button class="btn" id="fS" type="button">🔊 דוגמה</button></div><p class="center muted small">המבוגר מסמן: התחלה רכה ורגועה?</p><div id="fM"></div>`;
+        <div class="row center"><button class="btn" id="fS" type="button">⟦volume_up⟧ דוגמה</button></div><p class="center muted small">המבוגר מסמן: התחלה רכה ורגועה?</p><div id="fM"></div>`;
       $('#fS').onclick=()=>speak(w,{rate:.6});marker($('#fM'),p=>{api.score(p);i++;later(next,500)},['רך ורגוע','בערך','קשה עדיין'])}
     else if(o.mode==='turtle'){const s=FL[i%FL.length];used('fsent',s);
       const sy=s.split(' ').map(w=>syllables(w));
       stage.innerHTML=`<div class="pcard"><div class="pic" style="font-size:64px">🐢</div><div class="word syl" id="tS" style="font-size:clamp(26px,5vw,40px);text-align:center">${sy.map(w=>w.map(x=>`<span>${x}</span>`).join('')).join(' ')}</div></div>
-        <div class="row center"><button class="btn pri" id="tGo" type="button">▶ מדברים יחד עם הצב</button><label class="row small">קצב <select id="tR" style="width:auto"><option value="900">צב 🐢</option><option value="650">רגיל</option></select></label></div>
+        <div class="row center"><button class="btn pri" id="tGo" type="button">⟦play_arrow⟧ מדברים יחד עם הצב</button><label class="row small">קצב <select id="tR" style="width:auto"><option value="900">צב 🐢</option><option value="650">רגיל</option></select></label></div>
         <p class="center muted small">כל הברה נדלקת, וקוראים או אומרים אותה בדיוק בקצב, ארוך ורך, בלי לעצור בין המילים.</p><div id="fM"></div>`;
       $('#tGo').onclick=async()=>{const me=RUN.tok,sp=$$('#tS span'),ms=Number($('#tR').value);for(const x of sp){if(RUN.tok!==me)return;sp.forEach(y=>y.classList.remove('on'));x.classList.add('on');await sleep(ms)}sp.forEach(y=>y.classList.remove('on'))};
       marker($('#fM'),p=>{api.score(p);i++;later(next,500)},['חלק ורגוע','בערך','קשה עדיין'])}
     else{const q=FL[i%FL.length];used('talk',q);
       stage.innerHTML=`<div class="pcard"><div class="pic" style="font-size:64px">💬</div><p class="q">${q}</p></div><p class="note" style="max-width:520px;margin-inline:auto">המבוגר שואל, מחכה בסבלנות ומקשיב. הילד עונה בדיבור צב: לאט, רך, עם נשימה בין משפטים.</p>
-        <div class="row center"><button class="btn" id="fS" type="button">🔊 השאלה</button></div><div id="fM"></div>`;
+        <div class="row center"><button class="btn" id="fS" type="button">⟦volume_up⟧ השאלה</button></div><div id="fM"></div>`;
       $('#fS').onclick=()=>speak(q,slow());later(()=>speak(q,slow()),250);marker($('#fM'),p=>{api.score(p);i++;later(next,500)},['רגוע וחלק','בערך','קשה עדיין'])}
    }
   }},
@@ -270,7 +271,7 @@ const nextStory=k=>{const T=freshList(k,STORIES)[0];used(k,T);return T};
 function storyQ(stage,o,api,T){
   T=T||nextStory('story');let qi=0;
   stage.innerHTML=`<div class="card stack"><h3 class="hw">${T.t}</h3><p class="muted">מקשיבים טוב לסיפור, ואחר כך עונים על שאלות. הסיפור לא כתוב: מקשיבים.</p>
-    <div class="row"><button class="btn pri lg" id="sH" type="button">🔊 שמיעת הסיפור</button><button class="btn lg" id="sGo" type="button">לשאלות</button></div>
+    <div class="row"><button class="btn pri lg" id="sH" type="button">⟦volume_up⟧ שמיעת הסיפור</button><button class="btn lg" id="sGo" type="button">לשאלות</button></div>
     <details class="adult"><summary>למבוגר: הסיפור</summary><p class="hw" style="font-size:1.2rem">${T.x}</p></details></div><div id="sQ"></div>`;
   $('#sH').onclick=()=>speak(T.x,slow());later(()=>speak(T.x,slow()),300);
   $('#sGo').onclick=e=>{e.currentTarget.hidden=true;ask()};
@@ -287,11 +288,11 @@ function retellRun(stage,api,T){
   api.round(0,1);
   const mic=!!(HUB&&HUB.listen&&HUB.listen.ok());
   stage.innerHTML=`<div class="card stack"><h3 class="hw" id="rT"></h3><p class="muted">מקשיבים לסיפור. אחר כך הילד מספר אותו במילים שלו${mic?', התוכנה רושמת את מה שהוא אומר,':''} והמבוגר מסמן מה הוא כלל.</p>
-      <div class="row"><button class="btn pri" id="rH" type="button">🔊 שמיעת הסיפור</button></div>
+      <div class="row"><button class="btn pri" id="rH" type="button">⟦volume_up⟧ שמיעת הסיפור</button></div>
       <details class="adult"><summary>למבוגר: הסיפור</summary><p class="hw" id="rX" style="font-size:1.2rem"></p></details></div>
-    ${mic?`<div class="card stack"><div class="row"><button class="btn sun lg" id="rRec" type="button">🎙️ הילד מספר: להקליט</button><span class="small muted" id="rSt" role="status"></span></div>
+    ${mic?`<div class="card stack"><div class="row"><button class="btn sun lg" id="rRec" type="button">⟦mic⟧ הילד מספר: להקליט</button><span class="small muted" id="rSt" role="status"></span></div>
       <p class="hw" id="rTx" style="font-size:1.25rem;min-height:1.6em;margin:0"></p>
-      <div class="row"><button class="btn pri" id="rAI" type="button" hidden>✨ בדיקה של הסיפור</button></div><div id="rFb" class="stack" style="gap:8px"></div></div>`:''}
+      <div class="row"><button class="btn pri" id="rAI" type="button" hidden>⟦auto_awesome⟧ בדיקה של הסיפור</button></div><div id="rFb" class="stack" style="gap:8px"></div></div>`:''}
     <div class="card stack"><h3>מה הילד כלל בסיפור?</h3><div class="stack" style="gap:8px">${RETELL_PARTS.map((p,j)=>`<label class="row" style="gap:10px;cursor:pointer"><input type="checkbox" data-j="${j}" style="width:22px;height:22px"> <b class="hw">${p[0]}</b><span class="muted">${p[1]}</span></label>`).join('')}</div>
       <button class="btn good lg" id="rDone" type="button">סיים לספר</button></div>`;
   $('#rT').textContent=T.t;$('#rX').textContent=T.x;
@@ -299,17 +300,17 @@ function retellRun(stage,api,T){
   const boxes=$$('input[type=checkbox]',stage);let on=false,said='';
   if(mic){
     const rec=$('#rRec'),st=$('#rSt'),tx=$('#rTx'),ai=$('#rAI'),fb=$('#rFb');
-    const stopRec=()=>{on=false;rec.textContent='🎙️ הקלטה מחדש';st.textContent='';
+    const stopRec=()=>{on=false;rec.textContent='⟦mic⟧ הקלטה מחדש';st.textContent='';
       return HUB.listen.stop().then(t=>{said=(t||said||'').trim();tx.textContent=said||'לא נשמע דיבור. אפשר לנסות שוב, קרוב יותר למכשיר.';ai.hidden=!(said&&HUB.ai.ok())})};
     rec.onclick=()=>{
       if(on){stopRec();return}
       hush();said='';tx.textContent='';fb.innerHTML='';ai.hidden=true;
       const ok=HUB.listen.start({onText:t=>{said=t;tx.textContent=t},onEnd:()=>{if(on)stopRec()}});
       if(!ok){toast('המיקרופון לא זמין כאן. המבוגר מסמן לבד.',3500);return}
-      on=true;rec.textContent='⏹ סיום הסיפור';st.textContent='מקשיב…';
+      on=true;rec.textContent='⟦stop⟧ סיום הסיפור';st.textContent='מקשיב…';
     };
     ai.onclick=async()=>{
-      ai.disabled=true;fb.innerHTML='<p class="muted">✨ בודק את הסיפור…</p>';
+      ai.disabled=true;fb.innerHTML='<p class="muted">⟦auto_awesome⟧ בודק את הסיפור…</p>';
       try{
         const r=await HUB.ai.retellCheck({title:T.t,story:T.x,retelling:said});
         RETELL_PARTS.forEach((p,j)=>{boxes[j].checked=!!(r.elements&&r.elements[p[2]])});
@@ -338,7 +339,7 @@ function customWords(stage,o,api){
   function next(){
     if(i>=W.length)return api.end();api.round(i,W.length);const x=W[i];
     stage.innerHTML=`<div class="pcard"><div class="pic">${photo(x.img)?`<img class="phimg" src="${x.img}" alt="">`:esc(x.e||'🗣️')}</div><div class="word">${markTarget(x.w,L)}</div>
-      <div class="row center"><button class="btn" id="cSay" type="button">🔊 איך אומרים</button></div></div><div id="cMk"></div>`;
+      <div class="row center"><button class="btn" id="cSay" type="button">⟦volume_up⟧ איך אומרים</button></div></div><div id="cMk"></div>`;
     $('#cSay').onclick=()=>speak(x.w,slow());
     marker($('#cMk'),p=>{api.score(p);i++;next()});
   }
@@ -361,7 +362,7 @@ function customFind(stage,o,api){
 function customStory(stage,o,api){
   const Q=(o.questions||[]).filter(q=>q&&q.q&&Array.isArray(q.options)&&q.options.length>1).slice(0,6);let qi=0;
   stage.innerHTML=`<div class="card stack"><h3 class="hw" id="sT"></h3><p class="muted">מקשיבים טוב לסיפור, ואחר כך עונים על שאלות.</p>
-    <div class="row"><button class="btn pri lg" id="sH" type="button">🔊 שמיעת הסיפור</button><button class="btn lg" id="sGo" type="button">לשאלות</button></div>
+    <div class="row"><button class="btn pri lg" id="sH" type="button">⟦volume_up⟧ שמיעת הסיפור</button><button class="btn lg" id="sGo" type="button">לשאלות</button></div>
     <details class="adult"><summary>למבוגר: הסיפור</summary><p class="hw" id="sX" style="font-size:1.2rem"></p></details></div><div id="sQ"></div>`;
   $('#sT').textContent=o.title||'';$('#sX').textContent=o.text||'';
   $('#sH').onclick=()=>speak(o.text,slow());later(()=>speak(o.text,slow()),300);
@@ -402,13 +403,18 @@ const HUB_API={
   summary:speakSummary,
   say:t=>speak(String(t||'')),
   hush,
-  catalog:()=>({sounds:SOUNDS.map(s=>({id:s.id,name:s.name})),levels:LEVELS.map(L=>({n:L.n,t:L.t})),
-    modes:Object.fromEntries(Object.entries(MODES).map(([a,ms])=>[a,ms.map(x=>({id:x[0],t:x[1]}))])),areas:AREAS.map(A=>({id:A.a,t:A.t}))}),
+  catalog:()=>({sounds:SOUNDS.map(s=>({id:s.id,name:s.name,L:s.L})),levels:LEVELS.map(L=>({n:L.n,t:L.t})),
+    modes:Object.fromEntries(Object.entries(MODES).map(([a,ms])=>[a,ms.map(x=>({id:x[0],t:x[1],d:x[2]}))])),areas:AREAS.map(A=>({id:A.a,t:A.t}))}),
   start(act,opt){if(ACTS[act])goPlay(act,Object.assign({},opt))},
   addHomework(kidId,item){
     const k=STORE.kids[kidId];if(!k||!item||!ACTS[item.act])return false;
     k.st.hw.items.push({id:newId('h'),act:item.act,opt:JSON.parse(JSON.stringify(item.opt||{})),freq:Math.max(1,Math.min(7,Number(item.freq)||3)),note:String(item.note||'').slice(0,80),from:today()});
     save(kidId);if(kidId===STORE.cur&&['home','homework'].includes((location.hash||'#home').slice(1)))route();return true;
   },
+  sound(id){if(!SND[id])return;OPEN_SND=id;this.open('artic')},
+  settings(){this.open('kids')},
+  /* a child is deleted, and may come back */
+  takeOut(id){const k=STORE.kids[id];return k?JSON.parse(JSON.stringify(k)):null},
+  putBack(id,k){if(!k)return;k.st=fill(k.st);STORE.kids[id]=k;if(!STORE.order.includes(id))STORE.order.push(id);save(id)},
   open(v){if(!VIEWS[v])v='home';if(location.hash==='#'+v)route();else location.hash='#'+v}
 };
