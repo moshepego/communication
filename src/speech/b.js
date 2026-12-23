@@ -49,9 +49,12 @@ function loadVoices(){
   TTS.for=w;TTS.voice=(w.startsWith('dev:')&&TTS.voices.find(v=>v.voiceURI===w.slice(4)))||TTS.voices[0]||null;
 }
 if('speechSynthesis' in window){loadVoices();try{speechSynthesis.onvoiceschanged=loadVoices}catch(e){}}
+/* the program's own narrator, in the desktop program */
+const OWN=()=>{try{return HUB&&HUB.voice&&HUB.voice.ok()?HUB.voice:null}catch(e){return null}};
 /* which narrator speaks now */
 function engine(){
   const w=(S&&S.set.voice)||'auto';if(TTS.for!==w)loadVoices();
+  if(OWN()&&!(w.startsWith('dev:')&&TTS.voice))return 'own';
   if(w.startsWith('claude:'))return TTS.cOK?'claude':'dev';
   if(w.startsWith('dev:'))return 'dev';
   if(TTS.voice&&GOODV.test(TTS.voice.name))return 'dev';   /* a natural device voice is already good */
@@ -59,6 +62,7 @@ function engine(){
 }
 const vName=n=>String(n).replace(/^(Microsoft|Google|Apple)\s+/i,'').replace(/\s*[-–]\s*(Hebrew|עברית).*$/i,'').replace(/\s*Online\s*\(Natural\)/i,' (טבעי)').trim()||String(n);
 function voiceLabel(){
+  if(engine()==='own')return 'הקול של התוכנה';
   if(engine()==='claude'){const w=S.set.voice||'';const n=w.startsWith('claude:')?w.slice(7):(TTS.cVoices[0]||'buttery');return CVN[n]||'קול Claude'}
   return TTS.voice?vName(TTS.voice.name):'אין קול עברי במכשיר';
 }
@@ -100,10 +104,13 @@ async function claudeSpeak(text,o){
 }
 function speak(text,o={}){
   const t=plain(String(text)).trim();if(!t)return Promise.resolve();
-  if(engine()==='claude'){try{speechSynthesis.cancel()}catch(e){}return claudeSpeak(t,o)}
+  const E=engine();
+  if(E==='own'){try{speechSynthesis.cancel()}catch(e){}return OWN().say(t,{rate:u_rate(o),queue:o.queue})}
+  if(OWN())OWN().stop();
+  if(E==='claude'){try{speechSynthesis.cancel()}catch(e){}return claudeSpeak(t,o)}
   return devSpeak(t,o);
 }
-const hush=()=>{try{speechSynthesis.cancel()}catch(e){}if(TTS.c&&TTS.state!=='idle')TTS.c.stop().catch(()=>{})};
+const hush=()=>{try{speechSynthesis.cancel()}catch(e){}if(OWN())OWN().stop();if(TTS.c&&TTS.state!=='idle')TTS.c.stop().catch(()=>{})};
 function warnVoice(){if(TTS.warned)return;TTS.warned=true;toast('לא נמצא קול עברי במכשיר. המבוגר יכול להקריא במקום, לבחור קול אחר בהגדרות, או להתקין קול עברי במכשיר.',5000)}
 
 /* ---------- data ----------

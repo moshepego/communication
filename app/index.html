@@ -809,11 +809,15 @@ const VGROUPS=[
 
 /* ---------- speech ---------- */
 const TTS={voice:null,warned:false};
+/* the program's own narrator, in the desktop program */
+const OWN=()=>{try{return HUB&&HUB.voice&&HUB.voice.ok()?HUB.voice:null}catch(e){return null}};
+const hush=()=>{try{speechSynthesis.cancel()}catch(e){}if(OWN())OWN().stop()};
 function loadVoices(){try{const vs=speechSynthesis.getVoices();TTS.voice=vs.find(v=>/^(he|iw)/i.test(v.lang))||null}catch(e){}}
 if('speechSynthesis' in window){loadVoices();try{speechSynthesis.onvoiceschanged=loadVoices}catch(e){}}
 const NAME_PRE={'ל':'לַ','ב':'בַּ','כ':'כַּ','ו':'וַ','מ':'מֵ','ה':'הַ'};
 const sayName=t=>String(t).replace(/[א-ת\u0591-\u05BD\u05BF-\u05C7]+/g,w=>{const b=base(w),k=b.indexOf('יהוה');if(k<0||k>2||k+4!==b.length)return w;return [...b.slice(0,k)].map(c=>NAME_PRE[c]||c).join('')+'אֲדֹנָי'});
 function speak(text,opts={}){
+  if(OWN())return OWN().say(sayName(text),{rate:opts.rate||S.settings.rate,queue:opts.queue});
   if(!('speechSynthesis' in window)){warnVoice();return Promise.resolve()}
   if(!TTS.voice) loadVoices();
   if(!TTS.voice) warnVoice();
@@ -989,7 +993,7 @@ function openSettings(){
     <p class="note">ריווח רחב בין אותיות עזר לחלק מהקוראים המתקשים במחקרים, אבל לא לכולם. כדאי לנסות כמה אפשרויות ולבדוק מה מתאים לילד. את צבע הדף והגופן בוחרים לפי מה שנוח לו.</p>
   </div></div>`;
   $('#setWho').textContent='של '+curKid().name;
-  const vi=$('#voiceInfo');loadVoices();vi.textContent=TTS.voice?('קול: '+TTS.voice.name):'לא נמצא קול עברי במכשיר הזה';
+  const vi=$('#voiceInfo');loadVoices();vi.textContent=OWN()?'הקול של התוכנה (עובד בלי אינטרנט)':TTS.voice?('קול: '+TTS.voice.name):'לא נמצא קול עברי במכשיר הזה';
   const close=()=>{host.innerHTML='';$('#openSettings').focus()};
   $('#closeSet').onclick=close;
   $('#scrim').onclick=e=>{if(e.target.id==='scrim')close()};
@@ -1011,7 +1015,7 @@ $('#openSettings').onclick=openSettings;
 const timers=new Set();
 function every(fn,ms){const id=setInterval(fn,ms);timers.add(id);return id}
 function later(fn,ms){const id=setTimeout(fn,ms);timers.add(id);return id}
-function stopAll(){timers.forEach(id=>{clearInterval(id);clearTimeout(id)});timers.clear();try{speechSynthesis.cancel()}catch(e){};document.onkeydown=null;
+function stopAll(){timers.forEach(id=>{clearInterval(id);clearTimeout(id)});timers.clear();hush();document.onkeydown=null;
   try{if(VOICE.api&&VOICE.api.active())VOICE.api.stop().catch(()=>{})}catch(e){}}
 const VIEWS={home:viewHome,teach:viewTeach,sounds:viewSounds,letters:viewLetters,syllables:viewSyll,words:viewWords,spelling:viewSpell,fluency:viewFluency,roots:viewRoots,language:viewLanguage,guide:viewGuide,grammar:viewGrammar,aramaic:viewAramaic,progress:viewProgress,students:viewStudents,about:viewAbout,ran:viewRan};
 let routed=false;
@@ -1529,7 +1533,7 @@ function viewSounds(m){
       <p class="feedback center" id="fb"></p>
       <details class="adult"><summary>למבוגר: הצגת המילים</summary><span class="read" style="letter-spacing:0">${T[0]} – ${opts.map(o=>o[0]).join(' · ')}</span></details>`;
     const btns=$$('.opt',stage);
-    const say=async()=>{const me=++rhTok;try{speechSynthesis.cancel()}catch(e){}
+    const say=async()=>{const me=++rhTok;hush();
       await speak(T[0],{queue:true});await sleep(500);
       for(const b of btns){if(me!==rhTok||!document.body.contains(b))return;btns.forEach(x=>x.classList.remove('hl'));b.classList.add('hl');await speak(b.dataset.a,{queue:true});await sleep(350)}
       btns.forEach(x=>x.classList.remove('hl'))};
@@ -1580,7 +1584,7 @@ function viewSounds(m){
         <div class="opts">${opts.map(o=>`<button type="button" class="opt emo" data-a="${o[0]}" aria-label="תמונה">${o[1]}</button>`).join('')}</div>
         <p class="feedback center" id="fb"></p>
         <details class="adult"><summary>למבוגר: הצגת החלקים</summary><span class="read">${syl.map((s,i)=>`<span class="s ${i%2?'sb':'sa'}">${s}</span>`).join(' · ')}</span></details>`;
-      const blend=async()=>{try{speechSynthesis.cancel()}catch(e){}for(const s of syl){await speak(s,{queue:true,rate:Math.max(.5,S.settings.rate-.15)});await sleep(450)}};
+      const blend=async()=>{hush();for(const s of syl){await speak(s,{queue:true,rate:Math.max(.5,S.settings.rate-.15)});await sleep(450)}};
       $('#say').onclick=blend;blend();
       answer(a=>a===word,()=>`<span class="read" style="font-size:1.4em">${sylHTML(word)}</span>`,'blend',()=>speak(word));
     }

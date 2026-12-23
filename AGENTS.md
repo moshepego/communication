@@ -20,6 +20,7 @@
 | `src/shell/shell4.js` | "מה הילד צריך?": ניחוש כוונה מדיבור לא ברור, והמילון של כל ילד |
 | `src/shell/shell5.js` | "להרחיב את המשפט" |
 | `src/shell/ear.js`, `src/asr/worker.mjs` | ההקשבה בעברית של התוכנה למחשב: מציאת קטעי הקול, והמודל Ozen-v1. `desktop/prepare.js` מוריד את המודל לפי חתימה ואורז אותו |
+| `src/shell/voice.js`, `src/tts/` | הקריין של התוכנה למחשב. `hebrew.mjs`: מניקוד לצלילים (הטעמה, שווא נע, קמץ קטן). `lower.mjs`: הנמכת הקול. `worker.mjs`: הפעלת המודלים, שמורדים ב־`desktop/prepare.js` |
 | `src/shell/start.js` | ההפעלה. תמיד אחרון |
 | `src/speech/` | העולם "מדברים בקלות", בחלקים שמחוברים לפי הסדר: `a.html b.js c.js d.js e.js d3.js d4.js` |
 | `src/reading/index.html` | העולם "קוראים בקלות", קובץ אחד |
@@ -57,6 +58,12 @@ node tests/voice.js
 cd desktop && npm ci && npm run prepare-app && cd .. && xvfb-run -a node tests/ear.js recording.wav "מילה"
 ```
 
+ואת הקריין בודקים כשהתוכנה מקשיבה לעצמה וכותבת מה שמעה:
+
+```bash
+xvfb-run -a node tests/say.js
+```
+
 הבדיקה צריכה Node.js ו־Playwright עם Chromium. לפני כל commit: לבנות, להריץ את הבדיקה, ולהסתכל על המסך שהשתנה גם ברוחב של טלפון.
 
 ## פרסום
@@ -90,6 +97,8 @@ cd desktop && npm ci && npm run prepare-app && cd .. && xvfb-run -a node tests/e
 
 - זיהוי דיבור על רעש בלבד: המודל ממציא משפטים. רק קטעים שעברו את `voiceFinder` מגיעים אליו.
 - פענוח Ozen בברירת המחדל של Transformers.js: היא מוסיפה סימן שבמודל הזה הוא מילה. הפענוח מתחיל מ־`<s>` בלבד.
+- הנמכת הקריין רק בהאטת ההשמעה: היא מטשטשת עיצורים (19 מתוך 26 מילים זוהו, לעומת 24 כשמורידים את הגובה לבד).
+- מילה שמוטעמת לא נכון: מוסיפים אותה, מנוקדת, ל־`STRESS_LIST` ב־`src/tts/hebrew.mjs`.
 - `prompt()`: לא עובד ב־Electron.
 
 ## נתונים שמורים (localStorage)

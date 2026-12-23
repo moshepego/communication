@@ -301,9 +301,12 @@ function loadVoices(){
   TTS.for=w;TTS.voice=(w.startsWith('dev:')&&TTS.voices.find(v=>v.voiceURI===w.slice(4)))||TTS.voices[0]||null;
 }
 if('speechSynthesis' in window){loadVoices();try{speechSynthesis.onvoiceschanged=loadVoices}catch(e){}}
+/* the program's own narrator, in the desktop program */
+const OWN=()=>{try{return HUB&&HUB.voice&&HUB.voice.ok()?HUB.voice:null}catch(e){return null}};
 /* which narrator speaks now */
 function engine(){
   const w=(S&&S.set.voice)||'auto';if(TTS.for!==w)loadVoices();
+  if(OWN()&&!(w.startsWith('dev:')&&TTS.voice))return 'own';
   if(w.startsWith('claude:'))return TTS.cOK?'claude':'dev';
   if(w.startsWith('dev:'))return 'dev';
   if(TTS.voice&&GOODV.test(TTS.voice.name))return 'dev';   /* a natural device voice is already good */
@@ -311,6 +314,7 @@ function engine(){
 }
 const vName=n=>String(n).replace(/^(Microsoft|Google|Apple)\s+/i,'').replace(/\s*[-–]\s*(Hebrew|עברית).*$/i,'').replace(/\s*Online\s*\(Natural\)/i,' (טבעי)').trim()||String(n);
 function voiceLabel(){
+  if(engine()==='own')return 'הקול של התוכנה';
   if(engine()==='claude'){const w=S.set.voice||'';const n=w.startsWith('claude:')?w.slice(7):(TTS.cVoices[0]||'buttery');return CVN[n]||'קול Claude'}
   return TTS.voice?vName(TTS.voice.name):'אין קול עברי במכשיר';
 }
@@ -352,10 +356,13 @@ async function claudeSpeak(text,o){
 }
 function speak(text,o={}){
   const t=plain(String(text)).trim();if(!t)return Promise.resolve();
-  if(engine()==='claude'){try{speechSynthesis.cancel()}catch(e){}return claudeSpeak(t,o)}
+  const E=engine();
+  if(E==='own'){try{speechSynthesis.cancel()}catch(e){}return OWN().say(t,{rate:u_rate(o),queue:o.queue})}
+  if(OWN())OWN().stop();
+  if(E==='claude'){try{speechSynthesis.cancel()}catch(e){}return claudeSpeak(t,o)}
   return devSpeak(t,o);
 }
-const hush=()=>{try{speechSynthesis.cancel()}catch(e){}if(TTS.c&&TTS.state!=='idle')TTS.c.stop().catch(()=>{})};
+const hush=()=>{try{speechSynthesis.cancel()}catch(e){}if(OWN())OWN().stop();if(TTS.c&&TTS.state!=='idle')TTS.c.stop().catch(()=>{})};
 function warnVoice(){if(TTS.warned)return;TTS.warned=true;toast('לא נמצא קול עברי במכשיר. המבוגר יכול להקריא במקום, לבחור קול אחר בהגדרות, או להתקין קול עברי במכשיר.',5000)}
 
 /* ---------- data ----------
@@ -1422,7 +1429,7 @@ VIEWS.kids=m=>adultGate(m,()=>{
   }
   function voiceList(){
     loadVoices();const cur=S.set.voice||'auto';
-    const opts=[['auto','אוטומטי','הקול הטוב ביותר שנמצא. עכשיו: '+voiceLabel()]];
+    const opts=OWN()?[['auto','הקול של התוכנה','קול עברי שנמצא בתוך התוכנה. עובד בלי אינטרנט.']]:[['auto','אוטומטי','הקול הטוב ביותר שנמצא. עכשיו: '+voiceLabel()]];
     if(TTS.cOK)(TTS.cVoices.length?TTS.cVoices:Object.keys(CVN)).forEach(v=>opts.push(['claude:'+v,CVN[v]||('קול Claude '+v),'קול איכותי שמגיע מ־Claude. דורש חיבור לרשת.']));
     TTS.voices.forEach(v=>opts.push(['dev:'+v.voiceURI,vName(v.name),(GOODV.test(v.name)?'קול טבעי של המכשיר':'קול של המכשיר')+(v.localService?', עובד גם בלי רשת':'')]));
     $('#vl').innerHTML=opts.map(([k],i)=>`<div class="hwi" style="padding:10px 14px"><label class="row" style="gap:10px;cursor:pointer;flex:1"><input type="radio" name="vv" value="${i}" ${k===cur?'checked':''} style="width:20px;height:20px"><span><b class="vn"></b><br><span class="small muted vd"></span></span></label>
@@ -1430,7 +1437,7 @@ VIEWS.kids=m=>adultGate(m,()=>{
     $$('#vl .vn').forEach((x,i)=>x.textContent=opts[i][1]);$$('#vl .vd').forEach((x,i)=>x.textContent=opts[i][2]);
     $$('#vl input').forEach(r=>r.onchange=()=>{S.set.voice=opts[Number(r.value)][0];save();loadVoices();speak(TEST_LINE);voiceList()});
     $$('#vl [data-t]').forEach(b=>b.onclick=()=>{const keep=S.set.voice;S.set.voice=opts[Number(b.dataset.t)][0];loadVoices();speak(TEST_LINE);S.set.voice=keep;loadVoices()});
-    $('#vh').textContent=TTS.voices.length?(TTS.voices.some(v=>GOODV.test(v.name))?'':'הקולות העבריים הטבעיים ביותר נמצאים בדרך כלל בדפדפן Edge, ובטלפונים עם "המרת טקסט לדיבור" של Google.')
+    $('#vh').textContent=OWN()?'':TTS.voices.length?(TTS.voices.some(v=>GOODV.test(v.name))?'':'הקולות העבריים הטבעיים ביותר נמצאים בדרך כלל בדפדפן Edge, ובטלפונים עם "המרת טקסט לדיבור" של Google.')
       :'לא נמצא קול עברי במכשיר הזה. אפשר להתקין קול עברי בהגדרות המכשיר (שפה ודיבור), או לפתוח את התוכנה בדפדפן Edge.';
   }
 });
@@ -1760,7 +1767,7 @@ function melodyRun(stage,o,api){
     const cv=$('#mlC'),g=cv.getContext('2d'),ink=getComputedStyle(cv).color;
     const draw=(hz,W)=>{g.clearRect(0,0,640,170);if(!hz.length)return;const s=hz.map(h=>Math.log2(h[1]/90)/Math.log2(7));g.strokeStyle=ink;g.lineWidth=7;g.lineCap=g.lineJoin='round';g.beginPath();
       hz.forEach((h,k)=>{const x=12+616*Math.min(1,h[0]/W),y=158-146*Math.max(0,Math.min(1,s[k]));if(!k||h[0]-hz[k-1][0]>.25)g.moveTo(x,y);else g.lineTo(x,y)});g.stroke()};
-    $('#mlR').onclick=()=>{if(busy||done)return;busy=true;try{speechSynthesis.cancel()}catch(e){}if(ctx.state==='suspended')ctx.resume();
+    $('#mlR').onclick=()=>{if(busy||done)return;busy=true;hush();if(ctx.state==='suspended')ctx.resume();
       F.className='fb';F.textContent='מקשיב…';$('#mlR').disabled=true;const buf=new Float32Array(2048),hz=[],t0=performance.now();let lastV=0;
       (function loop(){if(RUN.tok!==me||done)return;const t=(performance.now()-t0)/1000;an.getFloatTimeDomainData(buf);const h=pitchOf(buf,ctx.sampleRate);
         if(h){hz.push([t,h]);lastV=t}draw(hz.map(x=>[x[0]-hz[0][0],x[1]]),3);

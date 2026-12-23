@@ -14,7 +14,7 @@ SRC = ROOT / 'src'
 rd = lambda p: (SRC / p).read_text(encoding='utf-8')
 
 SPEECH_PARTS = ['a.html', 'b.js', 'c.js', 'd.js', 'e.js', 'd3.js', 'd4.js']
-SHELL_CODE = ['shell.js', 'ear.js', 'shell2.js', 'shell3.js', 'shell4.js', 'shell5.js', 'start.js']
+SHELL_CODE = ['shell.js', 'ear.js', 'voice.js', 'shell2.js', 'shell3.js', 'shell4.js', 'shell5.js', 'start.js']
 
 speak = ''.join(rd('speech/' + f) for f in SPEECH_PARTS) + '\n}\n</script>\n</body>\n</html>\n'
 read = rd('reading/index.html')

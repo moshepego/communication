@@ -293,7 +293,7 @@ VIEWS.kids=m=>adultGate(m,()=>{
   }
   function voiceList(){
     loadVoices();const cur=S.set.voice||'auto';
-    const opts=[['auto','אוטומטי','הקול הטוב ביותר שנמצא. עכשיו: '+voiceLabel()]];
+    const opts=OWN()?[['auto','הקול של התוכנה','קול עברי שנמצא בתוך התוכנה. עובד בלי אינטרנט.']]:[['auto','אוטומטי','הקול הטוב ביותר שנמצא. עכשיו: '+voiceLabel()]];
     if(TTS.cOK)(TTS.cVoices.length?TTS.cVoices:Object.keys(CVN)).forEach(v=>opts.push(['claude:'+v,CVN[v]||('קול Claude '+v),'קול איכותי שמגיע מ־Claude. דורש חיבור לרשת.']));
     TTS.voices.forEach(v=>opts.push(['dev:'+v.voiceURI,vName(v.name),(GOODV.test(v.name)?'קול טבעי של המכשיר':'קול של המכשיר')+(v.localService?', עובד גם בלי רשת':'')]));
     $('#vl').innerHTML=opts.map(([k],i)=>`<div class="hwi" style="padding:10px 14px"><label class="row" style="gap:10px;cursor:pointer;flex:1"><input type="radio" name="vv" value="${i}" ${k===cur?'checked':''} style="width:20px;height:20px"><span><b class="vn"></b><br><span class="small muted vd"></span></span></label>
@@ -301,7 +301,7 @@ VIEWS.kids=m=>adultGate(m,()=>{
     $$('#vl .vn').forEach((x,i)=>x.textContent=opts[i][1]);$$('#vl .vd').forEach((x,i)=>x.textContent=opts[i][2]);
     $$('#vl input').forEach(r=>r.onchange=()=>{S.set.voice=opts[Number(r.value)][0];save();loadVoices();speak(TEST_LINE);voiceList()});
     $$('#vl [data-t]').forEach(b=>b.onclick=()=>{const keep=S.set.voice;S.set.voice=opts[Number(b.dataset.t)][0];loadVoices();speak(TEST_LINE);S.set.voice=keep;loadVoices()});
-    $('#vh').textContent=TTS.voices.length?(TTS.voices.some(v=>GOODV.test(v.name))?'':'הקולות העבריים הטבעיים ביותר נמצאים בדרך כלל בדפדפן Edge, ובטלפונים עם "המרת טקסט לדיבור" של Google.')
+    $('#vh').textContent=OWN()?'':TTS.voices.length?(TTS.voices.some(v=>GOODV.test(v.name))?'':'הקולות העבריים הטבעיים ביותר נמצאים בדרך כלל בדפדפן Edge, ובטלפונים עם "המרת טקסט לדיבור" של Google.')
       :'לא נמצא קול עברי במכשיר הזה. אפשר להתקין קול עברי בהגדרות המכשיר (שפה ודיבור), או לפתוח את התוכנה בדפדפן Edge.';
   }
 });

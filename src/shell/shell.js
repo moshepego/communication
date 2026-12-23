@@ -284,6 +284,7 @@ tip: הצעה אחת קצרה למבוגר, מה לשאול או לתרגל בפ
    What the worlds may call
    ============================================================ */
 window.HUB={
+  voice:{ok:()=>VOICE.ok(),say:(t,o)=>VOICE.say(t,o),stop:()=>VOICE.stop()},
   claim,roster,
   register(w,api){if(!W[w])return;W[w].api=api;if(ROUTE.r===w)try{api.onShow()}catch(e){}paint()},
   open(v){go(v==='kids'?'#/kids':v==='ai'?'#/ai':'#/')},
@@ -298,7 +299,7 @@ const ROUTE={r:'home',sub:''};
 function go(h){if(location.hash===h)route();else location.hash=h}
 function route(){
   const h=(location.hash||'#/').replace(/^#\/?/,'');const [r,sub]=h.split('/');
-  const prev=ROUTE.r;ROUTE.r=['speak','read','kids','ai','today','progress'].includes(r)?r:'home';ROUTE.sub=sub||'';
+  VOICE.stop();const prev=ROUTE.r;ROUTE.r=['speak','read','kids','ai','today','progress'].includes(r)?r:'home';ROUTE.sub=sub||'';
   if(prev!==ROUTE.r&&W[prev]&&W[prev].api)try{W[prev].api.onHide()}catch(e){}
   Object.keys(W).forEach(w=>W[w].frame&&W[w].frame.classList.toggle('show',w===ROUTE.r));
   document.body.classList.toggle('in-world',!!W[ROUTE.r]);renderBar();

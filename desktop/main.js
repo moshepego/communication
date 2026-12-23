@@ -37,7 +37,7 @@ function createWindow() {
     minWidth: 380, minHeight: 520, title: NAME, show: false,
     icon: path.join(__dirname, 'assets', 'icon.png'),
     backgroundColor: nativeTheme.shouldUseDarkColors ? '#0D1324' : '#F4F6FB',
-    webPreferences: { preload: path.join(__dirname, 'preload.js'), contextIsolation: true, sandbox: true, spellcheck: false }
+    webPreferences: { preload: path.join(__dirname, 'preload.js'), contextIsolation: true, sandbox: true, autoplayPolicy: 'no-user-gesture-required', spellcheck: false }
   });
   if (b?.max) win.maximize();
   win.once('ready-to-show', () => win.show());
@@ -84,7 +84,7 @@ function buildMenu() {
       { label: 'בדיקת עדכונים', click: () => checkUpdates(true) },
       { label: 'האתר של התוכנה', click: () => shell.openExternal(SITE) },
       { type: 'separator' },
-      { label: 'אודות', click: () => dialog.showMessageBox(win, { type: 'info', title: 'אודות', message: NAME, detail: `גרסה ${app.getVersion()}\nתרגול דיבור, שפה וקריאה בעברית לילדים.\nהתוכנה מיועדת לתרגול בבית ובחדר, ואינה מחליפה אבחון או טיפול של קלינאי תקשורת.`, buttons: ['סגירה'] }) }
+      { label: 'אודות', click: () => dialog.showMessageBox(win, { type: 'info', title: 'אודות', message: NAME, detail: `גרסה ${app.getVersion()}\nתרגול דיבור, שפה וקריאה בעברית לילדים.\nהתוכנה מיועדת לתרגול בבית ובחדר, ואינה מחליפה אבחון או טיפול של קלינאי תקשורת.\n\nהקשבה: Ozen-v1 (Apache 2.0), ivrit.ai\nקריין: piper-he-noa מאת thewh1teagle, בהנמכת הגובה, ו־ReNikud (CC BY 4.0)`, buttons: ['סגירה'] }) }
     ] }
   ];
   Menu.setApplicationMenu(Menu.buildFromTemplate(tpl));
@@ -119,6 +119,7 @@ function checkUpdates(manual) {
 
 ipcMain.on('app-version', e => { e.returnValue = app.getVersion(); });
 ipcMain.on('asr-ready', e => { e.returnValue = ['worker.mjs', 'model/onnx/encoder_model_fp16.onnx', 'model/onnx/decoder_model_merged.onnx'].every(f => fs.existsSync(path.join(APP_DIR, 'asr', f))); });
+ipcMain.on('tts-ready', e => { e.returnValue = ['worker.mjs', 'voice.onnx', 'plain.onnx'].every(f => fs.existsSync(path.join(APP_DIR, 'tts', f))); });
 
 /* the page is isolated (these headers), so the speech model may use several processor cores */
 const TYPES = { '.html': 'text/html; charset=utf-8', '.css': 'text/css; charset=utf-8', '.mjs': 'text/javascript', '.js': 'text/javascript', '.json': 'application/json', '.wasm': 'application/wasm', '.woff2': 'font/woff2' };

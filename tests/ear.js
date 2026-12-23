@@ -8,7 +8,7 @@ const D=path.resolve(__dirname,'../desktop'),wav=path.resolve(process.argv[2]),w
   await p.waitForTimeout(2500);const st=await p.evaluate(()=>({iso:crossOriginIsolated,asr:DESKTOP.asr,ok:listen.ok(),local:listen.local(),cores:navigator.hardwareConcurrency}));console.log(st);
   await p.evaluate(()=>{location.hash='#/ai/need'});await p.waitForSelector('#ndM');let t=Date.now();await p.click('#ndM');
   await p.waitForFunction(()=>document.querySelector('#ndT').value.length>3,null,{timeout:40000});console.log('first words after',Date.now()-t,'ms:',await p.inputValue('#ndT'));
-  await p.waitForTimeout(6000);t=Date.now();await p.click('#ndM');await p.waitForFunction(()=>!document.querySelector('#ndS').textContent,null,{timeout:30000});const said=await p.inputValue('#ndT');console.log('stop took',Date.now()-t,'ms:',said);
+  await p.waitForTimeout(6000);t=Date.now();await p.click('#ndM');await p.waitForFunction(()=>!document.querySelector('#ndS').textContent,null,{timeout:30000});const said=await p.inputValue('#ndT');console.log('stop took',Date.now()-t,'ms, one listening takes',await p.evaluate(()=>Math.round(EAR.ms)),':',said);
   /* the reading world listens through the same ear */
   await p.evaluate(()=>{location.hash='#/read'});await p.waitForTimeout(500);let read=false;
   for(const f of p.frames())if(await f.$('[data-novoice],#nav,aside').catch(()=>null)){const v=await f.evaluate(()=>!!(window.parent.HUB&&window.parent.HUB.listen.local())).catch(()=>false);read=read||v}

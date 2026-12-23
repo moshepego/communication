@@ -293,7 +293,7 @@ function melodyRun(stage,o,api){
     const cv=$('#mlC'),g=cv.getContext('2d'),ink=getComputedStyle(cv).color;
     const draw=(hz,W)=>{g.clearRect(0,0,640,170);if(!hz.length)return;const s=hz.map(h=>Math.log2(h[1]/90)/Math.log2(7));g.strokeStyle=ink;g.lineWidth=7;g.lineCap=g.lineJoin='round';g.beginPath();
       hz.forEach((h,k)=>{const x=12+616*Math.min(1,h[0]/W),y=158-146*Math.max(0,Math.min(1,s[k]));if(!k||h[0]-hz[k-1][0]>.25)g.moveTo(x,y);else g.lineTo(x,y)});g.stroke()};
-    $('#mlR').onclick=()=>{if(busy||done)return;busy=true;try{speechSynthesis.cancel()}catch(e){}if(ctx.state==='suspended')ctx.resume();
+    $('#mlR').onclick=()=>{if(busy||done)return;busy=true;hush();if(ctx.state==='suspended')ctx.resume();
       F.className='fb';F.textContent='מקשיב…';$('#mlR').disabled=true;const buf=new Float32Array(2048),hz=[],t0=performance.now();let lastV=0;
       (function loop(){if(RUN.tok!==me||done)return;const t=(performance.now()-t0)/1000;an.getFloatTimeDomainData(buf);const h=pitchOf(buf,ctx.sampleRate);
         if(h){hz.push([t,h]);lastV=t}draw(hz.map(x=>[x[0]-hz[0][0],x[1]]),3);

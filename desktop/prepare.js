@@ -56,12 +56,12 @@ const FILES = {
   'onnx/decoder_model_merged.onnx': 'e490fa4dd2f15b859ad5b7c94c3fdbe819262bebd18680a7742fed1ec863386b'
 };
 const sha = b => require('node:crypto').createHash('sha256').update(b).digest('hex');
-async function get(name, want) {
-  const to = path.join(ASR, 'model', name);
+async function get(from, to, want) {
+  const name = path.basename(to);
   if (fs.existsSync(to) && sha(fs.readFileSync(to)) === want) return;
   for (let i = 1; ; i++) {
     try {
-      const r = await fetch(MODEL + name);
+      const r = await fetch(from);
       if (!r.ok) throw new Error('HTTP ' + r.status);
       const b = Buffer.from(await r.arrayBuffer());
       if (sha(b) !== want) throw new Error('the file does not match its checksum');
@@ -74,17 +74,31 @@ async function get(name, want) {
     }
   }
 }
-(async () => {
-  fs.mkdirSync(ASR, { recursive: true });
+// The voice: a Hebrew narrator that runs on the computer (piper-he-noa), and a small model that knows how words
+// without vowel marks are said (ReNikud). Both CC BY 4.0.
+const TTS = path.join(APP, 'tts');
+const VOICE = {
+  'voice.onnx': ['https://huggingface.co/thewh1teagle/piper-he-noa/resolve/23f8e06909e9a1e562a50f99df63e3785451379a/he_IL-noa-medium.onnx', '83b18c0b8fad6ac00fcea5c5bdf3c1fdbec182f9eadad9f97bc423ab4e22be7d'],
+  'plain.onnx': ['https://huggingface.co/renikud/renikud/resolve/a59c632c8cbac0f8c63f298cad77ef3a3a2547c9/model.onnx', '8b881a3a8f00283d86c6d1feea44d37e09c1ea6609a4de7d820d937e7f3dbbca']
+};
+const NESTED = path.join(NM, '@huggingface', 'transformers', 'node_modules');
+const bundle = (from, dir) => {
+  fs.mkdirSync(dir, { recursive: true });
   esbuild.buildSync({
-    entryPoints: [path.join(__dirname, '..', 'src', 'asr', 'worker.mjs')], bundle: true, format: 'esm', platform: 'browser', minify: true,
-    conditions: ['onnxruntime-web-use-extern-wasm'], nodePaths: [NM], outfile: path.join(ASR, 'worker.mjs'), legalComments: 'none', logLevel: 'warning'
+    entryPoints: [path.join(__dirname, '..', 'src', from, 'worker.mjs')], bundle: true, format: 'esm', platform: 'browser', minify: true,
+    conditions: ['onnxruntime-web-use-extern-wasm'], nodePaths: [NESTED, NM].filter(p => fs.existsSync(p)), outfile: path.join(dir, 'worker.mjs'), legalComments: 'none', logLevel: 'warning'
   });
+};
+(async () => {
+  bundle('asr', ASR);
+  bundle('tts', TTS);
+  for (const f of ['voice.json', 'plain.json']) fs.copyFileSync(path.join(__dirname, '..', 'src', 'tts', f), path.join(TTS, f));
   const ort = [path.join(NM, '@huggingface', 'transformers', 'node_modules', 'onnxruntime-web', 'dist'), path.join(NM, 'onnxruntime-web', 'dist')].find(p => fs.existsSync(p));
-  const used = new Set(fs.readFileSync(path.join(ASR, 'worker.mjs'), 'utf8').match(/ort-wasm-simd-threaded[a-z.]*\.(?:mjs|wasm)/g));
+  const used = new Set([ASR, TTS].map(d => fs.readFileSync(path.join(d, 'worker.mjs'), 'utf8')).join('').match(/ort-wasm-simd-threaded[a-z.]*\.(?:mjs|wasm)/g));
   if (!used.size) throw new Error('the speech engine files were not found');
   for (const f of [...used]) used.add(f.replace(/\.mjs$/, '.wasm'));
   for (const f of used) fs.copyFileSync(path.join(ort, f), path.join(ASR, f));
-  for (const [name, want] of Object.entries(FILES)) await get(name, want);
-  console.log('ready: fonts, AI library and Hebrew speech recognition inside the program (' + [...used].join(', ') + ')');
+  for (const [name, want] of Object.entries(FILES)) await get(MODEL + name, path.join(ASR, 'model', name), want);
+  for (const [name, [from, want]] of Object.entries(VOICE)) await get(from, path.join(TTS, name), want);
+  console.log('ready: fonts, AI library, Hebrew speech recognition and a Hebrew voice inside the program (' + [...used].join(', ') + ')');
 })().catch(e => { console.error(e); process.exit(1); });

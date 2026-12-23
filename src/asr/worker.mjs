@@ -18,10 +18,11 @@ const START = () => new Tensor('int64', [1n], [1, 1]);
 self.onmessage = async ({ data: { id, pcm } }) => {
   try {
     await ready;
+    const t = performance.now();
     const { input_features } = await processor(pcm);
     const seconds = pcm.length / 16000;
     const ids = await model.generate({ input_features, decoder_input_ids: START(), max_new_tokens: Math.min(200, Math.ceil(12 + seconds * 9)) });
     const text = tokenizer.batch_decode(ids, { skip_special_tokens: true })[0];
-    postMessage({ id, text: text.replace(/[\u200e\u200f\u202a-\u202e\u2066-\u2069]/g, '').trim() });
+    postMessage({ id, ms: performance.now() - t, text: text.replace(/[\u200e\u200f\u202a-\u202e\u2066-\u2069]/g, '').trim() });
   } catch (e) { postMessage({ id, text: '', error: String(e && e.message || e) }); }
 };

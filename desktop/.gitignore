@@ -3,3 +3,4 @@ release/
 app/fonts/
 app/sdk.mjs
 app/asr/
+app/tts/

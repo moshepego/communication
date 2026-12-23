@@ -2,11 +2,11 @@
    The ear: Hebrew speech recognition inside the desktop program (src/asr/worker.mjs).
    Only stretches with a real voice reach the model: on noise alone it makes up sentences.
    ============================================================ */
-const EAR={can:!!(DESK&&DESK.asr),w:null,n:0,wait:new Map(),bad:false};
+const EAR={can:!!(DESK&&DESK.asr),w:null,n:0,wait:new Map(),bad:false,ms:0};
 function earWorker(){
   if(EAR.w)return EAR.w;const w=EAR.w=new Worker('asr/worker.mjs',{type:'module'});
   const fail=()=>{EAR.bad=true;EAR.wait.forEach(f=>f(''));EAR.wait.clear();toast('ההקשבה לא נפתחה במחשב הזה. אפשר להקליד או לסמן ידנית.',4000)};
-  w.onmessage=({data:m})=>{if(m.failed)return fail();if(m.id!=null){const f=EAR.wait.get(m.id);EAR.wait.delete(m.id);if(f)f(/^(\S)\1{2,}\W*$/.test(m.text||'')?'':m.text||'')}};w.onerror=fail;return w;
+  w.onmessage=({data:m})=>{if(m.failed)return fail();if(m.id!=null){if(m.ms)EAR.ms=m.ms;const f=EAR.wait.get(m.id);EAR.wait.delete(m.id);if(f)f(/^(\S)\1{2,}\W*$/.test(m.text||'')?'':m.text||'')}};w.onerror=fail;return w;
 }
 function earText(pcm){if(EAR.bad)return Promise.resolve('');return new Promise(res=>{const id=++EAR.n,w=earWorker();EAR.wait.set(id,res);
   /* half a second of quiet before the voice, and an even loudness: both help the first word */
@@ -34,7 +34,8 @@ const ear={
     const R16=16000,F=voiceFinder(R16);let ctx=null,st=null,node=null,chain=Promise.resolve(),busy=false,seen=0,total=0,closed=false,opening;
     const tell=()=>{s.onText&&s.onText(heard(s))};
     const final=pcm=>{busy=true;chain=chain.then(()=>earText(pcm)).then(t=>{busy=false;s.part='';if(t){s.fin=(s.fin+' '+t).trim();s.onFinal&&s.onFinal(t)}s.onPartial&&s.onPartial('');tell()});return chain};
-    const partial=()=>{if(busy||closed||total-seen<R16*1.2)return;const p=F.now();if(!p)return;seen=total;busy=true;const at=s.fin;
+    const partial=()=>{/* a slow computer guesses along the way less often, so the final words do not wait in line */
+      if(busy||closed||total-seen<R16*Math.max(1.2,EAR.ms>2500?EAR.ms/250:0))return;const p=F.now();if(!p)return;seen=total;busy=true;const at=s.fin;
       earText(p).then(t=>{busy=false;if(!closed&&s.fin===at&&F.talking()&&/\S{2,}/.test(t.replace(/[.,!?…]/g,''))){s.part=t;s.onPartial&&s.onPartial(t);tell()}})};
     const close=()=>{if(closed)return;closed=true;try{node&&node.disconnect();st&&st.getTracks().forEach(t=>t.stop());ctx&&ctx.close()}catch(e){}};
     opening=(async()=>{
