@@ -100,10 +100,10 @@ a{color:var(--accent)}
 .mi .ava{width:32px;height:32px;font-size:19px;border-radius:10px}
 .msep{height:1px;background:var(--line);margin:4px 6px}
 .nav{display:flex;flex-direction:column;gap:2px}
-.nsec{font-size:.74rem;font-weight:700;letter-spacing:.06em;color:var(--muted);padding:14px 12px 6px}
+.nsec{font-size:.8rem;font-weight:700;letter-spacing:.06em;color:var(--muted);padding:14px 12px 6px}
 .nl{display:flex;align-items:center;gap:12px;padding:7px 10px;border-radius:12px;color:var(--ink);text-decoration:none;font-weight:600;transition:background .15s}
 .nl:hover{background:var(--surface-2)}
-.nl[aria-current="page"]{background:var(--accent-soft);color:var(--accent)}
+.nl[aria-current="page"]{background:var(--accent-soft);color:color-mix(in srgb,var(--accent) 80%,var(--ink))}
 .ni{width:32px;height:32px;border-radius:10px;display:grid;place-items:center;background:var(--surface-2);color:var(--muted);flex:none;font-family:"Noto Sans Hebrew",Arial,sans-serif;font-size:17px;line-height:1;border:1px solid var(--line)}
 .nl[aria-current="page"] .ni{background:linear-gradient(150deg,var(--accent),var(--accent-2));color:var(--on-accent);border-color:transparent}
 .ni svg{width:18px;height:18px}
@@ -194,7 +194,7 @@ input[type=text]:focus{border-color:var(--accent);outline:none;box-shadow:0 0 0 
 .hello-main{display:flex;align-items:center;gap:18px;min-width:0;position:relative;z-index:1}
 .hello .ava.xl{background:color-mix(in srgb,var(--on-accent) 16%,transparent);color:inherit}
 .eyebrow{font-size:.85rem;font-weight:700;letter-spacing:.03em;opacity:.85}
-.eyebrow.sun{color:var(--sun);opacity:1}
+.eyebrow.sun{color:color-mix(in srgb,var(--sun) 62%,var(--ink));opacity:1}
 .hello-sub{font-size:1.1rem;opacity:.9}
 .hello-stats{display:flex;align-items:center;gap:18px;position:relative;z-index:1}
 .goal{position:relative;width:84px;height:84px;flex:none}

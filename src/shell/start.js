@@ -5,6 +5,7 @@
 loadR();
 window.addEventListener('hashchange',route);
 makeFrames();
+initSite();
 route();
 initAI();initListen();initCloud();
 /* the desktop program wakes its ear in the background, so the first press on the microphone answers quickly */

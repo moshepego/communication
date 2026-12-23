@@ -51,12 +51,15 @@ const RVIEW={'שיעורי קריאה':'teach','צליל פותח':'sounds','ס�
 const WEAKV={syl:'syllables',w:'words',let:'letters',sp:'spelling'};
 const dayNo=()=>Math.floor(dparse(dkey())/864e5);
 function buildToday(id){
+  id=id||R.cur;
   const D=data(id),steps=[],sp=W.speak.api,cat=sp?sp.catalog():null,rv=W.read.api?W.read.api.views:{};
   /* 1. homework that is due */
   (D.hw||[]).filter(h=>!h.doneToday&&h.doneThisWeek<h.freq).slice(0,2).forEach(h=>
     steps.push({w:'speak',ic:'📝',t:'שיעורי בית: '+h.label,why:`השבוע ${h.doneThisWeek} מתוך ${h.freq}`,act:h.act,opt:h.opt,hw:h.id}));
+  /* what the adult asked to work on leads the plan */
+  const own=needSteps(id,D,cat,rv,steps);const mine=!!own&&own.length+steps.length>0;if(mine)steps.push(...own);
   /* 2. speech: the sound in progress, or the weakest area, or a new area each day */
-  if(cat&&steps.length<2){
+  if(!mine&&cat&&steps.length<2){
     const art=((D.s&&D.s.artic)||[]).filter(a=>a.lvl<7).sort((a,b)=>a.lvl-b.lvl)[0],snd=art&&cat.sounds.find(x=>x.name===art.sound);
     const hasArt=steps.some(s=>s.act==='artic');
     if(snd&&!hasArt)steps.push({w:'speak',ic:'👄',t:'היגוי: '+snd.name,why:'ממשיכים מהשלב שהגיעו אליו',act:'artic',opt:{snd:snd.id,lvl:art.lvl,n:10}});
@@ -71,7 +74,8 @@ function buildToday(id){
   }
   /* 3. reading: the next lesson, or the weakest area, or reading a passage again */
   const L=D.learned;
-  if(rv.teach&&(!L||!L.all))steps.push({w:'read',ic:'📖',t:!L||!L.started?'לימוד קריאה: מתחילים':`לימוד קריאה: שיעור ${Math.min(L.lessons,L.lesson+1)}`,why:'לפי הסדר של החדר',view:'teach',need:10,got:0});
+  if(mine){}
+  else if(rv.teach&&(!L||!L.all)&&((L&&L.started)||!pastStart(id)))steps.push({w:'read',ic:'📖',t:teachTitle(L),why:'לפי הסדר של החדר',view:'teach',need:10,got:0});
   else{
     const weak=((D.sumR&&D.sumR.accuracy)||[]).filter(a=>a.items>=5&&a.pct<85).sort((a,b)=>a.pct-b.pct).map(a=>RVIEW[a.area]).find(v=>v&&rv[v]&&v!=='teach');
     const v=weak||'fluency';
@@ -80,7 +84,7 @@ function buildToday(id){
   /* 4. a short review of what was hard (spaced repetition picks the hard items first) */
   const wk=(D.r&&D.r.weak)||[],cnt={};wk.forEach(k=>{const p=String(k).split(':')[0];if(WEAKV[p])cnt[p]=(cnt[p]||0)+1});
   const top=Object.keys(cnt).sort((a,b)=>cnt[b]-cnt[a])[0];
-  if(top&&cnt[top]>=4&&!steps.some(s=>s.view===WEAKV[top])&&rv[WEAKV[top]])steps.push({w:'read',ic:'🔁',t:'חזרה: '+rv[WEAKV[top]],why:`${cnt[top]} פריטים שהיו קשים`,view:WEAKV[top],need:6,got:0});
+  if((!mine||steps.some(s=>s.w==='read'))&&top&&cnt[top]>=4&&!steps.some(s=>s.view===WEAKV[top])&&rv[WEAKV[top]])steps.push({w:'read',ic:'🔁',t:'חזרה: '+rv[WEAKV[top]],why:`${cnt[top]} פריטים שהיו קשים`,view:WEAKV[top],need:6,got:0});
   return {date:dkey(),steps:steps.slice(0,4),cur:-1,active:false};
 }
 function todayOf(id){
@@ -92,7 +96,7 @@ function todayOf(id){
 function startStep(i){
   const T=todayOf();if(!T||!T.steps[i])return;const s=T.steps[i],sp=W.speak.api,rd=W.read.api;
   T.cur=i;T.active=true;T.hide=false;saveX();
-  if(s.w==='speak'&&sp){sp.start(s.act,clone(s.opt),s.hw||'');go('#/speak')}
+  if(s.w==='speak'&&sp){if(s.open)sp.open(s.open);else sp.start(s.act,clone(s.opt),s.hw||'');go('#/speak')}
   else if(s.w==='read'&&rd){rd.open(s.view);go('#/read')}
   renderBar();
 }
@@ -136,7 +140,7 @@ function renderBar(){
 function todayCard(){
   const T=todayOf(),k=curKid();if(!T)return '<div class="card think"><span class="spin"></span> מכין את תרגול היום…</div>';
   const done=T.steps.filter(s=>s.done).length,n=T.steps.length,next=T.steps.findIndex(s=>!s.done);
-  return `<div class="card today"><div class="row" style="justify-content:space-between"><div><h2>🌟 תרגול היום</h2><p class="muted small" style="margin:4px 0 0">${n} שלבים קצרים בשני העולמות, בערך רבע שעה. התוכנה מסמנת לבד מה הושלם.</p></div>
+  return `<div class="card today"><div class="row" style="justify-content:space-between"><div><h2>🌟 תרגול היום</h2><p class="muted small" style="margin:4px 0 0">${n===1?"שלב אחד קצר":n+" שלבים קצרים"}${new Set(T.steps.map(s=>s.w)).size>1?" בשני העולמות":""}, עד רבע שעה. התוכנה מסמנת לבד מה הושלם.</p></div>
       <div class="ring" style="--p:${n?Math.round(100*done/n):0}"><b>${done}/${n}</b></div></div>
     <ol class="steps">${T.steps.map((s,i)=>`<li class="${s.done?'done':''} ${s.w}"><span class="ic" aria-hidden="true">${s.done?'✓':s.ic}</span><div><b>${esc(s.t)}</b><span class="small muted">${esc(s.why||'')}${s.w==='read'&&!s.done&&s.got?` · ⭐ ${s.got}/${s.need}`:''}</span></div>
       <button class="btn sm ${s.done?'':s.w==='read'?'teal':'pri'}" type="button" data-step="${i}">${s.done?'שוב':'להתחיל'}</button></li>`).join('')}</ol>
@@ -144,8 +148,9 @@ function todayCard(){
 }
 function bindSteps(root){$$('[data-step]',root).forEach(b=>b.onclick=()=>startStep(Number(b.dataset.step)))}
 function viewToday(v){
-  v.innerHTML=`<header class="vh"><h1>🌟 תרגול היום</h1><p class="muted">תוכנית קצרה ל<b id="tK"></b>: שיעורי הבית, מה שצריך לחזק, והשלב הבא בקריאה.</p></header><div id="tC"></div>
+  v.innerHTML=`<header class="vh"><h1>🌟 תרגול היום</h1><p class="muted">תוכנית קצרה ל<b id="tK"></b>: שיעורי הבית, מה שצריך לחזק, והשלב הבא בקריאה. <a id="tN"></a></p></header><div id="tC"></div>
     <div class="note" style="margin-top:16px">התוכנית נבנית מחדש כל יום לפי מה שהילד תרגל. שלב בדיבור מסומן כשמסיימים תרגול, ושלב בקריאה כשאוספים את הכוכבים שלו. אפשר גם לסמן "סיימנו" בפס שבתחתית.</div>`;
+  $('#tN').textContent=needsOf(R.cur).l.length?'לשנות מה מחזקים':'לבחור מה לחזק';$('#tN').href='#/kids/'+encodeURIComponent(R.cur);
   $('#tK').textContent=curKid()?curKid().name:'';$('#tC').innerHTML=todayCard();bindSteps($('#tC'));
   if(!todayOf())later(()=>{if(ROUTE.r==='today')paint()},600);
 }

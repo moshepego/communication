@@ -111,7 +111,7 @@ async function initCloud(){
     const c=snap&&snap.exists!==false&&typeof snap.data==='function'?snap.data():null;
     if(c&&Array.isArray(c.order)&&c.kids)mergeCloud(c);
     CLOUD.ref=ref;queueCloud();
-  }catch(e){}
+  }catch(e){}finally{CLOUD.done=true;if(ROUTE.r==='home')paint()}
 }
 function mergeCloud(c){
   const removed=[...new Set([...(c.removed||[]),...R.removed])].slice(-300);
@@ -315,6 +315,7 @@ function paint(fresh){
   renderKidBtn();updateBell();
   if(W[ROUTE.r])return;
   const v=$('#view');
+  if(!fresh&&meetBusy())return;
   if(!fresh&&ROUTE.r==='ai'&&BUSY.n)return;/* never redraw under a running request */
   const key=ROUTE.r+'/'+ROUTE.sub;
   if(ROUTE.r==='home')viewHome(v);else if(ROUTE.r==='kids')viewKids(v);else if(ROUTE.r==='ai')viewAI(v);else if(ROUTE.r==='today')viewToday(v);else if(ROUTE.r==='progress')viewProgress(v);
@@ -359,7 +360,8 @@ function viewHome(v){
   const k=curKid(),sp=sumOf('speak'),rd=sumOf('read');
   const spStat=sp?`<span>🗓️ השבוע: ${sp.sessionsThisWeek} תרגולים</span>${sp.homework&&sp.homework.length?`<span>📝 שיעורי בית: ${sp.homework.reduce((a,h)=>a+Math.min(h.doneThisWeek,h.perWeek),0)}/${sp.homework.reduce((a,h)=>a+h.perWeek,0)}</span>`:''}`:'<span>נטען…</span>';
   const rdStat=rd?`<span>⭐ ${rd.stars} כוכבים</span><span>🗓️ השבוע: ${rd.daysThisWeek} ימים</span>${rd.streak>1?`<span>🔥 ${rd.streak} ימים ברצף</span>`:''}`:'<span>נטען…</span>';
-  v.innerHTML=`
+  const meet=meetOpen();
+  v.innerHTML=`${meet?meetHTML():''}
   <section class="hero" aria-labelledby="hT">
     <div class="hi"><span class="ava" id="hAva"></span><div><div class="date">${esc(hebDate())}</div><h1 id="hT">${hello()}, <bdi id="hName"></bdi>!</h1><p>במה מתרגלים היום?</p></div><a class="btn go1" href="#/today">▶ מתחילים את תרגול היום</a></div>
     <div class="doors">
@@ -374,6 +376,7 @@ function viewHome(v){
     </div>
   </section>
   <div id="hExtra"></div>
+  ${instHTML()}
   <section class="sec" aria-labelledby="aiT">
     <div class="sec-h"><h2 id="aiT">✨ כלים חכמים</h2><span class="small muted">${AI.mode==='claude'?'פועלים דרך Claude':AI.mode==='key'?'פועלים עם המפתח שהגדרתם':IN_CLAUDE?'לא זמינים בתצוגה הזאת':'צריך הגדרה קצרה של מפתח'}</span></div>
     ${TOOL_GROUPS.map(([gid,gt])=>`<h3 class="tgh">${gt}</h3><div class="tools4">${TOOLS.filter(t=>t.grp===gid).map(t=>`<a class="tool" href="#/ai/${t.id}"><span class="ic ${t.g}" aria-hidden="true">${t.ic}</span><h3>${t.t}</h3><p>${t.d}</p>${aiOk()||NO_AI_OK.has(t.id)?'':`<span class="need">${IN_CLAUDE?'לא זמין':'דורש מפתח'}</span>`}</a>`).join('')}</div>`).join('')}
@@ -392,7 +395,7 @@ function viewHome(v){
   R.order.forEach(id=>{const x=R.kids[id],b=document.createElement('button');b.type='button';b.className='kchip';b.setAttribute('aria-pressed',String(id===R.cur));
     b.innerHTML='<span class="ava"></span><span></span>';b.firstChild.textContent=x.ava;b.lastChild.textContent=x.name;b.onclick=()=>setCur(id);st.appendChild(b)});
   const add=document.createElement('a');add.className='kchip';add.href='#/kids/new';add.textContent='+ ילד חדש';st.appendChild(add);
-  homeExtras($('#hExtra'));
+  homeExtras($('#hExtra'));instBind();if(meet)meetBind();
 }
 
 /* ============================================================
@@ -410,7 +413,7 @@ function viewKids(v){
   const g=$('#kGrid');
   R.order.forEach(id=>{
     const k=R.kids[id],sp=sumOf('speak',id),rd=sumOf('read',id),c=document.createElement('div');c.className='card kc';
-    c.innerHTML=`<div class="top2"><span class="ava"></span><div style="flex:1"><h3 class="nm"></h3><div class="small muted mt"></div></div>${id===R.cur?'<span class="small" style="color:var(--ok);font-weight:700">מתרגל עכשיו</span>':''}</div>
+    c.innerHTML=`<div class="top2"><span class="ava"></span><div style="flex:1"><h3 class="nm"></h3><div class="small muted mt"></div></div>${id===R.cur?'<span class="small now-on">מתרגל עכשיו</span>':''}</div>
       <div class="stats"><div class="s"><span>מדברים בקלות</span><b>${sp?sp.sessions:'–'}</b><span class="small muted">תרגולים</span></div><div class="r"><span>קוראים בקלות</span><b>${rd?rd.stars:'–'}</b><span class="small muted">כוכבים</span></div></div>
       <div class="row">${id===R.cur?'':'<button class="btn sm pri" data-a="pick" type="button">לתרגל עם הילד הזה</button>'}<a class="btn sm" href="#/kids/${encodeURIComponent(id)}">עריכה</a><button class="btn sm" data-a="del" type="button">מחיקה</button></div>`;
     $('.ava',c).textContent=k.ava;$('.nm',c).textContent=k.name;$('.mt',c).textContent=[k.age?'גיל '+k.age:'',k.grade?'כיתה '+k.grade:''].filter(Boolean).join(' · ')||' ';
@@ -459,23 +462,25 @@ async function backupLoad(file){
 function kidForm(box,id){
   const k=id?R.kids[id]:{name:'',ava:AVAS[R.order.length%AVAS.length],age:'',grade:''};let ava=k.ava;
   box.innerHTML=`<div class="card stack" style="margin-bottom:20px"><h2>${id?'עריכת פרטים':'ילד חדש'}</h2>
-    <div class="row" style="align-items:flex-end"><label class="field" style="flex:2 1 220px"><span class="label">שם</span><input type="text" id="fN" maxlength="40" autocomplete="off"></label>
+    <div class="row" style="align-items:flex-end"><label class="field" style="flex:3 1 260px"><span class="label">שם</span><input type="text" id="fN" maxlength="40" autocomplete="off"></label>
       <label class="field" style="flex:1 1 110px"><span class="label">גיל</span><select id="fA"><option value="">לא צוין</option>${[3,4,5,6,7,8,9,10,11,12,13].map(a=>`<option>${a}</option>`).join('')}</select></label>
       <label class="field" style="flex:1 1 110px"><span class="label">כיתה</span><select id="fG"><option value="">לא צוין</option>${['גן','א','ב','ג','ד','ה','ו','ז','ח'].map(a=>`<option>${a}</option>`).join('')}</select></label></div>
     <div class="field"><span class="label">תמונה</span><div class="avas" id="fV">${AVAS.map(a=>`<button type="button" aria-pressed="false">${a}</button>`).join('')}</div></div>
+    <div id="fNd">${needsHTML()}</div>
     <div class="row"><button class="btn pri" id="fS" type="button">${id?'שמירה':'הוספה'}</button><a class="btn" href="#/kids">ביטול</a></div></div>`;
   $('#fN').value=k.name;$('#fA').value=k.age||'';$('#fG').value=k.grade||'';
   const mark=()=>$$('#fV button').forEach(b=>b.setAttribute('aria-pressed',String(b.textContent===ava)));mark();
   $$('#fV button').forEach(b=>b.onclick=()=>{ava=b.textContent;mark()});
+  const nd=id?needsOf(id):{l:[],snd:[]};needsBind($('#fNd'),nd);
   $('#fN').focus();
   $('#fS').onclick=()=>{
     const name=$('#fN').value.trim();if(!name){toast('כדאי לכתוב שם');$('#fN').focus();return}
-    if(id){Object.assign(R.kids[id],{name,ava,age:$('#fA').value,grade:$('#fG').value,upd:Date.now(),auto:false})}
+    if(id){Object.assign(R.kids[id],{name,ava,age:$('#fA').value,grade:$('#fG').value,upd:Date.now(),auto:false});saveNeeds(id,nd)}
     else{
       /* the first real child takes the place of the stand-in the program started with, if it was never used */
       const unused=x=>{const sp=sumOf('speak',x),rd=sumOf('read',x);return R.kids[x].auto&&!(sp&&sp.sessions)&&!(rd&&(rd.stars||rd.practiceDays))};
       R.order.filter(unused).forEach(x=>{delete R.kids[x];R.order=R.order.filter(y=>y!==x);R.removed.push(x)});
-      const nid=addKid({name,ava,age:$('#fA').value,grade:$('#fG').value});R.cur=nid}
+      const nid=addKid({name,ava,age:$('#fA').value,grade:$('#fG').value});R.cur=nid;saveNeeds(nid,nd)}
     rosterChanged();toast(id?'נשמר':'נוסף, ועכשיו הוא מתרגל');go('#/kids');
   };
 }
@@ -492,10 +497,12 @@ function viewAI(v){
     <div class="studio"><nav class="tabs" aria-label="הכלים">${TOOL_GROUPS.map(([gid,gt])=>`<div class="tgrp">${gt}</div>`+TOOLS.filter(t=>t.grp===gid).map(t=>`<a href="#/ai/${t.id}" aria-current="${t.id===tab?'page':'false'}"><span class="${t.g}" aria-hidden="true">${t.ic}</span>${t.t}</a>`).join('')).join('')}
       ${IN_CLAUDE?'':`<a href="#/ai/key" aria-current="${tab==='key'?'page':'false'}"><span class="g4" aria-hidden="true">🔑</span>הגדרה</a>`}
       <div class="aistat"><span class="dot ${aiOk()?'on':''}"></span>${AI.mode==='claude'?'מחובר דרך Claude':AI.mode==='key'?'מחובר עם המפתח שלכם':IN_CLAUDE?'לא זמין בתצוגה הזאת':'עוד לא הוגדר מפתח'}</div></nav>
-      <div id="tab"></div></div>`;
+      <div>
+      <label class="tpick"><span class="label">הכלי</span><select id="tPick">${TOOL_GROUPS.map(([gid,gt])=>`<optgroup label="${gt}">`+TOOLS.filter(t=>t.grp===gid).map(t=>`<option value="${t.id}" ${t.id===tab?'selected':''}>${t.ic} ${t.t}</option>`).join('')+'</optgroup>').join('')}${IN_CLAUDE?'':`<option value="key" ${tab==='key'?'selected':''}>🔑 הגדרה</option>`}</select></label>
+      <div id="tab"></div></div></div>`;
+  $('#tPick').onchange=e=>go('#/ai/'+e.target.value);
   $('#aiKid').textContent=k?k.name:'';
   const t=$('#tab');
-  const nv=$('.studio .tabs'),cu=nv&&nv.querySelector('[aria-current=page]');if(cu&&nv.scrollWidth>nv.clientWidth+4){const x=cu.getBoundingClientRect(),y=nv.getBoundingClientRect();nv.scrollLeft+=x.left+x.width/2-(y.left+y.width/2)}
   if(!NO_AI_OK.has(tab)&&!aiOk()){noAI(t);return}
   (TABFN[tab]||tabGen)(t);
 }

@@ -224,8 +224,9 @@ const PROF_F=[['strengths','💪 חוזקות','למשל: זוכר סיפורי�
   ['interests','⭐ תחומי עניין','למשל: רכבות, בעלי חיים, לבנות בקוביות'],['helps','🤝 מה עוזר לו','למשל: הפסקה קצרה, מדבקה בסוף, דוגמה לפני שמתחילים']];
 function prof(id){const x=xk(id);return x.prof||(x.prof={strengths:'',goals:'',interests:'',helps:'',upd:0})}
 function profLine(){
-  if(!R.cur)return '';const p=xk().prof;if(!p)return '';
+  if(!R.cur)return '';const p=xk().prof||{};
   const parts=PROF_F.filter(([k])=>String(p[k]||'').trim()).map(([k,t])=>t.replace(/^\S+\s/,'')+': '+String(p[k]).trim().slice(0,300));
+  const nl=needsLine();if(nl)parts.push(nl.replace(/\.$/,''));
   return parts.length?`מה שידוע על הילד (מהפרופיל שההורה אישר; השתמש בזה כדי להתאים את התוכן, בעדינות ובלי לצטט אותו): ${parts.join('. ')}.`:'';
 }
 const PROF_SCHEMA={type:'object',additionalProperties:false,required:['strengths','goals','interests','helps','why'],properties:{strengths:{type:'string'},goals:{type:'string'},interests:{type:'string'},helps:{type:'string'},why:{type:'string'}}};
