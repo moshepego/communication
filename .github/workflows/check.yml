@@ -1,0 +1,25 @@
+# Checks that the built pages match src/, and that every tool still works (with a stand-in for the AI).
+name: Check
+
+on:
+  push:
+    branches-ignore: ['codex/family-learning']
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  pages:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: python3 src/build/build.py --check
+  smoke:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22 }
+      - run: npm i --no-save playwright && npx playwright install --with-deps chromium
+      - run: node tests/smoke.js
