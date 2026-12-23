@@ -90,14 +90,14 @@ const ACTS={
 
  words:{t:'אוצר מילים',label:o=>({point:'הראו לי',name:'מה זה?',cat:'קבוצות'})[o.mode],key:o=>o.mode,
   run(stage,o,api){
-   const N=o.n;let i=0,lastC=null;next();
+   const N=o.n;let i=0,lastC=null;const V=o.mode==='cat'?[]:freshList('voc',VOCAB);next();
    function next(){
     if(i>=N)return api.end();api.round(i,N);
     if(o.mode==='point'){
-      const opts=shuffle(VOCAB).slice(0,4),tg=opts[0];
-      choice(stage,{q:'הַרְאוּ לִי: '+tg[0],say:()=>speak('הַרְאוּ לִי: '+tg[0]),showLabels:false,opts:shuffle(opts).map(x=>({e:x[1],label:x[0],ok:x===tg})),after:()=>speak(tg[0])},f=>{api.score(f?1:0);i++;next()});
+      const tg=V[i%V.length],opts=[tg,...shuffle(VOCAB.filter(x=>x!==tg)).slice(0,3)];
+      choice(stage,{q:'הַרְאוּ לִי: '+tg[0],say:()=>speak('הַרְאוּ לִי: '+tg[0]),showLabels:false,opts:shuffle(opts).map(x=>({e:x[1],label:x[0],ok:x===tg})),after:()=>speak(tg[0])},f=>{used('voc',tg,f);api.score(f?1:0);i++;next()});
     } else if(o.mode==='name'){
-      const v=pick(VOCAB);let help=0;
+      const v=V[i%V.length];let help=0;
       stage.innerHTML=`<div class="pcard"><div class="pic">${v[1]}</div><p class="q">מָה זֶה?</p><div class="word" id="nW" hidden>${v[0]}</div></div>
         <div class="row center"><button class="btn" id="c1" type="button">רמז: מה זה עושה</button><button class="btn" id="c2" type="button">רמז: הצליל הראשון</button><button class="btn" id="c3" type="button">המילה</button></div>
         <p class="cue" id="cueT" hidden></p>
@@ -107,8 +107,8 @@ const ACTS={
       $('#c1').onclick=()=>{help=Math.max(help,1);cue(v[2])};
       $('#c2').onclick=()=>{help=Math.max(help,2);const f=firstPart(v[0]);cue('זה מתחיל ב… '+f+'…',f)};
       $('#c3').onclick=()=>{help=3;$('#nW').hidden=false;speak(v[0]);cue('אמרו אחריי: '+v[0],v[0])};
-      $('#nY').onclick=()=>{api.score(help?.5:1);$('#nW').hidden=false;speak(v[0]);i++;later(next,900)};
-      $('#nN').onclick=()=>{api.score(0);$('#nW').hidden=false;speak(v[0]);i++;later(next,1500)};
+      $('#nY').onclick=()=>{used('voc',v,!help);api.score(help?.5:1);$('#nW').hidden=false;speak(v[0]);i++;later(next,900)};
+      $('#nN').onclick=()=>{used('voc',v,false);api.score(0);$('#nW').hidden=false;speak(v[0]);i++;later(next,1500)};
     } else {
       const C=pick(CATS.filter(x=>x!==lastC));lastC=C;const others=shuffle(CATS.filter(x=>x!==C)),odd=Math.random()<.5;
       const opts=odd?shuffle([...shuffle(C.i).slice(0,3).map(x=>({e:x[0],label:x[1],ok:false})),(x=>({e:x[0],label:x[1],ok:true}))(pick(others[0].i))])
@@ -170,10 +170,10 @@ const ACTS={
 
  grammar:{t:'דקדוק',label:o=>({plural:'יחיד ורבים',gender:'זכר ונקבה'})[o.mode],key:o=>o.mode,
   run(stage,o,api){
-   const N=o.n;let i=0,last=null;next();
+   const N=o.n,PL=freshList('plural',PLURAL);let i=0,p=null;next();
    function next(){
-    if(i>=N)return api.end();api.round(i,N);let html,prompt,ans;
-    if(o.mode==='plural'){const p=pick(PLURAL.filter(x=>x!==last));last=p;
+    if(i>=N)return api.end();api.round(i,N);let html,prompt,ans;p=null;
+    if(o.mode==='plural'){p=PL[i%PL.length];
       prompt=`כָּאן יֵשׁ ${p[0]} ${p[3]==='f'?'אַחַת':'אֶחָד'}. וְכָאן יֵשׁ הַרְבֵּה…`;ans=p[1];
       html=`<div class="opts" style="max-width:560px"><div class="box" style="cursor:default;font-size:64px">${p[2]}</div><div class="box" style="cursor:default;font-size:30px">${p[2].repeat(5)}</div></div>
         ${p[4]?'<p class="center muted small">שימו לב: מילה שהרבים שלה לא לפי הכלל הרגיל.</p>':''}`}
@@ -187,16 +187,16 @@ const ACTS={
       <p class="center muted small">הילד משלים את המשפט בקול, והמבוגר מסמן:</p><div id="gM"></div>`;
     const say=()=>speak(prompt,slow());$('#gS').onclick=say;later(say,250);
     $('#gA').onclick=()=>{$('#gAns').hidden=false;speak(ans)};
-    marker($('#gM'),p=>{api.score(p);$('#gAns').hidden=false;if(p<1)speak(ans);i++;later(next,p===1?600:1600)});
+    marker($('#gM'),r=>{if(p)used('plural',p,r===1);api.score(r);$('#gAns').hidden=false;if(r<1)speak(ans);i++;later(next,r===1?600:1600)});
    }
   }},
 
  story:{t:'סיפור',label:o=>({seq:'סדר וסיפור',retell:'שמיעה וסיפור מחדש'})[o.mode],key:o=>o.mode,
   run(stage,o,api){
-   if(o.mode==='retell')return retellRun(stage,api,pick(STORIES));
-   const N=Math.min(o.n,4);let i=0,lastQ=null;next();
+   if(o.mode==='retell')return retellRun(stage,api,nextStory('retell'));
+   const N=Math.min(o.n,4),Q=freshList('seq',SEQS);let i=0;next();
    function next(){
-    if(i>=N)return api.end();api.round(i,N);const T=pick(SEQS.filter(x=>x!==lastQ));lastQ=T;const K=T.s.length;
+    if(i>=N)return api.end();api.round(i,N);const T=Q[i%Q.length];const K=T.s.length;
     const cards=shuffle(T.s.map((s,j)=>({s,j})));const slots=new Array(K).fill(null);let first=true,done=false;
     stage.innerHTML=`<p class="q">${T.t}: מה קרה קודם, ומה אחר כך?</p><p class="center muted small">נוגעים בתמונות לפי הסדר. כל תמונה משמיעה את המשפט שלה.</p>
       <div class="slots" id="qS"></div><div class="opts" id="qC" style="grid-template-columns:repeat(${Math.min(4,K)},minmax(0,1fr))"></div>
@@ -214,7 +214,7 @@ const ACTS={
      done=true;draw();$$('#qS .slot').forEach(b=>b.classList.add('r'));$('#qF').className='fb ok';$('#qF').textContent=pick(PRAISE);
      $('#qE').innerHTML=`<ol class="hw" style="font-size:1.2rem;display:grid;gap:4px">${T.s.map(s=>`<li>${s[0]} ${s[1]}</li>`).join('')}</ol>
        <p class="note">עכשיו הילד מספר לבד, לפי התמונות: קֹדֶם… אַחַר כָּךְ… בַּסּוֹף…</p><div class="row center"><button class="btn pri lg" id="qN" type="button">הילד סיפר. הלאה</button></div>`;
-     $('#qN').onclick=()=>{api.score(first?1:.5);i++;next()};
+     $('#qN').onclick=()=>{used('seq',T,first);api.score(first?1:.5);i++;next()};
      const me=RUN.tok;for(const s of T.s){if(RUN.tok!==me)return;await speak(s[1],{queue:true});await sleep(250)}};
    }
   }},
@@ -230,21 +230,21 @@ const ACTS={
       for(c=0;c<C;c++){api.round(c,C);$('#brT').textContent=`נשימה ${c+1} מתוך ${C}`;
         if(!await phase('שואפים באף…',1,3500))return;if(!await phase('מחזיקים רגע',1,1200))return;if(!await phase('נושפים לאט בפה…',.55,4500))return}
       api.score(1);api.end()};return}
-   const N=o.n;let i=0;next();
+   const N=o.n,FL=o.mode==='onset'?freshList('onset',ONSET):o.mode==='turtle'?freshList('fsent',FSENT).slice(0,N).sort((a,b)=>a.length-b.length):freshList('talk',QUESTIONS);let i=0;next();
    function next(){
     if(i>=N)return api.end();api.round(i,N);
-    if(o.mode==='onset'){const w=pick(ONSET);
+    if(o.mode==='onset'){const w=FL[i%FL.length];used('onset',w);
       stage.innerHTML=`<div class="pcard"><div class="word">${w}</div></div><p class="note" style="max-width:520px;margin-inline:auto">נושפים קצת אוויר, ומתחילים את המילה רך ולאט, כאילו היא מתחילה ב"הַ…" שקטה. הקול נכנס בעדינות.</p>
         <div class="row center"><button class="btn" id="fS" type="button">🔊 דוגמה</button></div><p class="center muted small">המבוגר מסמן: התחלה רכה ורגועה?</p><div id="fM"></div>`;
       $('#fS').onclick=()=>speak(w,{rate:.6});marker($('#fM'),p=>{api.score(p);i++;later(next,500)},['רך ורגוע','בערך','קשה עדיין'])}
-    else if(o.mode==='turtle'){const s=FSENT[Math.min(FSENT.length-1,Math.floor(i/Math.max(1,N/FSENT.length)))];
+    else if(o.mode==='turtle'){const s=FL[i%FL.length];used('fsent',s);
       const sy=s.split(' ').map(w=>syllables(w));
       stage.innerHTML=`<div class="pcard"><div class="pic" style="font-size:64px">🐢</div><div class="word syl" id="tS" style="font-size:clamp(26px,5vw,40px);text-align:center">${sy.map(w=>w.map(x=>`<span>${x}</span>`).join('')).join(' ')}</div></div>
         <div class="row center"><button class="btn pri" id="tGo" type="button">▶ מדברים יחד עם הצב</button><label class="row small">קצב <select id="tR" style="width:auto"><option value="900">צב 🐢</option><option value="650">רגיל</option></select></label></div>
         <p class="center muted small">כל הברה נדלקת, וקוראים או אומרים אותה בדיוק בקצב, ארוך ורך, בלי לעצור בין המילים.</p><div id="fM"></div>`;
       $('#tGo').onclick=async()=>{const me=RUN.tok,sp=$$('#tS span'),ms=Number($('#tR').value);for(const x of sp){if(RUN.tok!==me)return;sp.forEach(y=>y.classList.remove('on'));x.classList.add('on');await sleep(ms)}sp.forEach(y=>y.classList.remove('on'))};
       marker($('#fM'),p=>{api.score(p);i++;later(next,500)},['חלק ורגוע','בערך','קשה עדיין'])}
-    else{const q=pick(QUESTIONS);
+    else{const q=FL[i%FL.length];used('talk',q);
       stage.innerHTML=`<div class="pcard"><div class="pic" style="font-size:64px">💬</div><p class="q">${q}</p></div><p class="note" style="max-width:520px;margin-inline:auto">המבוגר שואל, מחכה בסבלנות ומקשיב. הילד עונה בדיבור צב: לאט, רך, עם נשימה בין משפטים.</p>
         <div class="row center"><button class="btn" id="fS" type="button">🔊 השאלה</button></div><div id="fM"></div>`;
       $('#fS').onclick=()=>speak(q,slow());later(()=>speak(q,slow()),250);marker($('#fM'),p=>{api.score(p);i++;later(next,500)},['רגוע וחלק','בערך','קשה עדיין'])}
@@ -253,21 +253,22 @@ const ACTS={
 
  social:{t:'תקשורת חברתית',label:o=>({feel:'רגשות',say:'מה אומרים?'})[o.mode],key:o=>o.mode,
   run(stage,o,api){
-   const N=o.n;let i=0,last=null;next();
+   const N=o.n,k=o.mode==='feel'?'sits':'says',L=freshList(k,o.mode==='feel'?SITS:SAYS);let i=0;next();
    function next(){
-    if(i>=N)return api.end();api.round(i,N);
-    if(o.mode==='feel'){const s=pick(SITS.filter(x=>x!==last));last=s;
+    if(i>=N)return api.end();api.round(i,N);const s=L[i%L.length];
+    if(o.mode==='feel'){
       choice(stage,{q:s[0],say:()=>speak(s[0],slow()),opts:FEEL.map(f=>({e:f[0],label:f[1],ok:s[1].includes(f[0])})),
-        after:()=>{const n=document.createElement('p');n.className='note';n.textContent='דברו יחד: למה הוא מרגיש כך? ומה אפשר לעשות או להגיד?';$('#cFb',stage).after(n)}},f=>{api.score(f?1:0);i++;later(next,1200)});}
-    else{const s=pick(SAYS.filter(x=>x!==last));last=s;const opts=shuffle(s[1].map((t,j)=>({text:t,label:t,ok:j===0})));
+        after:()=>{const n=document.createElement('p');n.className='note';n.textContent='דברו יחד: למה הוא מרגיש כך? ומה אפשר לעשות או להגיד?';$('#cFb',stage).after(n)}},f=>{used(k,s,f);api.score(f?1:0);i++;later(next,1200)});}
+    else{const opts=shuffle(s[1].map((t,j)=>({text:t,label:t,ok:j===0})));
       choice(stage,{q:s[0],cls:'txt',opts,say:()=>{const me=RUN.tok;(async()=>{await sayAll([s[0]],null,me);await sleep(300);await sayAll(opts.map(x=>x.text),$$('.opt',stage),me)})()}},
-        f=>{api.score(f?1:0);i++;later(next,400)});}
+        f=>{used(k,s,f);api.score(f?1:0);i++;later(next,400)});}
    }
   }}
 };
 /* story questions: one story, then its questions */
+const nextStory=k=>{const T=freshList(k,STORIES)[0];used(k,T);return T};
 function storyQ(stage,o,api,T){
-  T=T||pick(STORIES);let qi=0;
+  T=T||nextStory('story');let qi=0;
   stage.innerHTML=`<div class="card stack"><h3 class="hw">${T.t}</h3><p class="muted">מקשיבים טוב לסיפור, ואחר כך עונים על שאלות. הסיפור לא כתוב: מקשיבים.</p>
     <div class="row"><button class="btn pri lg" id="sH" type="button">🔊 שמיעת הסיפור</button><button class="btn lg" id="sGo" type="button">לשאלות</button></div>
     <details class="adult"><summary>למבוגר: הסיפור</summary><p class="hw" style="font-size:1.2rem">${T.x}</p></details></div><div id="sQ"></div>`;

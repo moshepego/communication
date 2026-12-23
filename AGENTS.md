@@ -25,11 +25,12 @@
 | `src/shell/ear.js`, `src/asr/worker.mjs` | ההקשבה בעברית של התוכנה למחשב: מציאת קטעי הקול, והמודל Ozen-v1. `desktop/prepare.js` מוריד את המודל לפי חתימה ואורז אותו |
 | `src/shell/voice.js`, `src/tts/` | הקריין של התוכנה למחשב. `hebrew.mjs`: מניקוד לצלילים (הטעמה, שווא נע, קמץ קטן). `lower.mjs`: הנמכת הקול. `worker.mjs`: הפעלת המודלים, שמורדים ב־`desktop/prepare.js` |
 | `src/shell/start.js` | ההפעלה. תמיד אחרון |
-| `src/speech/` | העולם "מדברים בקלות", בחלקים שמחוברים לפי הסדר: `a.html b.js c.js d.js e.js d3.js d4.js` |
+| `src/speech/` | העולם "מדברים בקלות", בחלקים שמחוברים לפי הסדר: `a.html b.js c.js d.js e.js d3.js d4.js more.js`. ב־`more.js` יש רק תוכן: מילים, סיפורים, חידות ומשפטים |
 | `src/reading/index.html` | העולם "קוראים בקלות", קובץ אחד |
 | `desktop/` | התוכנה למחשב (Electron) |
 | `tests/smoke.js` | בדיקה של כל הכלים, עם AI מדומה |
 | `tests/start.js` | ההיכרות, התוכנית לכל צורך, הטלפון, עבודה בלי אינטרנט, וניגודיות של כל המסכים בבהיר ובכהה |
+| `tests/content.js` | התוכן עצמו (ניקוד, תשובות, כפילויות), הסדר שבו הילד פוגש אותו, ומסך התרגול בטלפון |
 | `tests/practice.js` | קריאה עם הקריין, משפחות מילים, "איך זה נשמע לך?" והדף לקלינאי |
 
 קבצי ה־JS של המעטפת מחוברים לסקריפט אחד: פונקציה מקובץ אחד זמינה באחרים, ושם כפול דורס.
@@ -38,6 +39,9 @@
 - `W.speak.api`: `start(act,opt,hw)`, `say(text)` (Promise), `catalog()`, `summary(id)`, `series(id)`, `addHomework(id,item)`, `homeworkDue(id)`, `open(view)`
 - `W.read.api`: `openText({title,text,q,hard})`, `passages()`, `addReading(id,{w,a,s,text})`, `addSpell([{w,g}])`, `learned()`, `summary(id)`, `series(id)`, `open(view)`
 - מהעולם למעטפת: `HUB.event('session'|'award', data)`, `HUB.ai.check`, `HUB.open('ai/gen')`
+
+**תוכן חדש בדיבור:** מוסיפים ל־`more.js`, באותו מבנה של הרשימה, והתשובה הראשונה היא הנכונה. מי שבוחר פריטים לילד משתמש ב־`freshList(key,list)` וב־`used(key,item,right)`: קודם מה שהילד עוד לא פגש, וטעות חוזרת בפעם הבאה. נשמר ב־`S.x.seen`.
+**קטע קריאה חדש:** ב־`src/reading/index.html`, עם שלוש שאלות (`q`).
 
 **כלי חדש:** מוסיפים אותו ל־`TOOLS` (עם `grp`) ול־`TABFN` ב־`shell3.js`. אם הוא עובד גם בלי AI, גם ל־`NO_AI_OK`.
 **בקשה ל־AI:** רק דרך `aiJSON(task, schema, {images, noProf})`. היא מוסיפה את כללי התוכן (`GUIDE`) ואת פרופיל הילד, ועובדת גם בתוך Claude וגם עם מפתח אישי.
@@ -63,6 +67,10 @@ node tests/practice.js
 
 ```bash
 node tests/start.js
+```
+
+```bash
+node tests/content.js
 ```
 
 את ההקשבה בודקים בתוכנה עצמה, עם הקלטה בעברית (WAV) ומילה שנאמרת בה:

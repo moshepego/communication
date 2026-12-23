@@ -5,6 +5,12 @@ if(HUB)document.documentElement.classList.add('in-hub');
 /* ---------- helpers ---------- */
 const $=(s,r=document)=>r.querySelector(s),$$=(s,r=document)=>[...r.querySelectorAll(s)];
 const rnd=n=>Math.floor(Math.random()*n),pick=a=>a[rnd(a.length)];
+/* The order of a practice list for this child: items not met yet come first (mixed), then those met longest ago.
+   used() remembers an item; after a mistake it is forgotten, so it comes back early next time. Kept in S.x.seen. */
+const itemId=x=>{let h=5381;for(const c of JSON.stringify(Array.isArray(x)?x.slice(0,2):x&&x.id||x))h=(h*33^c.charCodeAt(0))>>>0;return h.toString(36)};
+const seenOf=k=>{const X=S.x||(S.x={}),A=X.seen||(X.seen={});return A[k]||(A[k]={})};
+function freshList(k,list){const s=seenOf(k);return shuffle(list).map(x=>[x,s[itemId(x)]||0]).sort((a,b)=>a[1]-b[1]).map(x=>x[0])}
+function used(k,x,right=true){const s=seenOf(k),i=itemId(x);if(right)s[i]=1+Math.max(0,...Object.values(s));else delete s[i]}
 const shuffle=a=>{a=a.slice();for(let i=a.length-1;i>0;i--){const j=rnd(i+1);[a[i],a[j]]=[a[j],a[i]]}return a};
 const sleep=ms=>new Promise(r=>setTimeout(r,ms));
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -223,7 +229,7 @@ const RUN={tok:0};
 const VIEWS={};
 function route(){
   const h=(location.hash||'').slice(1),v=VIEWS[h]?h:'home';
-  stopAll();$('#modalHost').innerHTML='';
+  stopAll();$('#modalHost').innerHTML='';document.body.classList.remove('playing');
   $$('.nl').forEach(a=>a.setAttribute('aria-current',a.dataset.v===v?'page':'false'));
   const m=$('#main');m.innerHTML='';VIEWS[v](m);window.scrollTo(0,0);
   const a=$('.nl[aria-current="page"]');if(a&&innerWidth<860)a.scrollIntoView({block:'nearest',inline:'center'});
@@ -238,7 +244,7 @@ function seg(host,items,cur,on){
    An exercise is run(stage, opt, api). It calls api.round(i, n) to show progress, api.score(points)
    for each item (1 right, 0.5 close or with help, 0 not yet), and api.end() when the items are over. */
 function startSession(act,opt,hwId){
-  stopAll();const A=ACTS[act];const m=$('#main');const me=RUN.tok;CUR={act,opt:opt||{}};
+  stopAll();const A=ACTS[act];const m=$('#main');const me=RUN.tok;CUR={act,opt:opt||{}};document.body.classList.add('playing');
   opt=Object.assign({n:S.set.n},opt||{});
   const label=A.label?A.label(opt):'';
   m.innerHTML=`<div class="row noprint" style="margin-bottom:14px;justify-content:space-between"><button class="btn sm" id="sBack" type="button">→ חזרה</button>

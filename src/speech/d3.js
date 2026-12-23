@@ -54,7 +54,7 @@ const RIDDLES=[
  ['🦁','אַרְיֵה',['אֲנִי חַיָּה חֲזָקָה.','יֵשׁ לִי רַעְמָה.','קוֹרְאִים לִי מֶלֶךְ הַחַיּוֹת.']]
 ];
 function riddleRun(stage,o,api){
-  const N=Math.min(o.n,10),order=shuffle(RIDDLES);let i=0;next();
+  const N=Math.min(o.n,10),order=freshList('riddle',RIDDLES);let i=0;next();
   function next(){
     if(i>=N)return api.end();api.round(i,N);const R=order[i%order.length];let shown=1;
     const opts=shuffle([R,...shuffle(RIDDLES.filter(x=>x!==R)).slice(0,3)]);
@@ -67,7 +67,7 @@ function riddleRun(stage,o,api){
     $('#rQ').innerHTML=`<div class="opts">${opts.map((x,j)=>`<button type="button" class="opt" data-j="${j}" aria-label="${esc(x[1])}"><span class="e">${x[0]}</span></button>`).join('')}</div><p class="fb" id="rFb" aria-live="polite"></p>`;
     $$('#rQ .opt').forEach(b=>b.onclick=()=>{const x=opts[Number(b.dataset.j)],fb=$('#rFb');
       if(x===R){b.classList.add('right');$$('#rQ .opt').forEach(y=>y.disabled=true);fb.className='fb ok';fb.textContent=pick(PRAISE)+' זֶה '+R[1]+'!';speak('נָכוֹן! זֶה '+R[1]);
-        api.score(first?(shown<=2?1:.5):0);i++;later(next,1800)}
+        used('riddle',R,first);api.score(first?(shown<=2?1:.5):0);i++;later(next,1800)}
       else{first=false;logMiss({label:R[1]},{label:x[1]});b.classList.add('wrong','shake');b.disabled=true;fb.className='fb no';fb.textContent=shown<3?'לֹא בְּדִיּוּק. הִנֵּה עוֹד רֶמֶז.':pick(RETRY);
         if(shown<3){shown++;draw();speak(R[2][shown-1],slow())}}});
   }
@@ -142,13 +142,13 @@ const WH=[
  ['👨‍🏫📖👦','הַמְּלַמֵּד מְסַפֵּר סִפּוּר בַּחֶדֶר, כִּי הַיְּלָדִים אוֹהֲבִים לִשְׁמֹעַ.',[['מִי מְסַפֵּר?','הַמְּלַמֵּד','אַבָּא','הַנַּהָג'],['מָה הַמְּלַמֵּד עוֹשֶׂה?','מְסַפֵּר סִפּוּר','שָׁר שִׁיר','אוֹכֵל'],['אֵיפֹה הוּא מְסַפֵּר?','בַּחֶדֶר','בַּגִּנָּה','בָּאוֹטוֹבּוּס'],['לָמָּה הוּא מְסַפֵּר?','כִּי הַיְּלָדִים אוֹהֲבִים לִשְׁמֹעַ','כִּי יוֹרֵד גֶּשֶׁם','כִּי הוּא עָיֵף']]]
 ];
 function whRun(stage,o,api){
-  const sc=shuffle(WH),items=[];sc.forEach(s=>s[2].forEach(q=>items.push([s,q])));
-  const N=Math.min(o.n,items.length);let i=0,cur=null;next();
+  const sc=freshList('wh',WH),items=[];sc.forEach(s=>s[2].forEach(q=>items.push([s,q])));
+  const N=Math.min(o.n,items.length),missed=new Set();let i=0,cur=null;next();
   function next(){
     if(i>=N)return api.end();api.round(i,N);const [s,q]=items[i];const fresh=cur!==s;cur=s;
     const opts=shuffle([{text:q[1],label:q[1],ok:true},{text:q[2],label:q[2],ok:false},{text:q[3],label:q[3],ok:false}]);
     const sayQ=()=>{const me=RUN.tok;(async()=>{if(fresh){await speak(s[1],{queue:true,rate:slow().rate});await sleep(500)}if(RUN.tok===me)speak(q[0])})()};
-    choice(stage,{q:'',cls:'txt',opts,say:sayQ},f=>{api.score(f?1:0);i++;later(next,300)});
+    choice(stage,{q:'',cls:'txt',opts,say:sayQ},f=>{if(f&&!missed.has(s))used('wh',s);else{missed.add(s);used('wh',s,false)}api.score(f?1:0);i++;later(next,300)});
     const top=document.createElement('div');top.className='pcard';top.innerHTML=`<div class="pic" style="font-size:clamp(56px,12vw,90px)">${s[0]}</div><p class="hw" style="font-size:1.3rem;text-align:center;margin:0"></p><p class="q"></p>`;
     $('.hw',top).textContent=s[1];$('.q',top).textContent=q[0];stage.prepend(top);
   }
@@ -156,16 +156,16 @@ function whRun(stage,o,api){
 
 /* ---------- grammar: building sentences ---------- */
 const ORDER=['אַבָּא קוֹרֵא סֵפֶר','הַכֶּלֶב רָץ בַּגַּן','אֲנִי אוֹכֵל תַּפּוּחַ אָדֹם','הַיֶּלֶד הוֹלֵךְ לַחֶדֶר','סַבָּא נוֹתֵן לִי סֻכָּרִיָּה','הֶחָתוּל יָשֵׁן עַל הַכִּסֵּא','אֲנַחְנוּ מַדְלִיקִים נֵרוֹת חֲנֻכָּה','הַצִּפּוֹר עָפָה לַשָּׁמַיִם','הַדָּג שׂוֹחֶה בַּיָּם הַגָּדוֹל','אַבָּא בּוֹנֶה סֻכָּה יָפָה'];
-const TENSE=[['אֶתְמוֹל אֲנִי ___ תַּפּוּחַ.','אָכַלְתִּי','אוֹכֵל','אֹכַל'],['מָחָר אֲנִי ___ לַחֶדֶר.','אֵלֵךְ','הָלַכְתִּי','הוֹלֵךְ'],['עַכְשָׁיו אֲנִי ___ מַיִם.','שׁוֹתֶה','שָׁתִיתִי','אֶשְׁתֶּה'],
- ['אֶתְמוֹל הַיֶּלֶד ___ בַּגַּן.','שִׂחֵק','מְשַׂחֵק','יְשַׂחֵק'],['מָחָר אַבָּא ___ סֵפֶר חָדָשׁ.','יִקְנֶה','קָנָה','קוֹנֶה'],['עַכְשָׁיו הַתִּינוֹק ___.','בּוֹכֶה','בָּכָה','יִבְכֶּה'],
- ['אֶתְמוֹל אֲנַחְנוּ ___ סֻכָּה.','בָּנִינוּ','בּוֹנִים','נִבְנֶה'],['מָחָר אֲנִי ___ מִכְתָּב לְסַבָּא.','אֶכְתֹּב','כָּתַבְתִּי','כּוֹתֵב']];
+const TENSE=[['אֶתְמוֹל אֲנִי ___ תַּפּוּחַ.','אָכַלְתִּי','אוֹכֵל','אֹכַל'],['מָחָר אֲנִי ___ לַחֶדֶר.','אֵלֵךְ','הָלַכְתִּי','לָלֶכֶת'],['עַכְשָׁיו אֲנִי ___ מַיִם.','שׁוֹתֶה','שָׁתִיתִי','אֶשְׁתֶּה'],
+ ['אֶתְמוֹל הַיֶּלֶד ___ בַּגַּן.','שִׂחֵק','מְשַׂחֵק','יְשַׂחֵק'],['מָחָר אַבָּא ___ סֵפֶר חָדָשׁ.','יִקְנֶה','קָנָה','לִקְנוֹת'],['עַכְשָׁיו הַתִּינוֹק ___.','בּוֹכֶה','בָּכָה','יִבְכֶּה'],
+ ['אֶתְמוֹל אֲנַחְנוּ ___ סֻכָּה.','בָּנִינוּ','בּוֹנִים','נִבְנֶה'],['מָחָר אֲנִי ___ מִכְתָּב לְסַבָּא.','אֶכְתֹּב','כָּתַבְתִּי','לִכְתֹּב']];
 const PREP=[['ball','⚽','📦','הַכַּדּוּר','הַקֻּפְסָה',[['on','עַל הַקֻּפְסָה'],['under','מִתַּחַת לַקֻּפְסָה'],['in','בְּתוֹךְ הַקֻּפְסָה'],['by','לְיַד הַקֻּפְסָה']]],
  ['cat','🐈','🪑','הֶחָתוּל','הַכִּסֵּא',[['on','עַל הַכִּסֵּא'],['under','מִתַּחַת לַכִּסֵּא'],['by','לְיַד הַכִּסֵּא']]],
  ['bird','🐦','🌳','הַצִּפּוֹר','הָעֵץ',[['on','עַל הָעֵץ'],['under','מִתַּחַת לָעֵץ'],['by','לְיַד הָעֵץ']]]];
 const POSS=[['הַסֵּפֶר שֶׁלִּי','סִפְרִי','סִפְרוֹ','סִפְרְךָ'],['הַבַּיִת שֶׁלָּנוּ','בֵּיתֵנוּ','בֵּיתִי','בֵּיתוֹ'],['הַיָּד שֶׁלּוֹ','יָדוֹ','יָדִי','יָדְךָ'],
  ['הָאָח שֶׁלִּי','אָחִי','אָחִיו','אָחִינוּ'],['הַשֵּׁם שֶׁלְּךָ','שִׁמְךָ','שְׁמִי','שְׁמוֹ'],['הַכֶּלֶב שֶׁלּוֹ','כַּלְבּוֹ','כַּלְבִּי','כַּלְבְּךָ']];
 function orderRun(stage,o,api){
-  const list=shuffle(ORDER),N=Math.min(o.n,8);let i=0;next();
+  const list=freshList('order',ORDER),N=Math.min(o.n,8);let i=0;next();
   function next(){
     if(i>=N)return api.end();api.round(i,N);const s=list[i%list.length],ws=s.split(' ');let tiles=shuffle(ws.map((w,j)=>({w,j})));
     while(ws.length>1&&tiles.every((t,j)=>t.j===j))tiles=shuffle(tiles);
@@ -179,18 +179,18 @@ function orderRun(stage,o,api){
     $('#oUndo').onclick=()=>{put.pop();draw()};draw();
     function check(){const ok=put.map(t=>t.w).join(' ')===s,fb=$('#oFb');$('#oUndo').disabled=true;$$('#oT .tl').forEach(b=>b.disabled=true);
       if(ok){fb.className='fb ok';fb.textContent=pick(PRAISE);speak(s)}else{fb.className='fb no';fb.textContent='הַמִּשְׁפָּט הוּא: '+s;speak(s,slow());logMiss({label:s},{label:put.map(t=>t.w).join(' ')})}
-      api.score(ok?1:0);i++;later(next,ok?1400:2800)}
+      used('order',s,ok);api.score(ok?1:0);i++;later(next,ok?1400:2800)}
   }
 }
-function pickRun(list,make){
-  return (stage,o,api)=>{const L=shuffle(list),N=Math.min(o.n,L.length*2);let i=0;next();
+function pickRun(k,list,make){
+  return (stage,o,api)=>{const L=freshList(k,typeof list==='function'?list():list),N=Math.min(o.n,L.length*2);let i=0;next();
     function next(){if(i>=N)return api.end();api.round(i,N);const it=L[i%L.length],c=make(it);
-      choice(stage,{q:c.q,say:()=>speak(c.say||c.q.replace('___','…'),slow()),cls:'txt',opts:shuffle(c.opts),after:()=>{if(c.done)speak(c.done)}},f=>{api.score(f?1:0);i++;later(next,400)});
+      choice(stage,{q:c.q,say:()=>speak(c.say||c.q.replace('___','…'),slow()),cls:'txt',opts:shuffle(c.opts),after:()=>{if(c.done)speak(c.done)}},f=>{used(k,it,f);api.score(f?1:0);i++;later(next,400)});
       if(c.scene){const d=document.createElement('div');d.innerHTML=c.scene;stage.prepend(d.firstChild)}}};
 }
-const tenseRun=pickRun(TENSE,t=>({q:t[0],opts:[{text:t[1],label:t[1],ok:true},{text:t[2],label:t[2],ok:false},{text:t[3],label:t[3],ok:false}],done:t[0].replace('___',t[1])}));
-const possRun=pickRun(POSS,t=>({q:t[0]+' – זֶה…',say:t[0]+'. אֵיךְ אוֹמְרִים אֶת זֶה בְּמִלָּה אַחַת?',opts:[{text:t[1],label:t[1],ok:true},{text:t[2],label:t[2],ok:false},{text:t[3],label:t[3],ok:false}],done:t[0]+': '+t[1]}));
-const prepRun=pickRun(PREP.flatMap(p=>p[5].map(x=>[p,x])),([p,x])=>({
+const tenseRun=pickRun('tense',TENSE,t=>({q:t[0],opts:[{text:t[1],label:t[1],ok:true},{text:t[2],label:t[2],ok:false},{text:t[3],label:t[3],ok:false}],done:t[0].replace('___',t[1])}));
+const possRun=pickRun('poss',POSS,t=>({q:t[0]+' – זֶה…',say:t[0]+'. אֵיךְ אוֹמְרִים אֶת זֶה בְּמִלָּה אַחַת?',opts:[{text:t[1],label:t[1],ok:true},{text:t[2],label:t[2],ok:false},{text:t[3],label:t[3],ok:false}],done:t[0]+': '+t[1]}));
+const prepRun=pickRun('prep',()=>PREP.flatMap(p=>p[5].map(x=>[p[0]+x[0],p,x])),([,p,x])=>({
   q:`אֵיפֹה ${p[3]}?`,scene:`<div class="scene sc-${x[0]}" aria-hidden="true"><span class="b">${p[2]}</span><span class="a">${p[1]}</span></div>`,
   opts:p[5].map(y=>({text:y[1],label:y[1],ok:y===x})),done:`${p[3]} ${x[1]}`}));
 
@@ -203,9 +203,9 @@ const ROLES=[
  ['☎️','בַּטֶּלֶפוֹן עִם סַבָּא',[['סַבָּא','הַלּוֹ? מִי מְדַבֵּר?','אוֹמְרִים שָׁלוֹם, וּמִי מְדַבֵּר'],['סַבָּא','אֵיךְ הָיָה הַיּוֹם בַּחֶדֶר?','מְסַפְּרִים דָּבָר אֶחָד שֶׁהָיָה'],['סַבָּא','אֵיזֶה יֹפִי! מָתַי תָּבוֹא לְבַקֵּר?','עוֹנִים, וְאוֹמְרִים לְהִתְרָאוֹת']]]
 ];
 function roleRun(stage,o,api){
-  const turns=[];shuffle(ROLES).forEach(r=>r[2].forEach(t=>turns.push([r,t])));const N=Math.min(o.n,turns.length);let i=0,vb=null;next();
+  const turns=[];freshList('role',ROLES).forEach(r=>r[2].forEach(t=>turns.push([r,t])));const N=Math.min(o.n,turns.length);let i=0,vb=null;next();
   function next(){
-    if(vb)vb.stop();if(i>=N)return api.end();api.round(i,N);const [r,t]=turns[i];
+    if(vb)vb.stop();if(i>=N)return api.end();api.round(i,N);const [r,t]=turns[i];used('role',r);
     stage.innerHTML=`<div class="pcard"><div class="pic" style="font-size:clamp(56px,12vw,88px)">${r[0]}</div><p class="small muted" style="margin:0">${esc(r[1])}</p>
       <p class="q"><span class="muted"></span> <span class="ln"></span></p><div class="row center"><button class="btn" id="roS" type="button">🔊 שמיעה שוב</button><button class="btn" id="roH" type="button">💡 רמז</button></div><p class="cue" id="roC" hidden></p></div>
       <p class="center muted small">הילד עונה במילים שלו, כאילו זה קורה באמת. המבוגר מסמן.</p><div id="roV"></div><div id="roM"></div>`;

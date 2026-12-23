@@ -184,7 +184,9 @@ details.adult{color:var(--muted);font-size:.95rem}details.adult summary{cursor:p
 table.log{width:100%;border-collapse:collapse;font-size:.92rem}
 table.log th,table.log td{border-bottom:1px solid var(--line);padding:8px 6px;text-align:start}
 table.log td.n{text-align:end;font-variant-numeric:tabular-nums}
-.toast{position:fixed;bottom:20px;left:50%;transform:translateX(-50%) translateY(30px);background:var(--ink);color:var(--bg);padding:12px 18px;border-radius:14px;opacity:0;transition:.25s;z-index:50;font-weight:600;max-width:90vw;text-align:center;pointer-events:none}
+.toast{position:fixed;bottom:20px;left:50%;transform:translateX(-50%) translateY(30px);background:var(--ink);color:var(--bg);padding:12px 18px;border-radius:14px;opacity:0;transition:.25s;z-index:50;font-weight:600;width:max-content;max-width:min(92vw,560px);text-align:center;pointer-events:none}
+@media(max-width:860px){body.playing .side{display:none}body.playing main{padding-top:12px}
+ .marks{position:sticky;bottom:0;z-index:6;padding:10px 0 12px;background:var(--bg);border-top:1px solid var(--line)}.marks .btn{flex:1 1 90px;padding-inline:8px}}
 .ttsstop{position:fixed;bottom:18px;inset-inline-start:18px;z-index:60;background:var(--ink);color:var(--bg);border:0;border-radius:999px;padding:10px 16px;font:inherit;font-weight:700;cursor:pointer;box-shadow:0 4px 14px rgba(0,0,0,.2)}.ttsstop[hidden]{display:none}
 /* new exercises */
 .tline{min-height:64px;display:flex;flex-wrap:wrap;gap:8px;justify-content:center;align-items:center;padding:12px;border:2px dashed var(--line);border-radius:18px;max-width:640px;margin-inline:auto;width:100%}

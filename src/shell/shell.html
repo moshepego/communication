@@ -140,7 +140,7 @@ textarea{min-height:90px;resize:vertical}
 .chip{border:1px solid var(--line);background:var(--surface);padding:7px 13px;border-radius:999px;cursor:pointer;font-weight:500}
 .chip[aria-pressed="true"]{background:var(--speak-soft);border-color:var(--speak);color:var(--speak-ink);font-weight:700}
 .note{background:var(--surface-2);border:1px solid var(--line);border-radius:14px;padding:12px 16px;color:var(--muted);font-size:.93rem}
-.toast{position:fixed;bottom:76px;left:50%;transform:translateX(-50%) translateY(30px);background:var(--ink);color:var(--bg);padding:12px 18px;border-radius:14px;opacity:0;transition:.25s;z-index:80;pointer-events:none;max-width:90vw}
+.toast{position:fixed;bottom:76px;left:50%;transform:translateX(-50%) translateY(30px);background:var(--ink);color:var(--bg);padding:12px 18px;border-radius:14px;opacity:0;transition:.25s;z-index:80;pointer-events:none;width:max-content;max-width:min(92vw,560px)}
 .toast.show{opacity:1;transform:translateX(-50%)}
 .vh{display:grid;gap:6px;margin-bottom:20px}.vh h1{font-size:clamp(1.6rem,3vw,2.1rem)}
 .hw{font-family:"Noto Sans Hebrew","Rubik",serif}
@@ -283,6 +283,9 @@ textarea{min-height:90px;resize:vertical}
   .doors{grid-template-columns:1fr}
   .door{min-height:220px}
   #view{padding:16px 14px 50px}
+  /* inside a world the practice needs the room: one row, with the way home, the two worlds and the child */
+  body.in-world{--top:68px}body.in-world .top{flex-wrap:nowrap}body.in-world .logo,body.in-world .ib,body.in-world .aib{display:none}
+  body.in-world .worlds{order:0;width:auto;flex:1}body.in-world .wt.home span{display:none}body.in-world .wt.home{flex:none;padding-inline:12px}body.in-world .kidb{padding:4px 8px}
   .msg{max-width:94%}
 }
 @media (max-width:420px){.wt .long{display:none}.tools4{grid-template-columns:1fr}}
