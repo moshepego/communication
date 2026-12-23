@@ -27,7 +27,8 @@ const wide=p=>p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth);
     await p.waitForFunction(()=>document.querySelector('#go').textContent.includes('יחד'),null,{timeout:40000});
     const r=await p.evaluate(()=>({n:document.querySelectorAll('#ptext .wd').length,lit:__lit}));const inOrder=r.lit.every((x,i)=>!i||x>r.lit[i-1]);
     ok(inOrder&&r.lit.length>=r.n*(words?1:.7),(words?'voice reports words':'times are estimated')+`: ${r.lit.length} of ${r.n} words lit, in order`);
-    if(words){await p.click('#go');await p.waitForTimeout(400);const on=!!await p.$('.wd.now');await p.click('#go');ok(on&&!await p.$('.wd.now')&&(await p.textContent('#go')).includes('יחד'),'stop works');
+    if(words){/* inside the page, so a slow computer cannot reach the end of the text first */
+      const on=await p.evaluate(()=>new Promise(r=>{const g=document.querySelector('#go');g.click();const t=setInterval(()=>{if(document.querySelector('.wd.now')){clearInterval(t);g.click();r(true)}},10)}));ok(on&&!await p.$('.wd.now')&&(await p.textContent('#go')).includes('יחד'),'stop works');
       await inside(p,()=>{S.flu.p5=[{d:'2026-01-01',w:20,a:90,s:60}]});await p.click('#alS [data-s="3"]');await p.click('#go');await p.waitForTimeout(700);await p.click('#go');await p.waitForSelector('#result .grade, #result .feedback');
       const t=await p.textContent('#result');ok(t.includes('לפני הקריאה עם הקריין: 20'),'before and after are compared');ok(await inside(p,()=>S.flu.p5.slice(-1)[0].al)===1,'the reading is marked as after the narrator');ok(await wide(p),'reading fits a phone')}
     await p.close()}
