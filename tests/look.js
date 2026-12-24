@@ -58,7 +58,7 @@ const PHONE={width:390,height:844},DESKTOP={width:1280,height:800};
     const s=await world(p,'speak');await s.click('#sBack');await p.waitForTimeout(200);ok(await p.isVisible('.wt.home'),'and going back brings the bars back');
     await p.evaluate(()=>W.speak.api.start('social',{mode:'feel',n:6}));await p.waitForTimeout(150);await p.evaluate(()=>go('#/'));await p.waitForTimeout(150);ok(await p.isVisible('.top'),'the home page always has them');
     await p.context().close();
-    for(const vp of [PHONE,DESKTOP]){const q=await open(vp);await q.evaluate(()=>{startStep(0)});await q.waitForTimeout(300);await q.evaluate(()=>toast('הודעה ארוכה שצריכה להיות מעל הפס של תרגול היום'));await q.waitForTimeout(350);
+    for(const vp of [PHONE,DESKTOP]){const q=await open(vp);await q.evaluate(()=>{startStep(todayOf().steps.findIndex(s=>s.w==='read'))});await q.waitForTimeout(300);await q.evaluate(()=>toast('הודעה ארוכה שצריכה להיות מעל הפס של תרגול היום'));await q.waitForTimeout(350);
       const [a,b]=await q.evaluate(()=>['#toast','#todayBar'].map(s=>{const r=document.querySelector(s).getBoundingClientRect();return [r.top,r.bottom,r.height]}));ok(b[2]>0&&a[2]>0&&a[1]<=b[0],'a message does not cover the bar of today: '+a.map(Math.round)+' / '+b.map(Math.round));await q.context().close()}
     const d=await open(DESKTOP);const r=await d.evaluate(()=>{const r=document.querySelector('.top').getBoundingClientRect();return [r.right,r.height,r.width]});ok(r[0]===1280&&r[1]===800&&r[2]<100,'on a computer they are a rail on the right');await d.context().close();
   };

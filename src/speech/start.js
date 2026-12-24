@@ -1,3 +1,4 @@
+/*SHARED*/
 
 /* ---------- start: always last. The shell asks for the child's data as soon as this world registers ---------- */
 loadLocal();hubSync();loadVoices();renderWho();route();initCloud();initTTS();

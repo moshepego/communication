@@ -122,7 +122,7 @@ function memoryRun(stage,o,api){
     $('#mGo').onclick=async e=>{e.currentTarget.disabled=true;const me=RUN.tok;hush();
       for(const w of seq){if(RUN.tok!==me)return;await speak(w[0],{queue:true,rate:slow().rate});await sleep(550)}
       if(RUN.tok!==me)return;$('#mG').hidden=false};
-    $$('#mG .opt').forEach(b=>b.onclick=()=>{if(bad)return;const x=grid[Number(b.dataset.j)],fb=$('#mFb');
+    $$('#mG .opt').forEach(b=>b.onclick=()=>{if(bad||pos===seq.length)return;const x=grid[Number(b.dataset.j)],fb=$('#mFb');
       if(x===seq[pos]){b.classList.add('right');b.disabled=true;const s=document.createElement('span');s.className='ord';s.textContent=String(pos+1);b.appendChild(s);pos++;
         if(pos===seq.length){fb.className='fb ok';fb.textContent=pick(PRAISE);api.score(1);ok2++;if(ok2>=2&&L<6){L++;ok2=0;fb.textContent+=' עכשיו ננסה עוד מילה אחת.'}i++;later(next,1500)}}
       else{bad=true;b.classList.add('wrong','shake');logMiss({label:seq[pos][0]},{label:x[0]});fb.className='fb no';fb.textContent='הַסֵּדֶר הָיָה: '+seq.map(w=>w[0]).join(', ');
@@ -333,6 +333,9 @@ INTRO.words+=' יש כאן גם חידות, תיאור דברים, ומשחקי 
 
 /* ---------- what the shell can read and ask ---------- */
 HUB_API.start=(act,opt,hw)=>{if(!ACTS[act])return;PENDING={act,opt:Object.assign({},opt),hw:hw||''};if(location.hash==='#play')route();else location.hash='#play'};
+/* is there a voice that can speak Hebrew here? a child alone needs one */
+HUB_API.voiced=()=>{if(engine()!=='dev')return true;if(!TTS.voice)loadVoices();return !!TTS.voice};
+HUB_API.stickers=id=>{const k=STORE.kids[id||STORE.cur];return k?k.st.stickers.slice():[]};
 HUB_API.homeworkDue=id=>{const k=STORE.kids[id||STORE.cur];if(!k)return [];const s=k.st,w=weekDays(),td=today();
   return s.hw.items.map(it=>{const days=new Set(s.hw.log.filter(l=>l.id===it.id&&w.includes(l.d)).map(l=>l.d));
     return {id:it.id,act:it.act,opt:JSON.parse(JSON.stringify(it.opt)),label:hwLabel(it),freq:it.freq||3,doneThisWeek:days.size,doneToday:days.has(td)}})};

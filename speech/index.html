@@ -54,6 +54,8 @@ a{color:var(--p)}
 .seg button{border:0;background:none;min-height:40px;padding:8px 18px;border-radius:999px;color:var(--on-sv);font-weight:500;cursor:pointer}
 .seg button[aria-pressed=true]{background:var(--p);color:var(--on-p)}
 input[type=text],input[type=password],input[type=number],input[type=search],select,textarea{width:100%;min-height:48px;padding:10px 14px;border:1px solid var(--ol);border-radius:10px;background:transparent;color:var(--on-s);font-size:16px}
+select{appearance:none;-webkit-appearance:none;cursor:pointer;padding-inline-end:42px;text-overflow:ellipsis;background-image:linear-gradient(45deg,transparent 50%,currentColor 50%),linear-gradient(-45deg,transparent 50%,currentColor 50%);background-size:6px 6px;background-repeat:no-repeat;background-position:right 22px top calc(50% + 1px),right 16px top calc(50% + 1px)}
+[dir=rtl] select{background-position:left 16px top calc(50% + 1px),left 22px top calc(50% + 1px)}
 select option{background:var(--s1);color:var(--on-s)}
 input:is([type=text],[type=password],[type=number],[type=search]):focus,select:focus,textarea:focus{outline:none;border-color:var(--p);box-shadow:inset 0 0 0 1px var(--p)}
 input[type=checkbox],input[type=radio],input[type=range]{accent-color:var(--p)}
@@ -61,6 +63,13 @@ input[type=checkbox],input[type=radio],input[type=range]{accent-color:var(--p)}
 .icb:hover{background:color-mix(in srgb,currentColor 10%,transparent)}
 .snack{background:var(--inv);color:var(--on-inv);border-radius:12px;box-shadow:var(--lift);font-weight:500}
 .snack button{border:0;background:none;color:var(--inv-p);font-weight:700;cursor:pointer;padding:6px 12px;border-radius:999px;pointer-events:auto}
+/* phones: a choice that takes more than one row is a row of chips, not one big grey shape; a long introduction folds to two lines (shared.js) */
+.vh p.fold{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.vh .more{justify-self:end;margin-top:-2.05em;padding:2px 14px;padding-inline-end:4px;border:0;border-radius:0;background:var(--s0);box-shadow:0 0 14px 10px var(--s0);clip-path:inset(0 -30px 0 0);color:var(--p);font-weight:500;cursor:pointer;position:relative}
+@media (max-width:600px){.seg.many{display:flex;width:auto;gap:8px;padding:0;border-radius:0;background:none}.seg.many button{border-radius:12px;padding:8px 14px;background:var(--s3)}.seg.many button[aria-pressed=true]{background:var(--p)}}
+/* the child's screen (shell9.js): no menus and no explanations for adults, in the shell and in both worlds */
+:root[data-kid] :is(.side,.top){display:none!important}:root[data-kid] :is(.app,.shell){grid-template-columns:minmax(0,1fr)!important}:root[data-kid] main .vh p{display:none}
+:root[data-kid=solo] :is(details.adult,.seg,.guide,.tip){display:none}
 @media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
 
 /* VOICE: warm and encouraging for the child, calm and exact for the adult.
@@ -179,8 +188,9 @@ textarea{min-height:90px;resize:vertical}
 .fb{min-height:1.6em;font-weight:600;text-align:center}.fb.ok{color:var(--ok)}.fb.no{color:var(--coral)}
 .q{font-family:var(--hw);font-size:clamp(20px,3.2vw,26px);font-weight:600;text-align:center}
 .marks{display:flex;gap:10px;justify-content:center;flex-wrap:wrap}.marks .btn{position:relative}
-.prog{display:flex;align-items:center;gap:10px;margin-bottom:14px}
-.prog .meter{flex:1;height:8px}
+.prog{display:flex;align-items:center;gap:12px;margin-bottom:14px}
+.prog .meter{flex:1;height:10px}
+.ptop{margin-bottom:2px}.ptop #pTxt{min-width:4.6em;text-align:end;white-space:nowrap}.pname{text-align:center;margin-bottom:12px}
 .prog i{transition:width .3s}
 details.adult{color:var(--muted);font-size:.95rem}details.adult summary{cursor:pointer;min-height:32px}
 .cue{background:var(--sun-soft);color:var(--sun-ink);border-radius:18px;padding:12px 18px;font-size:1rem;max-width:560px;margin-inline:auto;width:100%}
@@ -198,13 +208,13 @@ details.adult{color:var(--muted);font-size:.95rem}details.adult summary{cursor:p
 .sb:hover{background:color-mix(in srgb,var(--p) 8%,var(--card));border-radius:14px}.sb[aria-pressed=true]{background:var(--sc);color:var(--on-sc)}
 .sb b{font-family:var(--hw);font-size:38px;line-height:1.1;color:var(--blue)}
 .sb small{color:var(--muted);font-size:.8rem}
-.slots{display:flex;gap:10px;justify-content:center;flex-wrap:wrap}
-.slot{width:92px;height:92px;border:2px dashed var(--ol);border-radius:20px;display:grid;place-items:center;font-size:50px;background:var(--card);cursor:pointer;position:relative}
+.slots{display:flex;gap:10px;justify-content:center}
+.slot{flex:0 1 92px;min-width:0;aspect-ratio:1;padding:0;border:2px dashed var(--ol);border-radius:20px;display:grid;place-items:center;font-size:min(50px,12vw);background:var(--card);cursor:pointer;position:relative}
 .slot.full{border-style:solid;border-color:var(--blue)}.slot.r{border-color:var(--ok);background:var(--ok-soft)}.slot.w{border-color:var(--coral);background:var(--coral-soft)}
 .slot .sn{position:absolute;top:4px;inset-inline-start:8px;font-size:.8rem;font-weight:700;color:var(--muted)}
 .syl span{display:inline-block;padding:0 .08em;border-radius:8px;transition:background .2s,color .2s}
 .syl span.on{background:var(--sun);color:var(--on-y)}
-.breath{width:min(240px,70vw);aspect-ratio:1;border-radius:50%;margin:10px auto;background:var(--pc);transform:scale(.55);display:grid;place-items:center;color:var(--on-pc);font-weight:500;font-size:1.2rem;text-align:center;padding:20px}
+.breath{width:min(240px,70vw);aspect-ratio:1;border-radius:50%;margin:10px auto;background:var(--pc);transform:scale(.55);display:grid;place-items:center;color:var(--on-pc);font-weight:500;font-size:1.2rem;text-align:center;padding:20px}.breath.wait{font-size:2rem}
 .shelf{display:grid;gap:0;max-width:360px;margin-inline:auto;width:100%}
 .shelf .sh{display:flex;justify-content:center;gap:24px;min-height:110px;align-items:flex-end;border-bottom:8px solid light-dark(#c9a76d,#7a5c2c);padding-bottom:4px}
 .dot{width:72px;height:72px;border-radius:50%;display:inline-block}
@@ -230,10 +240,26 @@ table.log{width:100%;border-collapse:collapse;font-size:.92rem}
 table.log th,table.log td{border-bottom:1px solid var(--line);padding:8px 6px;text-align:start}
 table.log td.n{text-align:end;font-variant-numeric:tabular-nums}
 .toast{position:fixed;bottom:24px;left:50%;transform:translateX(-50%) translateY(30px);padding:14px 20px;opacity:0;transition:.25s;z-index:50;width:max-content;max-width:min(92vw,560px);text-align:center;pointer-events:none}
-@media(max-width:860px){body.playing main{padding-top:12px}
- .marks{position:sticky;bottom:0;z-index:6;padding:10px 0 calc(12px + env(safe-area-inset-bottom,0px));background:var(--bg)}.marks .btn{flex:1 1 90px;padding-inline:8px}}
+/* the exercise fills the screen: a thin bar on top, the question in the middle, and the adult's marks always at the bottom. --tb = room for the shell's bar of today */
+main{padding-bottom:calc(clamp(18px,3vw,36px) + var(--tb,0px))}
+body.playing main{display:flex;flex-direction:column;max-width:980px;min-height:calc(100dvh / var(--zoom));padding-block:12px calc(12px + var(--tb,0px) + env(safe-area-inset-bottom,0px))}
+body.playing #stage{flex:1;display:flex;flex-direction:column;gap:clamp(12px,2vh,20px)}
+body.playing #stage>*{flex:none;width:100%}body.playing #stage>:first-child{margin-top:auto}body.playing #stage>:last-child{margin-bottom:auto}
+body.playing #stage>.card{max-width:760px;margin-inline:auto}body.playing #stage>.btn{width:auto;align-self:center}body.playing #stage>details{max-width:760px;margin-inline:auto}
+body.playing #stage>.scene{width:220px;align-self:center}
+body.playing #stage:has(.marks)>.pcard:first-child{align-content:center;flex:0 1 auto;min-height:min(40vh,400px)}
+body.playing #stage>.marks,body.playing #stage>:has(>.marks){position:sticky;bottom:calc(-1px + var(--tb,0px));z-index:6;margin-block:auto 0;padding:10px 0 4px;background:var(--bg)}
+body.playing .pic{font-size:clamp(84px,min(30vw,21vh),190px)}body.playing .word{font-size:clamp(36px,min(11vw,8vh),68px)}
+body.playing .opt{min-height:clamp(112px,20vh,210px)}body.playing .opt.txt{min-height:clamp(68px,11vh,104px);font-size:clamp(1.25rem,3vh,1.7rem)}
+body.playing .opt .e{font-size:clamp(48px,min(17vw,11vh),104px)}body.playing .opts:has(>:nth-child(5)) .opt{min-height:clamp(100px,16vh,190px)}body.playing .opts:has(>:nth-child(5)) .e{font-size:clamp(44px,min(14vw,9vh),92px)}
+body.playing .opts:not(:has(>:nth-child(3))) .opt:not(.txt){min-height:clamp(140px,29vh,300px)}body.playing .opts:not(:has(>:nth-child(3))) .opt:not(.txt) .e{font-size:clamp(60px,min(22vw,14vh),130px)}
+body.playing #stage:has(input[type=checkbox]) .pic{font-size:clamp(60px,11vh,104px)}
+body.playing #qC .opt{padding:8px 2px}body.playing #qC .e{font-size:clamp(34px,min(13vw,10vh),92px)}
+@media (max-height:720px){body.playing #stage:has(.opts) .pcard{padding:12px;gap:4px}body.playing #stage:has(.opts) .pcard .pic{font-size:clamp(40px,8vh,64px)}body.playing #stage:has(.pcard) .opt:not(.txt){min-height:92px}body.playing #stage{gap:10px}body.playing .pcard .btn{padding-inline:12px}}
+body.playing .marks .btn{min-height:64px;font-size:1.15rem;min-width:132px}
+@media(max-width:860px){.marks .btn{flex:1 1 90px;min-width:0!important;padding-inline:8px}}
 .ttsstop{position:fixed;bottom:18px;inset-inline-start:18px;z-index:60;background:var(--inv);color:var(--on-inv);border:0;border-radius:999px;padding:12px 20px;font:inherit;font-weight:500;cursor:pointer;box-shadow:var(--lift)}.ttsstop[hidden]{display:none}
-#sBack{margin-inline-start:-12px}
+#sBack{margin-inline-start:-10px}
 /* while an exercise is on, only the exercise is on the screen */
 body.playing .side{display:none}body.playing .app{grid-template-columns:minmax(0,1fr)}body.playing main{margin-inline:auto}
 /* new exercises */
@@ -258,6 +284,7 @@ body.playing .side{display:none}body.playing .app{grid-template-columns:minmax(0
 .toast.show{opacity:1;transform:translateX(-50%)}
 .modal{position:fixed;inset:0;background:rgba(0,0,0,.4);display:grid;place-items:center;z-index:40;padding:16px}
 .modal .card{max-width:480px;width:100%;border-radius:28px;box-shadow:var(--lift)}.modal .who{background:var(--card2)}
+.nxs{justify-items:center;gap:6px;width:100%}.nxs .btn{min-width:min(280px,100%)}
 .stkpop{font-size:110px;animation:pop .6s ease-out}
 /* what was hard */
 .hardl{display:grid;gap:10px;justify-items:center;background:var(--ycl);color:var(--sun-ink);border-radius:20px;padding:16px 18px;width:100%}.hardl .chips{justify-content:center}
@@ -425,7 +452,7 @@ function speak(text,o={}){
   return devSpeak(t,o);
 }
 const hush=()=>{try{speechSynthesis.cancel()}catch(e){}if(OWN())OWN().stop();if(TTS.c&&TTS.state!=='idle')TTS.c.stop().catch(()=>{})};
-function warnVoice(){if(TTS.warned)return;TTS.warned=true;toast('לא נמצא קול עברי במכשיר. המבוגר יכול להקריא במקום, לבחור קול אחר בהגדרות, או להתקין קול עברי במכשיר.',5000)}
+function warnVoice(){if(TTS.warned||soloKid())return;TTS.warned=true;toast('לא נמצא קול עברי במכשיר. המבוגר יכול להקריא במקום, לבחור קול אחר בהגדרות, או להתקין קול עברי במכשיר.',5000)}
 
 /* ---------- data ----------
    Each child: profile + st (state). With the Claude viewer signed in, the list is kept in the person's
@@ -512,8 +539,11 @@ const acc=key=>{const s=S.stats[key];return s&&s.t?Math.round(100*s.c/s.t):null}
 /* a finished session: log it, mark homework, give a sticker */
 /* what the child mixed up: kept for the error-pattern check */
 let CUR={act:'',opt:{}};
-function logMiss(want,got){hard(want&&(want.label||want.text));try{const L=x=>String((x&&(x.label||x.text))||'').replace(/<[^>]+>/g,'').slice(0,60);
-  S.errs.push({d:today(),a:CUR.act,m:(CUR.opt&&CUR.opt.mode)||(CUR.opt&&CUR.opt.kind)||'',t:L(want),g:L(got)});if(S.errs.length>300)S.errs=S.errs.slice(-300);save()}catch(e){}}
+/* on the child's screen, with no adult near (the shell marks the page) */
+const soloKid=()=>document.documentElement.dataset.kid==='solo';
+const KID_END='עֲבוֹדָה טוֹבָה! יֵשׁ מַדְבֵּקָה חֲדָשָׁה!';
+function logMiss(want,got){hard(want&&(want.hard||want.label||want.text));try{const L=x=>String((x&&(x.label||x.text))||'').replace(/<[^>]+>/g,'').slice(0,60);
+  S.errs.push({d:today(),a:CUR.act,m:(CUR.opt&&CUR.opt.mode)||(CUR.opt&&CUR.opt.kind)||'',t:(want&&want.hard?want.hard+': ':'')+L(want),g:L(got)});if(S.errs.length>300)S.errs=S.errs.slice(-300);save()}catch(e){}}
 function logSession(act,tgtKey,label,c,t,hwId){
   const pct=t?Math.round(100*c/t):100;
   S.sess.push({d:today(),ts:Date.now(),a:act,k:tgtKey||'',l:label||'',c:Math.round(c*10)/10,t,p:pct,hw:hwId||''});
@@ -558,7 +588,7 @@ document.addEventListener('keydown',e=>{
   if(!document.body.classList.contains('playing'))return;
   if(/^[1-9]$/.test(e.key)){const m=all('.marks button');press((m.length?m:all('.opt,.tl,.box'))[Number(e.key)-1])}
   else if(e.code==='KeyH')press(all('button').find(b=>b.textContent.includes('')));
-  else if(e.key==='Enter'&&e.target.tagName!=='BUTTON'&&e.target.tagName!=='A')press($('#again')||all('.btn.pri')[0]);
+  else if(e.key==='Enter'&&e.target.tagName!=='BUTTON'&&e.target.tagName!=='A')press($('#nextS')||$('#again')||all('.btn.pri')[0]);
 });
 
 /* ---------- session runner ----------
@@ -568,11 +598,10 @@ function startSession(act,opt,hwId){
   stopAll();const A=ACTS[act];const m=$('#main');const me=RUN.tok;CUR={act,opt:opt||{}};RUN.hard=[];document.body.classList.add('playing');if(HUB&&HUB.playing)HUB.playing();window.scrollTo(0,0);
   opt=Object.assign({n:S.set.n},opt||{});
   const label=A.label?A.label(opt):'';
-  m.innerHTML=`<div class="row noprint" style="margin-bottom:14px;justify-content:space-between"><button class="btn ghost sm" id="sBack" type="button"> חזרה</button>
-    <span class="muted small">${hwId?'שיעורי בית · ':''}${esc(A.t)}${label?' · '+esc(label):''}</span></div>
-    <div class="prog"><span class="small muted" id="pTxt"></span><div class="meter"><i id="pBar" style="width:0"></i></div></div>
+  m.innerHTML=`<div class="prog ptop noprint"><button class="icb" id="sBack" type="button" aria-label="חזרה" title="חזרה"></button><div class="meter"><i id="pBar" style="width:0"></i></div><span class="small muted" id="pTxt"></span></div>
+    <p class="muted small pname">${hwId?'שיעורי בית · ':''}${esc(A.t)}${label?' · '+esc(label):''}</p>
     <section class="stack" id="stage"></section>`;
-  $('#sBack').onclick=()=>{stopAll();if(hwId)location.hash='#home';route()};
+  $('#sBack').onclick=()=>{if(HUB&&HUB.leave&&HUB.leave())return;stopAll();if(hwId)location.hash='#home';route()};
   let c=0,t=0;
   const api={
     round(i,n){$('#pTxt').textContent=`${i+1} מתוך ${n}`;$('#pBar').style.width=(100*i/n)+'%'},
@@ -583,19 +612,24 @@ function startSession(act,opt,hwId){
   };
   A.run($('#stage'),opt,api);
   function summary(r){
-    const st=$('#stage');const good=r.pct>=80;
+    const st=$('#stage');const good=r.pct>=80,solo=soloKid(); /* a child alone: short pointed words, said aloud, and no percent */
     const extra=A.after?A.after(opt,r):'',H=RUN.hard||[],only=H.filter(h=>h.raw).map(h=>h.raw);RUN.hard=null;
     st.innerHTML=`<div class="card center stack" style="justify-items:center">
-      <div class="stkpop" aria-hidden="true">${r.st}</div><h2>${good?pick(PRAISE):'עבודה טובה!'} קיבלת מדבקה</h2>
-      ${t?`<p class="muted">${Math.round(c*10)/10} מתוך ${t} · ${r.pct}%</p>`:''}
-      ${extra}
-      ${H.length?`<div class="hardl"><b>${H.length===1?'זה היה קשה, כדאי לחזור עליו:':'אלה היו קשים, כדאי לחזור עליהם:'}</b><div class="chips">${H.map((h,j)=>`<button type="button" class="hc" data-h="${j}" aria-label="${esc(h.t)}, לשמיעה">${esc(h.t)}</button>`).join('')}</div>
+      <div class="stkpop" aria-hidden="true">${r.st}</div><h2 class="${solo?'hw':''}">${solo?KID_END:(good?pick(PRAISE):'עבודה טובה!')+' קיבלת מדבקה'}</h2>
+      ${t&&!solo?`<p class="muted">${Math.round(c*10)/10} מתוך ${t} · ${r.pct}%</p>`:''}
+      ${solo?'':extra}
+      ${H.length&&!solo?`<div class="hardl"><b>${H.length===1?'זה היה קשה, כדאי לחזור עליו:':'אלה היו קשים, כדאי לחזור עליהם:'}</b><div class="chips">${H.map((h,j)=>`<button type="button" class="hc" data-h="${j}" aria-label="${esc(h.t)}, לשמיעה">${esc(h.t)}</button>`).join('')}</div>
         ${only.length?'<button class="btn sm" id="onlyH" type="button" style="color:inherit;border-color:currentColor"> סבב קצר רק עם אלה</button>':''}</div>`:''}
-      <div class="row center"><button class="btn pri lg" id="again" type="button">עוד סבב</button><button class="btn lg" id="home2" type="button">${hwId?'לשיעורי הבית':'חזרה'}</button></div></div>`;
+      <div class="row center" id="nx"><button class="btn pri lg" id="again" type="button">${solo?'עוֹד פַּעַם':'עוד סבב'}</button><button class="btn lg" id="home2" type="button">${solo?'חֲזָרָה':hwId?'לשיעורי הבית':'חזרה'}</button></div></div>`;
+    /* a plan is on (today's practice, the coach): the way to its next step comes first. The shell hears of this session a moment from now */
+    later(()=>{const n=HUB&&HUB.next?HUB.next():null,bx=$('#nx');if(!n||!bx)return;
+      bx.insertAdjacentHTML('beforebegin',`<div class="stack nxs"><button class="btn pri lg" id="nextS" type="button">${n.end?' ':''}<span></span>${n.end?'':' '}</button>${n.t?'<p class="small muted"></p>':''}</div>`);
+      $('#nextS span').textContent=n.b;if(n.t)$('.nxs p').textContent=n.t;$('#nextS').onclick=n.go;$('#again').className='btn sm ghost';$('#home2').className='btn sm ghost'},40);
+    if(solo)later(()=>speak(KID_END),250);
     $$('[data-h]',st).forEach(b=>b.onclick=()=>speak(H[Number(b.dataset.h)].t));
     if($('#onlyH'))$('#onlyH').onclick=()=>startSession(act,Object.assign({},opt,{only,n:Math.min(10,Math.max(4,only.length*2))}));
     $('#again').onclick=()=>{const o=Object.assign({},opt);if(o.only){delete o.only;o.n=S.set.n}startSession(act,o,hwId)};
-    $('#home2').onclick=()=>{if(hwId){location.hash='#home';route()}else route()};
+    $('#home2').onclick=()=>{if(HUB&&HUB.leave&&HUB.leave())return;if(hwId){location.hash='#home';route()}else route()};
   }
 }
 /* tap the right picture / answer; calls back with whether it was right the first time */
@@ -878,7 +912,7 @@ const ACTS={
     } else if(o.mode==='same'){
       const same=Math.random()<.4,w2=same?tg:ab[1];
       const say=async()=>{hush();await speak(tg[0],{queue:true,rate:slow().rate});await sleep(600);await speak(w2[0],{queue:true,rate:slow().rate})};
-      choice(stage,{q:'שתי מילים: הן אותו דבר, או שונות?',say,cls:'txt',opts:[{text:'🟰 אותו דבר',label:'אותו דבר',ok:same},{text:'≠ שונות',label:'שונות',ok:!same}],
+      choice(stage,{q:'שתי מילים: הן אותו דבר, או שונות?',say,cls:'txt',opts:[{text:'🟰 אותו דבר',label:'אותו דבר',hard:tg[0]+' – '+w2[0],ok:same},{text:'≠ שונות',label:'שונות',hard:tg[0]+' – '+w2[0],ok:!same}],
         after:()=>{$('#cFb',stage).textContent+=` (${tg[0]} – ${w2[0]})`}},f=>{api.score(f?1:0);i++;later(next,400)});
     } else {
       stage.innerHTML=`<p class="q">הילד בוחר בשקט את אחת התמונות, ואומר את המילה בקול.</p><p class="center muted">המבוגר מקיש על התמונה שהוא שמע.</p>
@@ -1013,10 +1047,10 @@ const ACTS={
      $$('#qS .slot').forEach(b=>b.onclick=()=>{if(done)return;const j=Number(b.dataset.j);if(slots[j]){slots[j]=null;draw()}});
     }
     $('#qK').onclick=async()=>{const wrong=slots.map((c,j)=>c.j!==j);
-     if(wrong.some(Boolean)){first=false;$('#qF').className='fb no';$('#qF').textContent='עוד לא. התמונות באדום לא במקומן: מקישים עליהן כדי להוציא.';draw();$$('#qS .slot').forEach((b,j)=>{if(wrong[j])b.classList.add('w')});return}
+     if(wrong.some(Boolean)){first=false;$('#qF').className='fb no';$('#qF').textContent='עוד לא. התמונות באדום לא במקומן: מקישים עליהן כדי להוציא.';speak('עוֹד לֹא. נוֹגְעִים בַּתְּמוּנוֹת הָאֲדֻמּוֹת, וּמְנַסִּים שׁוּב.');draw();$$('#qS .slot').forEach((b,j)=>{if(wrong[j])b.classList.add('w')});return}
      done=true;draw();$$('#qS .slot').forEach(b=>b.classList.add('r'));$('#qF').className='fb ok';$('#qF').textContent=pick(PRAISE);
      $('#qE').innerHTML=`<ol class="hw" style="font-size:1.2rem;display:grid;gap:4px">${T.s.map(s=>`<li>${s[0]} ${s[1]}</li>`).join('')}</ol>
-       <p class="note">עכשיו הילד מספר לבד, לפי התמונות: קֹדֶם… אַחַר כָּךְ… בַּסּוֹף…</p><div class="row center"><button class="btn pri lg" id="qN" type="button">הילד סיפר. הלאה</button></div>`;
+       ${soloKid()?'':'<p class="note">עכשיו הילד מספר לבד, לפי התמונות: קֹדֶם… אַחַר כָּךְ… בַּסּוֹף…</p>'}<div class="row center"><button class="btn pri lg" id="qN" type="button">${soloKid()?'<span class="hw">הָלְאָה</span> ':'הילד סיפר. הלאה'}</button></div>`;
      $('#qN').onclick=()=>{used('seq',T,first);api.score(first?1:.5);i++;next()};
      const me=RUN.tok;for(const s of T.s){if(RUN.tok!==me)return;await speak(s[1],{queue:true});await sleep(250)}};
    }
@@ -1026,9 +1060,9 @@ const ACTS={
   run(stage,o,api){
    if(o.mode==='breath'){
     const C=5;let c=0;api.round(0,C);
-    stage.innerHTML=`<p class="q">נושמים לאט, ביחד עם העיגול.</p><div class="breath" id="br">מוכנים?</div><p class="center muted" id="brT"></p>
+    stage.innerHTML=`<p class="q">נושמים לאט, ביחד עם העיגול.</p><div class="breath wait" id="br">מוכנים?</div><p class="center muted" id="brT"></p>
       <div class="row center"><button class="btn pri lg" id="brGo" type="button">להתחיל</button></div>`;
-    $('#brGo').onclick=async e=>{e.currentTarget.hidden=true;const b=$('#br'),me=RUN.tok;
+    $('#brGo').onclick=async e=>{e.currentTarget.hidden=true;const b=$('#br'),me=RUN.tok;b.classList.remove('wait');
       const phase=async(txt,scale,ms)=>{if(RUN.tok!==me)return false;b.textContent=txt;b.style.transition=`transform ${ms}ms ease-in-out`;b.style.transform=`scale(${scale})`;await sleep(ms);return RUN.tok===me};
       for(c=0;c<C;c++){api.round(c,C);$('#brT').textContent=`נשימה ${c+1} מתוך ${C}`;
         if(!await phase('שואפים באף…',1,3500))return;if(!await phase('מחזיקים רגע',1,1200))return;if(!await phase('נושפים לאט בפה…',.55,4500))return}
@@ -1679,7 +1713,7 @@ function memoryRun(stage,o,api){
     $('#mGo').onclick=async e=>{e.currentTarget.disabled=true;const me=RUN.tok;hush();
       for(const w of seq){if(RUN.tok!==me)return;await speak(w[0],{queue:true,rate:slow().rate});await sleep(550)}
       if(RUN.tok!==me)return;$('#mG').hidden=false};
-    $$('#mG .opt').forEach(b=>b.onclick=()=>{if(bad)return;const x=grid[Number(b.dataset.j)],fb=$('#mFb');
+    $$('#mG .opt').forEach(b=>b.onclick=()=>{if(bad||pos===seq.length)return;const x=grid[Number(b.dataset.j)],fb=$('#mFb');
       if(x===seq[pos]){b.classList.add('right');b.disabled=true;const s=document.createElement('span');s.className='ord';s.textContent=String(pos+1);b.appendChild(s);pos++;
         if(pos===seq.length){fb.className='fb ok';fb.textContent=pick(PRAISE);api.score(1);ok2++;if(ok2>=2&&L<6){L++;ok2=0;fb.textContent+=' עכשיו ננסה עוד מילה אחת.'}i++;later(next,1500)}}
       else{bad=true;b.classList.add('wrong','shake');logMiss({label:seq[pos][0]},{label:x[0]});fb.className='fb no';fb.textContent='הַסֵּדֶר הָיָה: '+seq.map(w=>w[0]).join(', ');
@@ -1890,6 +1924,9 @@ INTRO.words+=' יש כאן גם חידות, תיאור דברים, ומשחקי 
 
 /* ---------- what the shell can read and ask ---------- */
 HUB_API.start=(act,opt,hw)=>{if(!ACTS[act])return;PENDING={act,opt:Object.assign({},opt),hw:hw||''};if(location.hash==='#play')route();else location.hash='#play'};
+/* is there a voice that can speak Hebrew here? a child alone needs one */
+HUB_API.voiced=()=>{if(engine()!=='dev')return true;if(!TTS.voice)loadVoices();return !!TTS.voice};
+HUB_API.stickers=id=>{const k=STORE.kids[id||STORE.cur];return k?k.st.stickers.slice():[]};
 HUB_API.homeworkDue=id=>{const k=STORE.kids[id||STORE.cur];if(!k)return [];const s=k.st,w=weekDays(),td=today();
   return s.hw.items.map(it=>{const days=new Set(s.hw.log.filter(l=>l.id===it.id&&w.includes(l.d)).map(l=>l.d));
     return {id:it.id,act:it.act,opt:JSON.parse(JSON.stringify(it.opt)),label:hwLabel(it),freq:it.freq||3,doneThisWeek:days.size,doneToday:days.has(td)}})};
@@ -2134,6 +2171,17 @@ KEEP.push(['כִּנּוֹר','🎻','כְּלִי נְגִינָה עִם מֵ�
  ['תְּמָנוּן','🐙','חַיָּה בַּיָּם עִם שְׁמוֹנֶה זְרוֹעוֹת'],['שׁוּעָל','🦊','חַיָּה חֲכָמָה עִם זָנָב עָבֶה'],['מַדְחֹם','🌡️','מוֹדֵד אִם חַם אוֹ קַר'],['מַסּוֹר','🪚','מְנַסְּרִים בּוֹ עֵץ'],
  ['בֹּרֶג','🔩','מַבְרִיגִים אוֹתוֹ כְּדֵי לְחַבֵּר דְּבָרִים'],['אַרְמוֹן','🏰','בַּיִת גָּדוֹל שֶׁל מֶלֶךְ'],['כֶּתֶר','👑','הַמֶּלֶךְ חוֹבֵשׁ אוֹתוֹ עַל הָרֹאשׁ'],['אִי','🏝️','אֲדָמָה קְטַנָּה בְּאֶמְצַע הַיָּם'],
  ['שַׁבְּלוּל','🐌','זוֹחֵל לְאַט, וּבֵיתוֹ עַל גַּבּוֹ'],['פַּעֲמוֹן','🔔','מְצַלְצְלִים בּוֹ'],['חָבִית','🛢️','כְּלִי גָּדוֹל וְעָגֹל לְנוֹזְלִים']);
+/* the same small helpers for the shell and both worlds: build.py puts this file where a page says SHARED.
+   On a phone the exercise comes first: a long introduction folds to two lines, and a choice of many becomes chips. */
+function tidyPhone(){
+  document.querySelectorAll('.seg:not([data-n])').forEach(s=>{const n=s.querySelectorAll('button').length;if(!n)return;s.dataset.n=n;s.classList.toggle('many',n>3||(s.firstElementChild&&s.lastElementChild.offsetTop>s.firstElementChild.offsetTop+8))});
+  const p=document.querySelector('.vh p:not([data-f])');if(!p||!p.offsetHeight)return;p.dataset.f='1';
+  if(innerWidth>600||p.offsetHeight<parseFloat(getComputedStyle(p).lineHeight)*2.6)return;
+  p.classList.add('fold');const b=document.createElement('button');b.type='button';b.className='more';b.textContent='עוד';b.setAttribute('aria-label','לקרוא את כל ההסבר');p.after(b);
+  b.onclick=()=>{p.classList.remove('fold');b.remove()};
+}
+new MutationObserver(tidyPhone).observe(document.querySelector('#view')||document.querySelector('#main'),{childList:true,subtree:true});
+
 
 /* ---------- start: always last. The shell asks for the child's data as soon as this world registers ---------- */
 loadLocal();hubSync();loadVoices();renderWho();route();initCloud();initTTS();

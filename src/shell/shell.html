@@ -122,9 +122,9 @@ a.kchip{padding-inline:18px;color:var(--p)}
 .label{font-weight:500;font-size:.94rem}
 textarea{min-height:90px;resize:vertical}
 .chips{display:flex;flex-wrap:wrap;gap:8px}
-.note{background:var(--surface-2);border-radius:16px;padding:12px 18px;color:var(--muted);font-size:.93rem}
+.note{background:var(--surface-2);border-radius:16px;padding:12px 18px;color:var(--muted);font-size:.93rem}.note.warn{background:var(--yc);color:var(--on-yc)}
 .toast{position:fixed;bottom:calc(var(--bot) + 24px);left:50%;transform:translateX(-50%) translateY(30px);display:flex;align-items:center;gap:8px;padding:14px 20px;opacity:0;visibility:hidden;transition:.25s;z-index:80;pointer-events:none;width:max-content;max-width:min(92vw,560px)}
-.toast.show{opacity:1;visibility:visible;transform:translateX(-50%)}
+:root[data-kid] .toast{top:14px!important;bottom:auto!important}.toast.show{opacity:1;visibility:visible;transform:translateX(-50%)}
 .vh{display:grid;gap:6px;margin:6px 4px 22px}.vh h1{font-size:clamp(1.7rem,3.2vw,2.25rem);font-weight:400}.vh p{margin:0}
 .hw{font-family:var(--hwf)}
 .big{font-size:1.45rem;line-height:1.9}
@@ -140,7 +140,7 @@ textarea{min-height:90px;resize:vertical}
 .sets h3{flex-basis:100%;font-size:1.04rem}
 
 /* ---------- AI studio ---------- */
-.tpick{display:none;gap:6px;margin-bottom:14px}.tpick select{font-size:1.1rem;font-weight:500;min-height:56px;background:var(--surface)}
+.tpick{display:none;gap:6px;margin-bottom:14px}.tpick select{font-size:1.1rem;font-weight:500;min-height:56px;background-color:var(--surface)}
 .studio>div{min-width:0}
 .meet{margin-bottom:22px;background:var(--pcl);color:var(--on-pc)}.meet .muted{color:inherit}.meet .chip{color:inherit;border-color:color-mix(in srgb,currentColor 45%,transparent)}.meet .chip[aria-pressed=true]{background:var(--p);color:var(--on-p)}.meet input,.meet select{background:var(--surface)!important;color:var(--ink)}.meet .btn:not(.ai){color:inherit;border-color:currentColor}.inst{margin-top:20px}.ngrp{display:grid;gap:6px;margin-top:8px}.ngrp[hidden]{display:none}.nsnd{padding:12px 14px;border-radius:16px;background:var(--surface-2);color:var(--ink)}.meet .nsnd .chip{color:var(--muted)}.meet .nsnd .chip[aria-pressed=true]{color:var(--on-p)}.nsnd .chip{min-width:46px;justify-content:center}.chips2{display:flex;flex-wrap:wrap;gap:8px}
 .studio{display:grid;grid-template-columns:240px 1fr;gap:20px;align-items:start}
@@ -167,7 +167,8 @@ textarea{min-height:90px;resize:vertical}
 .msg.ai{justify-self:end;background:var(--surface-2);border-end-end-radius:6px}
 .msg p{margin:0 0 8px}.msg p:last-child{margin:0}.msg ul,.msg ol{margin:4px 0 8px;padding-inline-start:20px}
 .composer{display:flex;gap:10px;align-items:flex-end;position:sticky;bottom:calc(var(--bot) + 12px);background:var(--s3);border-radius:28px;padding:8px}
-.composer textarea{border:0;box-shadow:none!important;min-height:48px;max-height:180px;padding-inline:16px}
+.composer input{border:0!important;box-shadow:none!important;background:none;padding-inline:16px}.composer .btn{min-height:48px}.chat:empty{min-height:0}
+.composer textarea{border:0;box-shadow:none!important;resize:none;min-height:48px;max-height:180px;padding-inline:16px}
 .plan{display:grid;gap:10px}
 .pi{display:flex;gap:12px;align-items:flex-start;justify-content:space-between;padding:14px 16px;border-radius:16px;background:var(--surface-2)}
 .pi .w{font-size:.75rem;font-weight:500;padding:2px 10px;border-radius:999px;margin-inline-end:6px}
@@ -209,7 +210,7 @@ textarea{min-height:90px;resize:vertical}
 .tbar{position:fixed;bottom:calc(var(--bot) + 14px);left:14px;z-index:50;display:flex;align-items:center;gap:10px;padding:8px 10px 8px 14px;border-radius:999px;
   background:var(--s3);box-shadow:var(--lift);max-width:min(560px,calc(100vw - 28px));font-size:.92rem}
 @media (max-width:760px){.tbar{left:8px;right:8px;bottom:calc(var(--bot) + 8px);max-width:none;border-radius:28px}}
-.tbar .tb-t{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0}
+.tbar .tb-t{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0}.tbar .grow{flex:1}.tbar .btn{white-space:nowrap;flex:none}
 .dots{display:flex;gap:4px;flex:none}.dots i{width:9px;height:9px;border-radius:50%;background:var(--ol)}.dots i.d{background:var(--ok)}.dots i.c{box-shadow:0 0 0 2px var(--speak-2)}
 /* ---------- progress ---------- */
 .tiles{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:12px;margin-bottom:16px}
@@ -280,7 +281,32 @@ textarea{min-height:90px;resize:vertical}
   /* while an exercise is on, it has the whole screen */
   body.playing.in-world{--top:0px;--bot:0px}body.playing.in-world .top{display:none}
   .msg{max-width:94%}
+  .wideonly,.tpick .label{display:none}.tpick{margin-bottom:10px}.vh{margin:4px 4px 14px}
+  .cls thead{display:none}.cls tr{display:grid;grid-template-columns:1fr 1fr;gap:4px 14px;padding:14px 0;border-bottom:1px solid var(--line)}.cls td{border:0!important;padding:0!important}.cls td:first-child{grid-column:1/-1;font-size:1.08rem}.cls td[data-l]::before{content:attr(data-l) ": ";color:var(--muted);font-size:.88rem}
 }
+/* while an exercise is on, today's bar steps aside: the end of the exercise leads to the next step */
+body.playing.in-world #todayBar{display:none}
+
+/* ---------- the child's screen (shell9.js) ---------- */
+:root[data-kid]{--rail:0px;--top:0px;--bot:0px}
+:root[data-kid] #view{max-width:640px;padding:0 18px}
+.hand{display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:16px}.hand .card{align-content:start;justify-items:start}.hand .btn{margin-top:auto}.hand p{margin:0}
+.hand .hi{font-size:54px;line-height:1.1}.hand .btn{align-self:end}
+.hlist{list-style:none;margin:0 0 6px;padding:0;display:grid;gap:8px;color:var(--muted)}.hlist li{display:flex;gap:10px;align-items:baseline}
+.kid{min-height:calc(100dvh / var(--zoom));display:flex;flex-direction:column;gap:18px;padding:64px 0 calc(18px + env(safe-area-inset-bottom,0px));position:relative}
+.klock,.kback{position:absolute;top:12px;inset-inline-end:0}.klock{color:var(--muted)}.kback{inset-inline:0 auto}
+.khead{display:flex;align-items:center;gap:18px}.khead h1{font-size:clamp(1.9rem,8vw,2.6rem);font-weight:600}.khead p{margin:4px 0 0;font-size:1.3rem;color:var(--muted)}
+.kava{border:0;cursor:pointer;width:88px;height:88px;font-size:54px;flex:none}
+.kpath{list-style:none;margin:0;padding:0;display:grid;gap:12px}
+.kstep{display:flex;align-items:center;gap:16px;width:100%;min-height:92px;padding:12px 20px;border:3px solid transparent;border-radius:28px;background:var(--surface);color:var(--ink);cursor:pointer;text-align:start;transition:border-radius .15s}.kstep:active{border-radius:18px}
+.kstep .ke{font-size:46px;line-height:1.1;width:58px;text-align:center;flex:none}.kstep b{flex:1;font-size:clamp(1.3rem,5.6vw,1.6rem);font-weight:600}
+.kstep .kn{width:44px;height:44px;border-radius:50%;display:grid;place-items:center;flex:none;background:var(--s3);font-weight:600;font-size:1.15rem}
+.kstep.now{background:var(--pcl);color:var(--on-pc);border-color:var(--p)}.kstep.now .kn{background:var(--p);color:var(--on-p)}
+.kstep.done{background:var(--gcl);color:var(--on-gc)}.kstep.done .kn{background:var(--g);color:var(--on-g)}
+.kstk{background:var(--ycl);color:var(--on-yc);border-radius:28px;padding:16px 20px;display:grid;gap:8px;font-size:1.15rem}.kstk div{display:flex;flex-wrap:wrap;gap:6px;font-size:34px;line-height:1.2}
+.kgo{margin-top:auto;min-height:76px;font-size:1.6rem!important;font-weight:600;width:100%;position:sticky;bottom:14px}
+.kmid{margin:auto 0;display:grid;justify-items:center;gap:14px;text-align:center}.kpic{font-size:clamp(110px,34vw,170px);line-height:1.1}.kmid h1{font-size:clamp(2rem,9vw,2.8rem);font-weight:600}.khow{font-size:clamp(1.35rem,5.6vw,1.7rem);line-height:1.6;margin:0;max-width:22ch}
+.kgate{margin:auto 0;width:100%}.kgate .err{margin:0;color:var(--e);font-weight:500;min-height:1.5em}
 
 /* third round: grouped tools and the advanced AI tools */
 .tabs{max-height:calc(100vh - 32px);overflow:auto;gap:2px}

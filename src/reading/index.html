@@ -85,7 +85,7 @@ p{margin:0}
 .side-foot{margin-top:auto;font-size:.85rem;color:var(--muted);display:flex;align-items:center;gap:8px;padding:10px}
 .dot{width:8px;height:8px;border-radius:50%;background:var(--muted);flex:none}
 .dot.cloud{background:var(--ok)} .dot.err{background:var(--bad)}
-main{width:100%;max-width:1080px;margin-inline:auto;padding-block:34px 80px;padding-left:max(36px,env(safe-area-inset-left,0px));padding-right:max(36px,env(safe-area-inset-right,0px));outline:none;min-width:0;zoom:var(--zoom)}
+main{width:100%;max-width:1080px;margin-inline:auto;padding-block:34px calc(80px + var(--tb,0px));padding-left:max(36px,env(safe-area-inset-left,0px));padding-right:max(36px,env(safe-area-inset-right,0px));outline:none;min-width:0;zoom:var(--zoom)}
 @media (max-width:899px){
   .shell{grid-template-columns:minmax(0,1fr)}
   .side{height:auto;overflow:visible;gap:4px;padding:8px 0 0;background:var(--bg)}
@@ -104,7 +104,7 @@ main{width:100%;max-width:1080px;margin-inline:auto;padding-block:34px 80px;padd
   .nsec,.side-foot,.nn{display:none}
   .nl{flex:none;gap:7px;padding:6px 14px 6px 10px;padding-inline:10px 14px;min-height:42px;border-radius:12px;background:var(--surface-2);font-size:.95rem}
   .ni{width:20px;font-size:15px}
-  main{padding-block:22px 70px;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px))}
+  main{padding-block:12px calc(70px + var(--tb,0px));padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px))}
 }
 @media (max-width:420px){.bname{display:none}}
 
@@ -889,7 +889,7 @@ function speak(text,opts={}){
     }catch(e){res()}
   });
 }
-function warnVoice(){if(TTS.warned)return;TTS.warned=true;toast('לא נמצא קול עברי במכשיר. מבוגר יכול להקריא במקום, או להתקין קול עברי בהגדרות המכשיר.',5000)}
+function warnVoice(){if(TTS.warned||document.documentElement.dataset.kid==='solo')return;TTS.warned=true;toast('לא נמצא קול עברי במכשיר. מבוגר יכול להקריא במקום, או להתקין קול עברי בהגדרות המכשיר.',5000)}
 
 /* ---------- listening: speech to text ----------
    Inside the Claude viewer the platform's dictation is used; when the file is opened
@@ -3180,6 +3180,7 @@ function viewAbout(m){
   </div>`;
 }
 
+/*SHARED*/
 /* ---------- boot ---------- */
 applySettings();renderWho();renderStars();route();initVoice();initCloud();
 if(HUB)HUB.register('read',{

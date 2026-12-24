@@ -53,6 +53,8 @@ a{color:var(--p)}
 .seg button{border:0;background:none;min-height:40px;padding:8px 18px;border-radius:999px;color:var(--on-sv);font-weight:500;cursor:pointer}
 .seg button[aria-pressed=true]{background:var(--p);color:var(--on-p)}
 input[type=text],input[type=password],input[type=number],input[type=search],select,textarea{width:100%;min-height:48px;padding:10px 14px;border:1px solid var(--ol);border-radius:10px;background:transparent;color:var(--on-s);font-size:16px}
+select{appearance:none;-webkit-appearance:none;cursor:pointer;padding-inline-end:42px;text-overflow:ellipsis;background-image:linear-gradient(45deg,transparent 50%,currentColor 50%),linear-gradient(-45deg,transparent 50%,currentColor 50%);background-size:6px 6px;background-repeat:no-repeat;background-position:right 22px top calc(50% + 1px),right 16px top calc(50% + 1px)}
+[dir=rtl] select{background-position:left 16px top calc(50% + 1px),left 22px top calc(50% + 1px)}
 select option{background:var(--s1);color:var(--on-s)}
 input:is([type=text],[type=password],[type=number],[type=search]):focus,select:focus,textarea:focus{outline:none;border-color:var(--p);box-shadow:inset 0 0 0 1px var(--p)}
 input[type=checkbox],input[type=radio],input[type=range]{accent-color:var(--p)}
@@ -60,6 +62,13 @@ input[type=checkbox],input[type=radio],input[type=range]{accent-color:var(--p)}
 .icb:hover{background:color-mix(in srgb,currentColor 10%,transparent)}
 .snack{background:var(--inv);color:var(--on-inv);border-radius:12px;box-shadow:var(--lift);font-weight:500}
 .snack button{border:0;background:none;color:var(--inv-p);font-weight:700;cursor:pointer;padding:6px 12px;border-radius:999px;pointer-events:auto}
+/* phones: a choice that takes more than one row is a row of chips, not one big grey shape; a long introduction folds to two lines (shared.js) */
+.vh p.fold{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.vh .more{justify-self:end;margin-top:-2.05em;padding:2px 14px;padding-inline-end:4px;border:0;border-radius:0;background:var(--s0);box-shadow:0 0 14px 10px var(--s0);clip-path:inset(0 -30px 0 0);color:var(--p);font-weight:500;cursor:pointer;position:relative}
+@media (max-width:600px){.seg.many{display:flex;width:auto;gap:8px;padding:0;border-radius:0;background:none}.seg.many button{border-radius:12px;padding:8px 14px;background:var(--s3)}.seg.many button[aria-pressed=true]{background:var(--p)}}
+/* the child's screen (shell9.js): no menus and no explanations for adults, in the shell and in both worlds */
+:root[data-kid] :is(.side,.top){display:none!important}:root[data-kid] :is(.app,.shell){grid-template-columns:minmax(0,1fr)!important}:root[data-kid] main .vh p{display:none}
+:root[data-kid=solo] :is(details.adult,.seg,.guide,.tip){display:none}
 @media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
 
 .in-hub #who,.in-hub #whoMenu,.in-hub .nl[data-v="students"]{display:none!important}
@@ -139,7 +148,7 @@ p{margin:0}
 .side-foot{margin-top:auto;font-size:.85rem;color:var(--muted);display:flex;align-items:center;gap:8px;padding:10px}
 .dot{width:8px;height:8px;border-radius:50%;background:var(--muted);flex:none}
 .dot.cloud{background:var(--ok)} .dot.err{background:var(--bad)}
-main{width:100%;max-width:1080px;margin-inline:auto;padding-block:34px 80px;padding-left:max(36px,env(safe-area-inset-left,0px));padding-right:max(36px,env(safe-area-inset-right,0px));outline:none;min-width:0;zoom:var(--zoom)}
+main{width:100%;max-width:1080px;margin-inline:auto;padding-block:34px calc(80px + var(--tb,0px));padding-left:max(36px,env(safe-area-inset-left,0px));padding-right:max(36px,env(safe-area-inset-right,0px));outline:none;min-width:0;zoom:var(--zoom)}
 @media (max-width:899px){
   .shell{grid-template-columns:minmax(0,1fr)}
   .side{height:auto;overflow:visible;gap:4px;padding:8px 0 0;background:var(--bg)}
@@ -158,7 +167,7 @@ main{width:100%;max-width:1080px;margin-inline:auto;padding-block:34px 80px;padd
   .nsec,.side-foot,.nn{display:none}
   .nl{flex:none;gap:7px;padding:6px 14px 6px 10px;padding-inline:10px 14px;min-height:42px;border-radius:12px;background:var(--surface-2);font-size:.95rem}
   .ni{width:20px;font-size:15px}
-  main{padding-block:22px 70px;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px))}
+  main{padding-block:12px calc(70px + var(--tb,0px));padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px))}
 }
 @media (max-width:420px){.bname{display:none}}
 
@@ -944,7 +953,7 @@ function speak(text,opts={}){
     }catch(e){res()}
   });
 }
-function warnVoice(){if(TTS.warned)return;TTS.warned=true;toast('לא נמצא קול עברי במכשיר. מבוגר יכול להקריא במקום, או להתקין קול עברי בהגדרות המכשיר.',5000)}
+function warnVoice(){if(TTS.warned||document.documentElement.dataset.kid==='solo')return;TTS.warned=true;toast('לא נמצא קול עברי במכשיר. מבוגר יכול להקריא במקום, או להתקין קול עברי בהגדרות המכשיר.',5000)}
 
 /* ---------- listening: speech to text ----------
    Inside the Claude viewer the platform's dictation is used; when the file is opened
@@ -3234,6 +3243,17 @@ function viewAbout(m){
    <p class="note">התוכנה היא כלי לתרגול. היא לא מחליפה אבחון דידקטי והוראה מתקנת של איש מקצוע.</p>
   </div>`;
 }
+
+/* the same small helpers for the shell and both worlds: build.py puts this file where a page says SHARED.
+   On a phone the exercise comes first: a long introduction folds to two lines, and a choice of many becomes chips. */
+function tidyPhone(){
+  document.querySelectorAll('.seg:not([data-n])').forEach(s=>{const n=s.querySelectorAll('button').length;if(!n)return;s.dataset.n=n;s.classList.toggle('many',n>3||(s.firstElementChild&&s.lastElementChild.offsetTop>s.firstElementChild.offsetTop+8))});
+  const p=document.querySelector('.vh p:not([data-f])');if(!p||!p.offsetHeight)return;p.dataset.f='1';
+  if(innerWidth>600||p.offsetHeight<parseFloat(getComputedStyle(p).lineHeight)*2.6)return;
+  p.classList.add('fold');const b=document.createElement('button');b.type='button';b.className='more';b.textContent='עוד';b.setAttribute('aria-label','לקרוא את כל ההסבר');p.after(b);
+  b.onclick=()=>{p.classList.remove('fold');b.remove()};
+}
+new MutationObserver(tidyPhone).observe(document.querySelector('#view')||document.querySelector('#main'),{childList:true,subtree:true});
 
 /* ---------- boot ---------- */
 applySettings();renderWho();renderStars();route();initVoice();initCloud();

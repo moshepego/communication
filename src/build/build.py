@@ -14,7 +14,7 @@ SRC = ROOT / 'src'
 rd = lambda p: (SRC / p).read_text(encoding='utf-8')
 
 SPEECH_PARTS = ['a.html', 'b.js', 'c.js', 'd.js', 'e.js', 'd3.js', 'd4.js', 'more.js', 'start.js']
-SHELL_CODE = ['shell.js', 'ear.js', 'voice.js', 'shell2.js', 'shell3.js', 'shell4.js', 'shell5.js', 'shell6.js', 'shell7.js', 'shell8.js', 'start.js']
+SHELL_CODE = ['shell.js', 'ear.js', 'voice.js', 'shell2.js', 'shell3.js', 'shell4.js', 'shell5.js', 'shell6.js', 'shell7.js', 'shell8.js', 'shell9.js', 'start.js']
 
 ICON = json.loads(rd('icons/names.json'))
 
@@ -53,10 +53,15 @@ def style(h):
     i = h.index('/*M3*/'); j = h.index('</style>', i)
     return h[:i] + m3 + h[i + 6:j] + old_browsers(m3 + h[i:j]) + h[j:]
 
-speak = icons(style(''.join(rd('speech/' + f) for f in SPEECH_PARTS) + '\n}\n</script>\n</body>\n</html>\n'))
-read = icons(style(rd('reading/index.html')))
+def shared(h):
+    """The helpers the shell and both worlds use."""
+    assert h.count('/*SHARED*/') == 1, 'a page needs one /*SHARED*/ mark'
+    return h.replace('/*SHARED*/', rd('shared.js'))
+
+speak = icons(style(shared(''.join(rd('speech/' + f) for f in SPEECH_PARTS) + '\n}\n</script>\n</body>\n</html>\n')))
+read = icons(style(shared(rd('reading/index.html'))))
 shell = icons(style(rd('shell/shell.html')))
-code = icons(''.join(rd('shell/' + f) for f in SHELL_CODE))
+code = icons(shared(''.join(rd('shell/' + f) for f in SHELL_CODE)))
 
 def js_json(x):
     s = json.dumps(x, ensure_ascii=False)

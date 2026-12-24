@@ -76,7 +76,7 @@ const ACTS={
     } else if(o.mode==='same'){
       const same=Math.random()<.4,w2=same?tg:ab[1];
       const say=async()=>{hush();await speak(tg[0],{queue:true,rate:slow().rate});await sleep(600);await speak(w2[0],{queue:true,rate:slow().rate})};
-      choice(stage,{q:'שתי מילים: הן אותו דבר, או שונות?',say,cls:'txt',opts:[{text:'🟰 אותו דבר',label:'אותו דבר',ok:same},{text:'≠ שונות',label:'שונות',ok:!same}],
+      choice(stage,{q:'שתי מילים: הן אותו דבר, או שונות?',say,cls:'txt',opts:[{text:'🟰 אותו דבר',label:'אותו דבר',hard:tg[0]+' – '+w2[0],ok:same},{text:'≠ שונות',label:'שונות',hard:tg[0]+' – '+w2[0],ok:!same}],
         after:()=>{$('#cFb',stage).textContent+=` (${tg[0]} – ${w2[0]})`}},f=>{api.score(f?1:0);i++;later(next,400)});
     } else {
       stage.innerHTML=`<p class="q">הילד בוחר בשקט את אחת התמונות, ואומר את המילה בקול.</p><p class="center muted">המבוגר מקיש על התמונה שהוא שמע.</p>
@@ -211,10 +211,10 @@ const ACTS={
      $$('#qS .slot').forEach(b=>b.onclick=()=>{if(done)return;const j=Number(b.dataset.j);if(slots[j]){slots[j]=null;draw()}});
     }
     $('#qK').onclick=async()=>{const wrong=slots.map((c,j)=>c.j!==j);
-     if(wrong.some(Boolean)){first=false;$('#qF').className='fb no';$('#qF').textContent='עוד לא. התמונות באדום לא במקומן: מקישים עליהן כדי להוציא.';draw();$$('#qS .slot').forEach((b,j)=>{if(wrong[j])b.classList.add('w')});return}
+     if(wrong.some(Boolean)){first=false;$('#qF').className='fb no';$('#qF').textContent='עוד לא. התמונות באדום לא במקומן: מקישים עליהן כדי להוציא.';speak('עוֹד לֹא. נוֹגְעִים בַּתְּמוּנוֹת הָאֲדֻמּוֹת, וּמְנַסִּים שׁוּב.');draw();$$('#qS .slot').forEach((b,j)=>{if(wrong[j])b.classList.add('w')});return}
      done=true;draw();$$('#qS .slot').forEach(b=>b.classList.add('r'));$('#qF').className='fb ok';$('#qF').textContent=pick(PRAISE);
      $('#qE').innerHTML=`<ol class="hw" style="font-size:1.2rem;display:grid;gap:4px">${T.s.map(s=>`<li>${s[0]} ${s[1]}</li>`).join('')}</ol>
-       <p class="note">עכשיו הילד מספר לבד, לפי התמונות: קֹדֶם… אַחַר כָּךְ… בַּסּוֹף…</p><div class="row center"><button class="btn pri lg" id="qN" type="button">הילד סיפר. הלאה</button></div>`;
+       ${soloKid()?'':'<p class="note">עכשיו הילד מספר לבד, לפי התמונות: קֹדֶם… אַחַר כָּךְ… בַּסּוֹף…</p>'}<div class="row center"><button class="btn pri lg" id="qN" type="button">${soloKid()?'<span class="hw">הָלְאָה</span> ⟦arrow_back⟧':'הילד סיפר. הלאה'}</button></div>`;
      $('#qN').onclick=()=>{used('seq',T,first);api.score(first?1:.5);i++;next()};
      const me=RUN.tok;for(const s of T.s){if(RUN.tok!==me)return;await speak(s[1],{queue:true});await sleep(250)}};
    }
@@ -224,9 +224,9 @@ const ACTS={
   run(stage,o,api){
    if(o.mode==='breath'){
     const C=5;let c=0;api.round(0,C);
-    stage.innerHTML=`<p class="q">נושמים לאט, ביחד עם העיגול.</p><div class="breath" id="br">מוכנים?</div><p class="center muted" id="brT"></p>
+    stage.innerHTML=`<p class="q">נושמים לאט, ביחד עם העיגול.</p><div class="breath wait" id="br">מוכנים?</div><p class="center muted" id="brT"></p>
       <div class="row center"><button class="btn pri lg" id="brGo" type="button">להתחיל</button></div>`;
-    $('#brGo').onclick=async e=>{e.currentTarget.hidden=true;const b=$('#br'),me=RUN.tok;
+    $('#brGo').onclick=async e=>{e.currentTarget.hidden=true;const b=$('#br'),me=RUN.tok;b.classList.remove('wait');
       const phase=async(txt,scale,ms)=>{if(RUN.tok!==me)return false;b.textContent=txt;b.style.transition=`transform ${ms}ms ease-in-out`;b.style.transform=`scale(${scale})`;await sleep(ms);return RUN.tok===me};
       for(c=0;c<C;c++){api.round(c,C);$('#brT').textContent=`נשימה ${c+1} מתוך ${C}`;
         if(!await phase('שואפים באף…',1,3500))return;if(!await phase('מחזיקים רגע',1,1200))return;if(!await phase('נושפים לאט בפה…',.55,4500))return}

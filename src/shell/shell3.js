@@ -462,8 +462,8 @@ function coachFinish(why){
 function renderCoach(){
   let bar=$('#coachBar');if(!bar){bar=el('div','tbar');bar.id='coachBar';bar.setAttribute('role','status');document.body.appendChild(bar)}
   const show=COACH.on&&!COACH.hide&&document.body.classList.contains('in-world');
-  if(!show){bar.hidden=true;return}
-  $('#todayBar').hidden=true;bar.hidden=false;const B=COACH.blocks,last=B[B.length-1];
+  if(!show){if(!bar.hidden){bar.hidden=true;later(barRoom,0)}return}
+  $('#todayBar').hidden=true;bar.hidden=false;later(barRoom,0);const B=COACH.blocks,last=B[B.length-1];
   const dots=Array.from({length:COACH.max},(_,i)=>`<i class="${i<B.length-1||(B[i]&&B[i].pct!=null)?'d':''}${i===B.length-1?' c':''}" aria-hidden="true"></i>`).join('');
   if(last&&last.pct==null)bar.innerHTML=`<span class="dots">${dots}</span><span class="tb-t">⟦explore⟧ בלוק ${B.length}: <b></b></span><button class="btn sm" type="button" data-stop>סיום</button><button class="tb-x" type="button" data-x aria-label="הסתרה">⟦close⟧</button>`;
   else bar.innerHTML=`<span class="dots">${dots}</span><span class="tb-t">⟦explore⟧ <span class="muted"></span> הבא: <b></b></span><button class="btn sm pri" type="button" data-go>הבא ⟦arrow_back⟧</button><button class="btn sm" type="button" data-stop>סיום</button>`;
@@ -846,7 +846,7 @@ function tabClass(t){
     <div id="clOut" class="out" style="margin-top:18px"></div>`;
   const tb=$('#clT');
   rows.forEach(r=>{const tr=el('tr');const n=el('td'),b=el('button','linkb');b.type='button';b.textContent=r.ava+' '+r.name;b.onclick=()=>setCur(r.id);n.appendChild(b);tr.appendChild(n);
-    [r.week,r.wcpm==null?'–':r.wcpm,r.racc==null?'–':r.racc+'%',r.teach||'–',r.sacc==null?'–':r.sacc+'%',r.artic||'–',r.weak||r.spell||'–'].forEach(v=>tr.appendChild(el('td',null,String(v))));
+    [r.week,r.wcpm==null?'–':r.wcpm,r.racc==null?'–':r.racc+'%',r.teach||'–',r.sacc==null?'–':r.sacc+'%',r.artic||'–',r.weak||r.spell||'–'].forEach((v,i)=>{const d=el('td',null,String(v));d.dataset.l=['תרגולים השבוע','מילים לדקה','דיוק קריאה','שיעורי קריאה','דיוק בדיבור','היגוי','לחזק'][i];tr.appendChild(d)});
     if(r.week===0)tr.classList.add('idle');tb.appendChild(tr)});
   $('#clPr').onclick=()=>printPage('מצב הכיתה',`<h1>מצב הכיתה</h1><p class="muted">${esc(hebDate())}</p><table><thead><tr><th>ילד</th><th>תרגולים השבוע</th><th>מילים לדקה</th><th>דיוק קריאה</th><th>שיעורי קריאה</th><th>דיוק בדיבור</th><th>היגוי</th><th>לחזק</th></tr></thead><tbody>${rows.map(r=>`<tr><td>${esc(r.name)}</td><td>${r.week}</td><td>${r.wcpm==null?'–':r.wcpm}</td><td>${r.racc==null?'–':r.racc+'%'}</td><td>${esc(r.teach||'–')}</td><td>${r.sacc==null?'–':r.sacc+'%'}</td><td>${esc(r.artic||'–')}</td><td>${esc(r.weak||r.spell||'–')}</td></tr>`).join('')}</tbody></table>${$('#clOut').innerHTML?'<h2>קבוצות עבודה</h2>'+$('#clOut').innerText.split('\n').map(l=>l.trim()?`<p>${esc(l)}</p>`:'').join(''):''}`);
   $('#clGo').onclick=async()=>{const btn=$('#clGo'),out=$('#clOut');const anon=rows.map((r,i)=>({id:'ילד '+(i+1),age:r.age,grade:r.grade,practiceThisWeek:r.week,readingWCPM:r.wcpm,readingAcc:r.racc,readingLessons:r.teach,speechAcc:r.sacc,articulation:r.artic,weakAreas:r.weak,spelling:r.spell}));

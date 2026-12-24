@@ -22,6 +22,8 @@
 | `src/shell/shell6.js` | הדף לקלינאי התקשורת ומפת הצלילים |
 | `src/shell/shell7.js` | "מה כדאי לחזק" (`ASKS`, `needSteps`): ההיכרות הראשונה והתוכנית שנבנית לפיה. גם ההתקנה בטלפון |
 | `src/shell/shell8.js` | הגדרות התצוגה (`UI`, `setUI`), החיפוש (`findList`, `findFor`), מסך נקי בזמן תרגיל (`playing`), מקשים (`hubKey`), מחיקת ילד עם ביטול (`deleteKid`) |
+| `src/shell/shell9.js` | מסך לילד (`UI.kid`: ריק, `'with'` עם מבוגר, `'solo'` הילד לבד), התרגילים שילד יכול לעשות לבד (`SOLO`, `KIDT`, `KIDHOW`), המעבר לשלב הבא מסוף תרגיל (`planNext`), והמקום לפס שבתחתית (`barRoom`) |
+| `src/shared.js` | עזרים קטנים למעטפת ולשני העולמות, למשל קיפול של הסבר ארוך בטלפון. נכנס במקום `/*SHARED*/` |
 | `src/m3.css` | הצבעים, הכפתורים והשדות של כל התוכנה. נכנס לכל עמוד במקום `/*M3*/` |
 | `src/icons/` | הסמלים. `names.txt` היא הרשימה, ו־`make.py` בונה ממנה את הגופן |
 | `src/build/pictures.js` | התמונות ב־`docs/`, עם ילד מומצא ו־AI מדומה |
@@ -36,14 +38,16 @@
 | `tests/start.js` | ההיכרות, התוכנית לכל צורך, הטלפון, עבודה בלי אינטרנט, וניגודיות של כל המסכים בבהיר ובכהה |
 | `tests/content.js` | התוכן עצמו (ניקוד, תשובות, כפילויות), הסדר שבו הילד פוגש אותו, ומסך התרגול בטלפון |
 | `tests/look.js` | הסמלים, החיפוש, ההגדרות, המקשים, "מה היה קשה", ביטול מחיקה, והפסים בטלפון ובמחשב |
+| `tests/kid.js` | מסך לילד: הכניסה, הנעילה והיציאה, שכל תרגיל שם נגמר בלי מבוגר, הניקוד של כל מה שהילד קורא, והמעבר לשלב הבא |
 | `tests/practice.js` | קריאה עם הקריין, משפחות מילים, "איך זה נשמע לך?" והדף לקלינאי |
 
 קבצי ה־JS של המעטפת מחוברים לסקריפט אחד: פונקציה מקובץ אחד זמינה באחרים, ושם כפול דורס.
 המעטפת מציגה כל עולם ב־iframe. עולם נרשם עם `HUB.register(world, api)`, והמעטפת קוראת לו דרך `W.speak.api` ו־`W.read.api`.
 
-- `W.speak.api`: `start(act,opt,hw)`, `say(text)` (Promise), `catalog()`, `summary(id)`, `series(id)`, `addHomework(id,item)`, `homeworkDue(id)`, `open(view)`, `sound(id)`, `settings()`, `takeOut(id)`, `putBack(id,data)`
+- `W.speak.api`: `start(act,opt,hw)`, `say(text)` (Promise), `catalog()`, `summary(id)`, `series(id)`, `addHomework(id,item)`, `homeworkDue(id)`, `open(view)`, `sound(id)`, `settings()`, `takeOut(id)`, `putBack(id,data)`, `stickers(id)`, `voiced()` (יש קול עברי במכשיר)
 - `W.read.api`: `openText({title,text,q,hard})`, `passages()`, `addReading(id,{w,a,s,text})`, `addSpell([{w,g}])`, `learned()`, `summary(id)`, `series(id)`, `open(view)`, `passage(id)`, `settings()`, `takeOut(id)`, `putBack(id,data)`
-- מהעולם למעטפת: `HUB.event('session'|'award', data)`, `HUB.ai.check`, `HUB.open('ai/gen')`, `HUB.playing()` (תרגיל התחיל או נגמר), `HUB.toast(text)`, `HUB.ui()`
+- מהעולם למעטפת: `HUB.event('session'|'award', data)`, `HUB.ai.check`, `HUB.open('ai/gen')`, `HUB.playing()` (תרגיל התחיל או נגמר), `HUB.toast(text)`, `HUB.ui()`, `HUB.next()` (השלב הבא בתוכנית, או `null`), `HUB.leave()` (מחזיר `true` אם היציאה היא למסך הילד)
+- במסך הילד יש `data-kid` על `<html>` של המעטפת ושל שני העולמות. תרגיל חדש שהתוכנה בודקת לבד: מוסיפים אותו ל־`SOLO`, עם משפט ב־`KIDHOW` בניקוד מלא. תרגיל שמבוגר מסמן בו לא נכנס לשם
 
 **תוכן חדש בדיבור:** מוסיפים ל־`more.js`, באותו מבנה של הרשימה, והתשובה הראשונה היא הנכונה. מי שבוחר פריטים לילד משתמש ב־`freshList(key,list)` וב־`used(key,item,right)`: קודם מה שהילד עוד לא פגש, וטעות חוזרת בפעם הבאה. נשמר ב־`S.x.seen`.
 **קטע קריאה חדש:** ב־`src/reading/index.html`, עם שלוש שאלות (`q`).
@@ -89,6 +93,10 @@ node tests/content.js
 
 ```bash
 node tests/look.js
+```
+
+```bash
+node tests/kid.js
 ```
 
 את ההקשבה בודקים בתוכנה עצמה, עם הקלטה בעברית (WAV) ומילה שנאמרת בה:
@@ -146,8 +154,8 @@ xvfb-run -a node tests/say.js
 | מפתח | מה בו |
 |---|---|
 | `hub-v1` | רשימת הילדים |
-| `hub-x-v1` | תוכנית היום, מה לחזק (`needs`), פרופיל, סיפורים, לוחות תקשורת, דגימות דיבור |
-| `hub-ui-v1` | צבעים וגודל תצוגה (של המכשיר, לא של ילד) |
+| `hub-x-v1` | תוכנית היום (`today`), תרגול הילד לבד (`solo`), מה לחזק (`needs`), פרופיל, סיפורים, לוחות תקשורת, דגימות דיבור |
+| `hub-ui-v1` | צבעים, גודל תצוגה ומסך לילד (של המכשיר, לא של ילד) |
 | `hub-photos-v1` | תמונות של חפצים |
 | `mb-v1` | נתוני "מדברים בקלות" |
 | `kk-v2` | נתוני "קוראים בקלות" |

@@ -87,11 +87,13 @@ function buildToday(id){
   if((!mine||steps.some(s=>s.w==='read'))&&top&&cnt[top]>=4&&!steps.some(s=>s.view===WEAKV[top])&&rv[WEAKV[top]])steps.push({w:'read',ic:'⟦refresh⟧',t:'חזרה: '+rv[WEAKV[top]],why:`${cnt[top]} פריטים שהיו קשים`,view:WEAKV[top],need:6,got:0});
   return {date:dkey(),steps:steps.slice(0,4),cur:-1,active:false};
 }
+/* which plan is on: today's practice, or the one for a child who practises alone (shell9.js) */
+const planKey=()=>UI.kid==='solo'?'solo':'today';
 function todayOf(id){
-  const x=xk(id);
-  const T=x.today,fresh=!T||T.date!==dkey(),idle=T&&!T.active&&!T.steps.some(s=>s.done||s.got);
-  if(fresh||idle){if(!W.speak.api||!W.read.api)return fresh?null:T;const n=buildToday(id);if(fresh||JSON.stringify(n.steps)!==JSON.stringify(T.steps)){x.today=n;saveX(id)}}
-  return x.today;
+  const x=xk(id),pk=planKey();
+  const T=x[pk],fresh=!T||T.date!==dkey(),idle=T&&!T.active&&!T.steps.some(s=>s.done||s.got);
+  if(fresh||idle){if(!W.speak.api||!W.read.api)return fresh?null:T;const n=pk==='solo'?buildSolo(id):buildToday(id);if(fresh||JSON.stringify(n.steps)!==JSON.stringify(T.steps)){x[pk]=n;saveX(id)}}
+  return x[pk];
 }
 function startStep(i){
   const T=todayOf();if(!T||!T.steps[i])return;const s=T.steps[i],sp=W.speak.api,rd=W.read.api;
@@ -103,12 +105,12 @@ function startStep(i){
 function stepDone(i,auto){
   const T=todayOf();if(!T||!T.steps[i]||T.steps[i].done)return;T.steps[i].done=true;saveX();
   const left=T.steps.filter(s=>!s.done).length;
-  toast(left?(auto?'⟦check⟧ השלב הושלם! ':'✓ ')+'נשארו עוד '+left:'⟦celebration⟧ כל הכבוד! סיימתם את התרגול של היום',3500);
+  if(!UI.kid)toast(left?(auto?'⟦check⟧ השלב הושלם! ':'✓ ')+'נשארו עוד '+left:'⟦celebration⟧ כל הכבוד! סיימתם את התרגול של היום',3500);
   renderBar();if(!W[ROUTE.r])paint();
 }
 /* the worlds report: a speech session ended, reading stars were given */
 function hubEvent(type,d){
-  d=d||{};const T=xk().today;if(!T||T.date!==dkey())return;let i=-1;
+  d=d||{};const T=xk()[planKey()];if(!T||T.date!==dkey())return;let i=-1;
   if(type==='session'&&d.world==='speak'){
     i=T.steps.findIndex(s=>!s.done&&s.w==='speak'&&s.hw&&s.hw===d.hw);
     if(i<0)i=T.steps.findIndex(s=>!s.done&&s.w==='speak'&&!s.hw&&s.act===d.act);
@@ -120,7 +122,7 @@ function hubEvent(type,d){
 }
 /* the small bar inside a world while today's plan runs */
 function renderBar(){
-  const bar=$('#todayBar');if(!bar)return;const T=xk().today;
+  const bar=$('#todayBar');if(!bar)return;later(barRoom,0);const T=xk()[planKey()];
   const show=document.body.classList.contains('in-world')&&T&&T.date===dkey()&&T.active&&!T.hide&&T.steps.length;
   if(!show){bar.hidden=true;return}
   const n=T.steps.length,cur=T.steps[T.cur],next=T.steps.findIndex(s=>!s.done);
@@ -134,6 +136,7 @@ function renderBar(){
     bar.innerHTML=`<span class="dots">${dots}</span><span class="tb-t">הבא: <b></b></span><button class="btn sm pri" type="button" data-go>הבא ⟦arrow_back⟧</button><button class="tb-x" type="button" data-x aria-label="הסתרה">⟦close⟧</button>`;
     $('b',bar).textContent=T.steps[next].t;
   }
+  if(UI.kid)kidBar(bar,T,cur,next);
   const b=(k,f)=>{const el=$('['+k+']',bar);if(el)el.onclick=f};
   b('data-ok',()=>stepDone(T.cur,false));b('data-go',()=>startStep(next));b('data-x',()=>{T.hide=true;saveX();renderBar()});
 }
@@ -144,7 +147,7 @@ function todayCard(){
       <div class="ring" style="--pct:${n?Math.round(100*done/n):0}"><b>${done}/${n}</b></div></div>
     <ol class="steps">${T.steps.map((s,i)=>`<li class="${s.done?'done':''} ${s.w}"><span class="ic" aria-hidden="true">${s.done?'⟦check⟧':s.ic}</span><div><b>${esc(s.t)}</b><span class="small muted">${esc(s.why||'')}${s.w==='read'&&!s.done&&s.got?` · ⭐ ${s.got}/${s.need}`:''}</span></div>
       <button class="btn sm ${s.done?'':s.w==='read'?'teal':'pri'}" type="button" data-step="${i}">${s.done?'שוב':'להתחיל'}</button></li>`).join('')}</ol>
-    ${next>=0?`<div class="row"><button class="btn lg ${done?'pri':'ai'}" type="button" data-step="${next}">${done?'להמשיך ⟦arrow_back⟧':'⟦play_arrow⟧ להתחיל את תרגול היום'}</button><a class="btn" href="#/progress">⟦trending_up⟧ התקדמות</a></div>`:`<p class="ok-line">⟦celebration⟧ ${esc(k?k.name:'')} סיים את תרגול היום. כל הכבוד!</p>`}</div>`;
+    ${next>=0?`<div class="row"><button class="btn lg ${done?'pri':'ai'}" type="button" data-step="${next}">${done?'להמשיך ⟦arrow_back⟧':'⟦play_arrow⟧ להתחיל את תרגול היום'}</button><a class="btn" href="#/hand">⟦face⟧ מסך לילד</a></div>`:`<p class="ok-line">⟦celebration⟧ ${esc(k?k.name:'')} סיים את תרגול היום. כל הכבוד!</p>`}</div>`;
 }
 function bindSteps(root){$$('[data-step]',root).forEach(b=>b.onclick=()=>startStep(Number(b.dataset.step)))}
 function viewToday(v){

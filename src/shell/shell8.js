@@ -4,14 +4,14 @@
    Kept on this device, for all the children. The worlds ask through HUB.ui().
    ============================================================ */
 const UKEY='hub-ui-v1';
-let UI={theme:'auto',size:1};
-try{const u=JSON.parse(localStorage.getItem(UKEY));if(u){if(['auto','light','dark'].includes(u.theme))UI.theme=u.theme;if([1,1.12,1.25].includes(u.size))UI.size=u.size}}catch(e){}
+let UI={theme:'auto',size:1,kid:''};
+try{const u=JSON.parse(localStorage.getItem(UKEY));if(u){if(['auto','light','dark'].includes(u.theme))UI.theme=u.theme;if([1,1.12,1.25].includes(u.size))UI.size=u.size;if(['with','solo'].includes(u.kid))UI.kid=u.kid}}catch(e){}
 /* what the page around us asked for (the Claude viewer marks its own theme here) */
 let HOST_THEME=document.documentElement.dataset.theme||'';
 function uiState(){return {theme:UI.theme==='auto'?HOST_THEME:UI.theme,size:UI.size}}
 function dressPage(doc){
   const s=uiState(),d=doc.documentElement;if(s.theme){if(d.dataset.theme!==s.theme)d.dataset.theme=s.theme}else if(d.dataset.theme)delete d.dataset.theme;
-  d.style.setProperty('--zoom',String(s.size));
+  d.style.setProperty('--zoom',String(s.size));if(UI.kid)d.dataset.kid=UI.kid;else delete d.dataset.kid;
 }
 function dress(){dressPage(document);Object.values(W).forEach(w=>{try{if(w.frame&&w.frame.contentDocument)dressPage(w.frame.contentDocument)}catch(e){}})}
 function setUI(p){Object.assign(UI,p);try{localStorage.setItem(UKEY,JSON.stringify(UI))}catch(e){}dress()}
@@ -54,6 +54,7 @@ function findList(){
   const L=[],add=(t,d,ic,g,go,more)=>L.push({t,d,ic,g,go,a:plain(t),b:plain(d+' '+(more||''))});
   const page=(t,d,ic,h,more)=>add(t,d,ic,'g1',()=>go(h),more);
   page('תרגול היום','התוכנית של היום','⟦today⟧','#/today','להתחיל שיעורי בית');
+  page('מסך לילד','תרגול בלי תפריטים, גם לילד שמתרגל לבד','⟦face⟧','#/hand','לבד עצמאי נעילה');
   page('התקדמות','גרפים, עדכונים ויעד','⟦trending_up⟧','#/progress','מעקב נתונים מצב');
   page('הילדים','להוסיף, לערוך או להחליף ילד','⟦group⟧','#/kids','תלמידים רשימה שם גיל');
   if(!IN_CLAUDE)page('גיבוי ושחזור','לשמור את ההתקדמות בקובץ','⟦save⟧','#/kids','קובץ מחשב אחר');
@@ -98,7 +99,7 @@ function findBind(){
   $('#fX').onclick=()=>{q.value='';draw();q.focus()};
   $('.find').addEventListener('focusout',()=>later(()=>{if(!$('.find')||!$('.find').contains(document.activeElement))close()},150));
 }
-function findOpen(){if(ROUTE.r!=='home')go('#/');later(()=>{const q=$('#fQ');if(q){q.focus();q.select()}},ROUTE.r==='home'?0:60)}
+function findOpen(){if(UI.kid)return;if(ROUTE.r!=='home')go('#/');later(()=>{const q=$('#fQ');if(q){q.focus();q.select()}},ROUTE.r==='home'?0:60)}
 /* keys that work everywhere, also while a world has the focus */
 function hubKey(e){
   if((e.ctrlKey||e.metaKey)&&!e.altKey&&!e.shiftKey&&(e.code==='KeyK')){e.preventDefault();findOpen();return true}
@@ -121,6 +122,7 @@ function viewSettings(v){
       ${row('⟦format_size⟧','גודל התצוגה','מגדיל את הכול: כפתורים, תמונות ומילים',segs('uS',[[1,'רגיל'],[1.12,'גדול'],[1.25,'גדול מאוד']],UI.size))}
     </div>
     <div class="sets">
+      ${link('⟦face⟧','מסך לילד','מסך נקי עם התרגול בלבד, גם לילד שמתרגל לבד','#/hand')}
       ${link('⟦group⟧','הילדים','שמות, גיל, ומה מחזקים','#/kids')}
       ${IN_CLAUDE?'':link('⟦save⟧','גיבוי ושחזור','לשמור את כל ההתקדמות בקובץ','#/kids')+link('⟦key⟧','כלים חכמים',aiOk()?'המפתח מוגדר':'עוד לא הוגדר מפתח','#/ai/key')}
       <button type="button" class="setb" data-o="speak"><span class="si" aria-hidden="true">⟦record_voice_over⟧</span><span class="sx"><b>מדברים בקלות</b><span>כמה פריטים בתרגיל, מהירות הקול</span></span><span class="go" aria-hidden="true">⟦arrow_back⟧</span></button>

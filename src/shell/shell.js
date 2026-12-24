@@ -292,7 +292,7 @@ window.HUB={
   claim,roster,
   register(w,api){if(!W[w])return;W[w].api=api;dress();if(ROUTE.r===w)try{api.onShow()}catch(e){}paint()},
   open(v){go(v==='kids'?'#/kids':v==='ai'?'#/ai':'#/')},
-  setCur,listen,ui:uiState,playing,key:hubKey,toast,
+  setCur,listen,ui:uiState,playing,key:hubKey,toast,next:planNext,leave:kidLeave,
   ai:{ok:aiOk,retellCheck,errText}
 };
 
@@ -303,11 +303,13 @@ const ROUTE={r:'home',sub:''};
 function go(h){if(location.hash===h)route();else location.hash=h}
 function route(){
   const h=(location.hash||'#/').replace(/^#\/?/,'');const [r,sub]=h.split('/');
-  VOICE.stop();const prev=ROUTE.r;ROUTE.r=['speak','read','kids','ai','today','progress','settings'].includes(r)?r:'home';ROUTE.sub=sub||'';
+  VOICE.stop();const prev=ROUTE.r;ROUTE.r=['speak','read','kids','ai','today','progress','settings','hand','kid'].includes(r)?r:'home';ROUTE.sub=sub||'';
+  /* the child's screen: only it, and the exercise it opened */
+  if(UI.kid?!(W[ROUTE.r]&&kidMay()):ROUTE.r==='kid'){ROUTE.r=UI.kid?'kid':'home';ROUTE.sub='';try{history.replaceState(null,'',UI.kid?'#/kid':'#/')}catch(e){}}
   if(prev!==ROUTE.r&&W[prev]&&W[prev].api)try{W[prev].api.onHide()}catch(e){}
   Object.keys(W).forEach(w=>W[w].frame&&W[w].frame.classList.toggle('show',w===ROUTE.r));
   document.body.classList.toggle('in-world',!!W[ROUTE.r]);playing();renderBar();
-  $$('[data-r]').forEach(a=>a.setAttribute('aria-current',a.dataset.r===(ROUTE.r==='today'?'home':ROUTE.r)?'page':'false'));
+  $$('[data-r]').forEach(a=>a.setAttribute('aria-current',a.dataset.r===(['today','hand'].includes(ROUTE.r)?'home':ROUTE.r)?'page':'false'));
   if(W[ROUTE.r]){if(prev!==ROUTE.r&&W[ROUTE.r].api)try{W[ROUTE.r].api.onShow()}catch(e){}
     $('#topT').textContent=W[ROUTE.r].name;if(prev!==ROUTE.r)W[ROUTE.r].frame.focus();
     document.title=W[ROUTE.r].name+' · מדברים בקלות · קוראים בקלות';return}
@@ -323,7 +325,7 @@ function paint(fresh){
   if(!fresh&&(meetBusy()||findBusy()))return;
   if(!fresh&&ROUTE.r==='ai'&&BUSY.n)return;/* never redraw under a running request */
   const key=ROUTE.r+'/'+ROUTE.sub;
-  if(ROUTE.r==='home')viewHome(v);else if(ROUTE.r==='kids')viewKids(v);else if(ROUTE.r==='ai')viewAI(v);else if(ROUTE.r==='today')viewToday(v);else if(ROUTE.r==='progress')viewProgress(v);else if(ROUTE.r==='settings')viewSettings(v);
+  if(ROUTE.r==='home')viewHome(v);else if(ROUTE.r==='kids')viewKids(v);else if(ROUTE.r==='ai')viewAI(v);else if(ROUTE.r==='today')viewToday(v);else if(ROUTE.r==='progress')viewProgress(v);else if(ROUTE.r==='settings')viewSettings(v);else if(ROUTE.r==='hand')viewHand(v);else if(ROUTE.r==='kid')viewKid(v);
   if(fresh||key!==lastPaint){window.scrollTo(0,0)}lastPaint=key;
 }
 
@@ -494,7 +496,7 @@ const STATE={gen:{world:'speak',kind:'words',snd:'',pos:'start',topic:'',free:''
 const TOPICS=['שבת קודש','החגים','החדר והמלמד','הבית והמשפחה','בעלי חיים','בטבע','כלי רכב','מידות טובות','חסד ועזרה'];
 function viewAI(v){
   const tab=TOOLS.some(x=>x.id===ROUTE.sub)||ROUTE.sub==='key'?ROUTE.sub:'gen';const k=curKid();
-  v.innerHTML=`<header class="vh"><h1>כלים חכמים</h1><p class="muted">בעזרת AI, בשביל <b id="aiKid"></b>. להחלפה לוחצים על התמונה של הילד.</p></header>
+  v.innerHTML=`<header class="vh"><h1>כלים חכמים</h1><p class="muted">בעזרת AI, בשביל <b id="aiKid"></b>.<span class="wideonly"> להחלפה לוחצים על התמונה של הילד.</span></p></header>
     <div class="studio"><nav class="tabs" aria-label="הכלים">${TOOL_GROUPS.map(([gid,gt])=>`<div class="tgrp">${gt}</div>`+TOOLS.filter(t=>t.grp===gid).map(t=>`<a href="#/ai/${t.id}" aria-current="${t.id===tab?'page':'false'}"><span class="${t.g}" aria-hidden="true">${t.ic}</span>${t.t}</a>`).join('')).join('')}
       ${IN_CLAUDE?'':`<a href="#/ai/key" aria-current="${tab==='key'?'page':'false'}"><span class="g4" aria-hidden="true">⟦key⟧</span>הגדרה</a>`}
       <div class="aistat"><span class="dot ${aiOk()?'on':''}"></span>${AI.mode==='claude'?'מחובר דרך Claude':AI.mode==='key'?'מחובר עם המפתח שלכם':IN_CLAUDE?'לא זמין בתצוגה הזאת':'עוד לא הוגדר מפתח'}</div></nav>
@@ -692,7 +694,7 @@ function mdHTML(s){
 function tabChat(t){
   const k=curKid();
   t.innerHTML=`<div class="card stack"><div class="row" style="justify-content:space-between"><h2>עוזר להורה ולמלמד</h2>${STATE.chat.length?'<button class="btn sm" id="cClr" type="button">שיחה חדשה</button>':''}</div>
-      <label class="row" style="gap:8px;cursor:pointer"><input type="checkbox" id="cCtx" style="width:20px;height:20px" ${STATE.ctx?'checked':''}> <span>לצרף את נתוני ההתקדמות של <b id="cK"></b>, כדי שהתשובות יתאימו לו</span></label>
+      <label class="row" style="gap:10px;cursor:pointer;flex-wrap:nowrap;align-items:flex-start"><input type="checkbox" id="cCtx" style="width:20px;height:20px;flex:none;margin-top:2px" ${STATE.ctx?'checked':''}> <span>לצרף את נתוני ההתקדמות של <b id="cK"></b>, כדי שהתשובות יתאימו לו</span></label>
       <div class="chat" id="cLog" aria-live="polite"></div>
       <div class="chips" id="cAsk">${STATE.chat.length?'':ASK.map(q=>`<button type="button" class="chip">${esc(q)}</button>`).join('')}</div></div>
     <div class="composer"><textarea id="cIn" rows="1" placeholder="מה תרצו לשאול?" aria-label="שאלה"></textarea><button class="btn ai" id="cGo" type="button">שליחה</button></div>

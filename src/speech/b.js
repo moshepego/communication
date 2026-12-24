@@ -119,7 +119,7 @@ function speak(text,o={}){
   return devSpeak(t,o);
 }
 const hush=()=>{try{speechSynthesis.cancel()}catch(e){}if(OWN())OWN().stop();if(TTS.c&&TTS.state!=='idle')TTS.c.stop().catch(()=>{})};
-function warnVoice(){if(TTS.warned)return;TTS.warned=true;toast('לא נמצא קול עברי במכשיר. המבוגר יכול להקריא במקום, לבחור קול אחר בהגדרות, או להתקין קול עברי במכשיר.',5000)}
+function warnVoice(){if(TTS.warned||soloKid())return;TTS.warned=true;toast('לא נמצא קול עברי במכשיר. המבוגר יכול להקריא במקום, לבחור קול אחר בהגדרות, או להתקין קול עברי במכשיר.',5000)}
 
 /* ---------- data ----------
    Each child: profile + st (state). With the Claude viewer signed in, the list is kept in the person's
@@ -206,8 +206,11 @@ const acc=key=>{const s=S.stats[key];return s&&s.t?Math.round(100*s.c/s.t):null}
 /* a finished session: log it, mark homework, give a sticker */
 /* what the child mixed up: kept for the error-pattern check */
 let CUR={act:'',opt:{}};
-function logMiss(want,got){hard(want&&(want.label||want.text));try{const L=x=>String((x&&(x.label||x.text))||'').replace(/<[^>]+>/g,'').slice(0,60);
-  S.errs.push({d:today(),a:CUR.act,m:(CUR.opt&&CUR.opt.mode)||(CUR.opt&&CUR.opt.kind)||'',t:L(want),g:L(got)});if(S.errs.length>300)S.errs=S.errs.slice(-300);save()}catch(e){}}
+/* on the child's screen, with no adult near (the shell marks the page) */
+const soloKid=()=>document.documentElement.dataset.kid==='solo';
+const KID_END='עֲבוֹדָה טוֹבָה! יֵשׁ מַדְבֵּקָה חֲדָשָׁה!';
+function logMiss(want,got){hard(want&&(want.hard||want.label||want.text));try{const L=x=>String((x&&(x.label||x.text))||'').replace(/<[^>]+>/g,'').slice(0,60);
+  S.errs.push({d:today(),a:CUR.act,m:(CUR.opt&&CUR.opt.mode)||(CUR.opt&&CUR.opt.kind)||'',t:(want&&want.hard?want.hard+': ':'')+L(want),g:L(got)});if(S.errs.length>300)S.errs=S.errs.slice(-300);save()}catch(e){}}
 function logSession(act,tgtKey,label,c,t,hwId){
   const pct=t?Math.round(100*c/t):100;
   S.sess.push({d:today(),ts:Date.now(),a:act,k:tgtKey||'',l:label||'',c:Math.round(c*10)/10,t,p:pct,hw:hwId||''});
@@ -252,7 +255,7 @@ document.addEventListener('keydown',e=>{
   if(!document.body.classList.contains('playing'))return;
   if(/^[1-9]$/.test(e.key)){const m=all('.marks button');press((m.length?m:all('.opt,.tl,.box'))[Number(e.key)-1])}
   else if(e.code==='KeyH')press(all('button').find(b=>b.textContent.includes('⟦volume_up⟧')));
-  else if(e.key==='Enter'&&e.target.tagName!=='BUTTON'&&e.target.tagName!=='A')press($('#again')||all('.btn.pri')[0]);
+  else if(e.key==='Enter'&&e.target.tagName!=='BUTTON'&&e.target.tagName!=='A')press($('#nextS')||$('#again')||all('.btn.pri')[0]);
 });
 
 /* ---------- session runner ----------
@@ -262,11 +265,10 @@ function startSession(act,opt,hwId){
   stopAll();const A=ACTS[act];const m=$('#main');const me=RUN.tok;CUR={act,opt:opt||{}};RUN.hard=[];document.body.classList.add('playing');if(HUB&&HUB.playing)HUB.playing();window.scrollTo(0,0);
   opt=Object.assign({n:S.set.n},opt||{});
   const label=A.label?A.label(opt):'';
-  m.innerHTML=`<div class="row noprint" style="margin-bottom:14px;justify-content:space-between"><button class="btn ghost sm" id="sBack" type="button">⟦arrow_forward⟧ חזרה</button>
-    <span class="muted small">${hwId?'שיעורי בית · ':''}${esc(A.t)}${label?' · '+esc(label):''}</span></div>
-    <div class="prog"><span class="small muted" id="pTxt"></span><div class="meter"><i id="pBar" style="width:0"></i></div></div>
+  m.innerHTML=`<div class="prog ptop noprint"><button class="icb" id="sBack" type="button" aria-label="חזרה" title="חזרה">⟦close⟧</button><div class="meter"><i id="pBar" style="width:0"></i></div><span class="small muted" id="pTxt"></span></div>
+    <p class="muted small pname">${hwId?'שיעורי בית · ':''}${esc(A.t)}${label?' · '+esc(label):''}</p>
     <section class="stack" id="stage"></section>`;
-  $('#sBack').onclick=()=>{stopAll();if(hwId)location.hash='#home';route()};
+  $('#sBack').onclick=()=>{if(HUB&&HUB.leave&&HUB.leave())return;stopAll();if(hwId)location.hash='#home';route()};
   let c=0,t=0;
   const api={
     round(i,n){$('#pTxt').textContent=`${i+1} מתוך ${n}`;$('#pBar').style.width=(100*i/n)+'%'},
@@ -277,19 +279,24 @@ function startSession(act,opt,hwId){
   };
   A.run($('#stage'),opt,api);
   function summary(r){
-    const st=$('#stage');const good=r.pct>=80;
+    const st=$('#stage');const good=r.pct>=80,solo=soloKid(); /* a child alone: short pointed words, said aloud, and no percent */
     const extra=A.after?A.after(opt,r):'',H=RUN.hard||[],only=H.filter(h=>h.raw).map(h=>h.raw);RUN.hard=null;
     st.innerHTML=`<div class="card center stack" style="justify-items:center">
-      <div class="stkpop" aria-hidden="true">${r.st}</div><h2>${good?pick(PRAISE):'עבודה טובה!'} קיבלת מדבקה</h2>
-      ${t?`<p class="muted">${Math.round(c*10)/10} מתוך ${t} · ${r.pct}%</p>`:''}
-      ${extra}
-      ${H.length?`<div class="hardl"><b>${H.length===1?'זה היה קשה, כדאי לחזור עליו:':'אלה היו קשים, כדאי לחזור עליהם:'}</b><div class="chips">${H.map((h,j)=>`<button type="button" class="hc" data-h="${j}" aria-label="${esc(h.t)}, לשמיעה">${esc(h.t)}</button>`).join('')}</div>
+      <div class="stkpop" aria-hidden="true">${r.st}</div><h2 class="${solo?'hw':''}">${solo?KID_END:(good?pick(PRAISE):'עבודה טובה!')+' קיבלת מדבקה'}</h2>
+      ${t&&!solo?`<p class="muted">${Math.round(c*10)/10} מתוך ${t} · ${r.pct}%</p>`:''}
+      ${solo?'':extra}
+      ${H.length&&!solo?`<div class="hardl"><b>${H.length===1?'זה היה קשה, כדאי לחזור עליו:':'אלה היו קשים, כדאי לחזור עליהם:'}</b><div class="chips">${H.map((h,j)=>`<button type="button" class="hc" data-h="${j}" aria-label="${esc(h.t)}, לשמיעה">${esc(h.t)}</button>`).join('')}</div>
         ${only.length?'<button class="btn sm" id="onlyH" type="button" style="color:inherit;border-color:currentColor">⟦refresh⟧ סבב קצר רק עם אלה</button>':''}</div>`:''}
-      <div class="row center"><button class="btn pri lg" id="again" type="button">עוד סבב</button><button class="btn lg" id="home2" type="button">${hwId?'לשיעורי הבית':'חזרה'}</button></div></div>`;
+      <div class="row center" id="nx"><button class="btn pri lg" id="again" type="button">${solo?'עוֹד פַּעַם':'עוד סבב'}</button><button class="btn lg" id="home2" type="button">${solo?'חֲזָרָה':hwId?'לשיעורי הבית':'חזרה'}</button></div></div>`;
+    /* a plan is on (today's practice, the coach): the way to its next step comes first. The shell hears of this session a moment from now */
+    later(()=>{const n=HUB&&HUB.next?HUB.next():null,bx=$('#nx');if(!n||!bx)return;
+      bx.insertAdjacentHTML('beforebegin',`<div class="stack nxs"><button class="btn pri lg" id="nextS" type="button">${n.end?'⟦check⟧ ':''}<span></span>${n.end?'':' ⟦arrow_back⟧'}</button>${n.t?'<p class="small muted"></p>':''}</div>`);
+      $('#nextS span').textContent=n.b;if(n.t)$('.nxs p').textContent=n.t;$('#nextS').onclick=n.go;$('#again').className='btn sm ghost';$('#home2').className='btn sm ghost'},40);
+    if(solo)later(()=>speak(KID_END),250);
     $$('[data-h]',st).forEach(b=>b.onclick=()=>speak(H[Number(b.dataset.h)].t));
     if($('#onlyH'))$('#onlyH').onclick=()=>startSession(act,Object.assign({},opt,{only,n:Math.min(10,Math.max(4,only.length*2))}));
     $('#again').onclick=()=>{const o=Object.assign({},opt);if(o.only){delete o.only;o.n=S.set.n}startSession(act,o,hwId)};
-    $('#home2').onclick=()=>{if(hwId){location.hash='#home';route()}else route()};
+    $('#home2').onclick=()=>{if(HUB&&HUB.leave&&HUB.leave())return;if(hwId){location.hash='#home';route()}else route()};
   }
 }
 /* tap the right picture / answer; calls back with whether it was right the first time */
