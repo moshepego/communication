@@ -48,7 +48,7 @@ function loadR(){
   R.order=R.order.filter(id=>R.kids[id]);
   if(!R.kids[R.cur])R.cur=R.order[0]||null;
 }
-function saveR(cloud){R.upd=Date.now();try{localStorage.setItem(HKEY,JSON.stringify(R))}catch(e){}if(cloud!==false)queueCloud()}
+function saveR(cloud){R.upd=Date.now();keep(HKEY,JSON.stringify(R));if(cloud!==false)queueCloud()}
 const curKid=()=>R.kids[R.cur]||null;
 const sig=()=>JSON.stringify([R.order,R.cur,R.order.map(id=>{const k=R.kids[id];return [k.name,k.ava,k.age,k.grade]})]);
 function addKid(p){
@@ -370,10 +370,11 @@ function viewHome(v){
   const meet=meetOpen();
   const door=(w,ic,t,d,list,stat)=>`<div class="door ${w}">${COOKIE}<i aria-hidden="true">${ic}</i><h2><a href="#/${w}">${t}</a></h2><p>${d}</p>
       <div class="chips">${list.map(([v,x])=>`<button type="button" data-w="${w}" data-v="${v}">${x}</button>`).join('')}</div><div class="stat">${stat}</div></div>`;
-  v.innerHTML=`${findHTML()}
+  v.innerHTML=`${findHTML()}${keepLost()?keepHTML():''}
   <section class="hero" aria-labelledby="hT"><span class="ava" id="hAva"></span><div><div class="date">${esc(hebDate())}</div><h1 id="hT">${hello()}, <bdi id="hName"></bdi></h1></div></section>
   ${meet?meetHTML():''}
   <div id="hExtra"></div>
+  ${keepLost()?'':keepHTML()}
   <section class="doors" aria-label="שני העולמות">
     ${door('speak','⟦record_voice_over⟧','מדברים בקלות','הגייה, אוצר מילים, הבנה, סיפור ודיבור רגוע.',[['artic','היגוי'],['listen','שמיעה'],['words','אוצר מילים'],['understand','הבנה'],['story','סיפור'],['fluency','שטף']],spStat)}
     ${door('read','⟦menu_book⟧','קוראים בקלות','מהאותיות ועד קריאה שוטפת, דקדוק וארמית.',[['letters','אותיות'],['syllables','צירופים'],['words','מילים'],['fluency','שטף'],['spelling','כתיבה'],['aramaic','ארמית']],rdStat)}
@@ -398,7 +399,7 @@ function viewHome(v){
   R.order.forEach(id=>{const x=R.kids[id],b=document.createElement('button');b.type='button';b.className='kchip';b.setAttribute('aria-pressed',String(id===R.cur));
     b.innerHTML='<span class="ava"></span><span></span>';b.firstChild.textContent=x.ava;b.lastChild.textContent=x.name;b.onclick=()=>setCur(id);st.appendChild(b)});
   const add=document.createElement('a');add.className='kchip';add.href='#/kids/new';add.textContent='⟦add⟧ ילד חדש';st.appendChild(add);
-  homeExtras($('#hExtra'));instBind();if(meet)meetBind();
+  homeExtras($('#hExtra'));instBind();keepBind();if(meet)meetBind();
 }
 
 /* ============================================================
@@ -408,10 +409,10 @@ function viewKids(v){
   const editing=ROUTE.sub==='new'?'new':(ROUTE.sub&&R.kids[ROUTE.sub]?ROUTE.sub:'');
   v.innerHTML=`<header class="vh"><h1>הילדים</h1><p class="muted">רשימה אחת לשני העולמות. מה שמשנים כאן משתנה גם במדברים בקלות וגם בקוראים בקלות.</p></header>
     <div id="kForm"></div><div class="kgrid" id="kGrid"></div>
-    ${IN_CLAUDE?'':`<section class="card stack" style="margin-top:22px"><h2>גיבוי ושחזור</h2>
-      <p class="muted" style="margin:0">כל הילדים וכל ההתקדמות שמורים ${DESK?'בתוכנה, במחשב הזה':'בדפדפן, במכשיר הזה'}. כדאי לשמור גיבוי בקובץ מדי פעם: כך אפשר לשחזר אחרי פרמוט, או להעביר למחשב אחר.</p>
+    ${IN_CLAUDE?'':`<section class="card stack" id="bkSec" style="margin-top:22px;scroll-margin-top:70px"><h2>גיבוי ושחזור</h2>
+      <p class="muted" style="margin:0">כל הילדים וכל ההתקדמות שמורים ${DESK?'בתוכנה, במחשב הזה':'בדפדפן, במכשיר הזה'}. כדאי לשמור גיבוי בקובץ מדי פעם: כך אפשר לשחזר אחרי פרמוט, או להעביר למחשב אחר. <b id="bkWhen">${bkWhen()}</b></p>
       <div class="row"><button class="btn pri" id="bkSave" type="button">⟦save⟧ שמירת גיבוי לקובץ</button><button class="btn" id="bkLoad" type="button">⟦folder_open⟧ שחזור מקובץ גיבוי</button><input type="file" id="bkFile" accept=".json,application/json" hidden></div>
-      <label class="small" style="display:block;margin-top:10px">סיסמה לגיבוי (לא חובה)<br><input class="inp" type="password" id="bkPw" autocomplete="new-password" maxlength="100" dir="auto"></label><p class="small muted" style="margin:4px 0 0">עם סיסמה, רק מי שיודע אותה יכול לפתוח את הקובץ. אין דרך לשחזר סיסמה שנשכחה.</p>
+      <label class="small" style="display:block;margin-top:10px;max-width:360px">סיסמה לגיבוי (לא חובה)<br><input class="inp" type="password" id="bkPw" autocomplete="new-password" maxlength="100" dir="auto"></label><p class="small muted" style="margin:4px 0 0">עם סיסמה, רק מי שיודע אותה יכול לפתוח את הקובץ. אין דרך לשחזר סיסמה שנשכחה.</p>
       <p class="small muted" style="margin:0">הגיבוי לא כולל את מפתח ה-AI.</p></section>`}`;
   const g=$('#kGrid');
   R.order.forEach(id=>{
@@ -429,6 +430,8 @@ function viewKids(v){
   const add=document.createElement('a');add.className='card kc';add.href='#/kids/new';add.style.cssText='place-items:center;place-content:center;text-decoration:none;min-height:180px;background:none;border:2px dashed var(--line);color:var(--speak);font-weight:500;font-size:1.1rem';add.textContent='⟦add⟧ הוספת ילד';g.appendChild(add);
   if(editing)kidForm($('#kForm'),editing==='new'?null:editing);
   if($('#bkSave')){$('#bkSave').onclick=backupSave;$('#bkLoad').onclick=()=>$('#bkFile').click();$('#bkFile').onchange=e=>{const f=e.target.files[0];if(f)backupLoad(f);e.target.value=''}}
+  /* #/kids/backup: the same page, opened at the backup */
+  if(ROUTE.sub==='backup'){ROUTE.sub='';try{history.replaceState(null,'','#/kids')}catch(e){}later(()=>{const s=$('#bkSec');if(s)s.scrollIntoView({block:'start'})},80)}
 }
 /* backup: every saved key except the AI key, in one file; with a password, the file is encrypted (AES-GCM, key by PBKDF2) */
 const b64=u=>{let s='';const a=new Uint8Array(u);for(let i=0;i<a.length;i+=8192)s+=String.fromCharCode.apply(null,a.subarray(i,i+8192));return btoa(s)};
@@ -441,13 +444,14 @@ async function lockBackup(b,pw){const salt=crypto.getRandomValues(new Uint8Array
 async function openBackup(b,pw){const t=await crypto.subtle.decrypt({name:'AES-GCM',iv:unb64(b.iv)},await bkKey(pw,unb64(b.salt)),unb64(b.c));return JSON.parse(new TextDecoder().decode(t))}
 async function backupSave(){
   const data={};for(let i=0;i<localStorage.length;i++){const k=localStorage.key(i);if(k&&k!==KEYK)data[k]=localStorage.getItem(k)}
+  Object.assign(data,KEEP.lost);/* what could not be saved here is in the file too */
   const d=new Date(),stamp=d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');
   let out={app:'medabrim-korim',v:1,date:stamp,data};const pw=$('#bkPw')?$('#bkPw').value:'';
   if(pw){if(pw.length<8){toast('בסיסמה צריך להיות 8 תווים לפחות.',3500);return}
     try{out=await lockBackup(out,pw)}catch(e){toast('אי אפשר לנעול את הגיבוי בדפדפן הזה. הגיבוי לא נשמר.',4000);return}}
   const blob=new Blob([JSON.stringify(out,null,1)],{type:'application/json'});
   const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download='גיבוי מדברים וקוראים '+stamp+(pw?' נעול':'')+'.json';document.body.appendChild(a);a.click();
-  later(()=>{URL.revokeObjectURL(a.href);a.remove()},2000);toast(pw?'הגיבוי הנעול נשמר. בלי הסיסמה אי אפשר לפתוח אותו.':'הגיבוי נשמר',pw?4500:undefined);
+  later(()=>{URL.revokeObjectURL(a.href);a.remove()},2000);backupSave.pw=!!pw;if(!DESK)bkDone(true);/* the desktop program asks where to save, and calls when it is done */
 }
 async function backupLoad(file){
   let b;try{b=JSON.parse(await file.text())}catch(e){toast('הקובץ הזה אינו גיבוי תקין.',3500);return}

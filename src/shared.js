@@ -8,3 +8,9 @@ function tidyPhone(){
   b.onclick=()=>{p.classList.remove('fold');b.remove()};
 }
 new MutationObserver(tidyPhone).observe(document.querySelector('#view')||document.querySelector('#main'),{childList:true,subtree:true});
+/* A world lives in a frame without an address of its own, so the browser reads a link such as "#words" as the address of the
+   whole program, and loads all of it again inside the frame. Here such a link only changes the page, as it should. */
+document.addEventListener('click',e=>{
+  const a=e.target.closest&&e.target.closest('a[href^="#"]');if(!a||e.defaultPrevented||e.button||e.ctrlKey||e.metaKey||e.shiftKey||e.altKey)return;
+  e.preventDefault();const h=a.getAttribute('href');if(location.hash===h)dispatchEvent(new HashChangeEvent('hashchange'));else location.hash=h;
+});

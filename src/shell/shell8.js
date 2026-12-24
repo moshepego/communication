@@ -124,7 +124,7 @@ function viewSettings(v){
     <div class="sets">
       ${link('⟦face⟧','מסך לילד','מסך נקי עם התרגול בלבד, גם לילד שמתרגל לבד','#/hand')}
       ${link('⟦group⟧','הילדים','שמות, גיל, ומה מחזקים','#/kids')}
-      ${IN_CLAUDE?'':link('⟦save⟧','גיבוי ושחזור','לשמור את כל ההתקדמות בקובץ','#/kids')+link('⟦key⟧','כלים חכמים',aiOk()?'המפתח מוגדר':'עוד לא הוגדר מפתח','#/ai/key')}
+      ${IN_CLAUDE?'':link('⟦save⟧','גיבוי ושחזור','לשמור את כל ההתקדמות בקובץ','#/kids/backup')+link('⟦key⟧','כלים חכמים',aiOk()?'המפתח מוגדר':'עוד לא הוגדר מפתח','#/ai/key')}
       <button type="button" class="setb" data-o="speak"><span class="si" aria-hidden="true">⟦record_voice_over⟧</span><span class="sx"><b>מדברים בקלות</b><span>כמה פריטים בתרגיל, מהירות הקול</span></span><span class="go" aria-hidden="true">⟦arrow_back⟧</span></button>
       <button type="button" class="setb" data-o="read"><span class="si" aria-hidden="true">⟦menu_book⟧</span><span class="sx"><b>קוראים בקלות</b><span>גופן, גודל וריווח של טקסט הקריאה, רקע הדף</span></span><span class="go" aria-hidden="true">⟦arrow_back⟧</span></button>
     </div>

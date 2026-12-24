@@ -223,7 +223,7 @@ function meterRun(stage,o,api){
   const N=Math.min(o.n,8);let i=0,an=null,ctx=null;
   stage.innerHTML=`<div class="card center stack" style="justify-items:center"><div class="pic" style="font-size:64px">🎚️</div><h3>מד הקול</h3><p class="muted">הפס מראה כמה חזק הקול. משחקים עם הקול: שקט, רגיל, חזק, וצליל ארוך אחד.</p><button class="btn pri lg" id="mtGo" type="button">⟦mic⟧ להפעיל מיקרופון</button><p class="fb no" id="mtE"></p></div>`;
   $('#mtGo').onclick=async()=>{
-    try{const st=await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:false,noiseSuppression:false,autoGainControl:false}});MEDIA=st;
+    try{const st=await openMedia({audio:{echoCancellation:false,noiseSuppression:false,autoGainControl:false}});
       ctx=new (window.AudioContext||window.webkitAudioContext)();const src=ctx.createMediaStreamSource(st);an=ctx.createAnalyser();an.fftSize=1024;src.connect(an);next()}
     catch(e){$('#mtE').textContent='המיקרופון לא נפתח כאן. אפשר לתרגל בלי המד: המבוגר מקשיב ומסמן.';later(()=>{an=null;next()},1500)}};
   const buf=new Float32Array(1024);
@@ -275,7 +275,7 @@ function melodyRun(stage,o,api){
   const N=Math.min(o.n,MELODY.length);let i=0,ctx=null,an=null;
   stage.innerHTML=`<div class="card center stack" style="justify-items:center"><div class="pic" style="font-size:64px">🎶</div><h3>נגינת הקול</h3><p class="muted">כששואלים, הקול עולה בסוף. כשמספרים, הוא יורד. הקו על המסך מצייר את הקול שלכם.</p><button class="btn pri lg" id="mlGo" type="button">⟦mic⟧ להפעיל מיקרופון</button><p class="fb no" id="mlE"></p></div>`;
   $('#mlGo').onclick=async()=>{
-    try{const st=await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:false,noiseSuppression:false,autoGainControl:false}});MEDIA=st;
+    try{const st=await openMedia({audio:{echoCancellation:false,noiseSuppression:false,autoGainControl:false}});
       ctx=new (window.AudioContext||window.webkitAudioContext)();an=ctx.createAnalyser();an.fftSize=2048;ctx.createMediaStreamSource(st).connect(an);next()}
     catch(e){$('#mlE').textContent='המיקרופון לא נפתח כאן. אפשר לתרגל בלי הציור: המבוגר מקשיב ומסמן.';later(()=>{an=null;next()},1500)}};
   /* a humming example that glides the right way */

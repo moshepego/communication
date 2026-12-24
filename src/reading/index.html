@@ -509,7 +509,7 @@ function loadLocal(){
   S=STORE.kids[STORE.cur].st;
 }
 const curKid=()=>STORE.kids[STORE.cur];
-function saveLocal(){try{localStorage.setItem(LKEY,JSON.stringify(STORE))}catch(e){}}
+function saveLocal(){const v=JSON.stringify(STORE);if(HUB&&HUB.keep)HUB.keep(LKEY,v);else try{localStorage.setItem(LKEY,v)}catch(e){}}
 function save(){const k=curKid();if(k)k.upd=Date.now();saveLocal();queueCloud(STORE.cur)}
 function saveKid(id){const k=STORE.kids[id];if(k)k.upd=Date.now();saveLocal();queueCloud(id)}
 function queueCloud(id){
@@ -985,8 +985,9 @@ function alignWords(exp,heard){
 }
 
 /* ---------- progress ---------- */
-function award(n){S.stars+=n;const d=today();S.days[d]=(S.days[d]||0)+n;save();renderStars(true);
-  if(HUB&&HUB.event)setTimeout(()=>{try{HUB.event('award',{world:'read',n,view:(location.hash||'#home').slice(1)})}catch(e){}},0);
+/* n stars; work = how many items they were for, when it is not the same (the step in the plan counts work, not success) */
+function award(n,work){S.stars+=n;const d=today();S.days[d]=(S.days[d]||0)+n;save();renderStars(true);
+  if(HUB&&HUB.event)setTimeout(()=>{try{HUB.event('award',{world:'read',n:work||n,view:(location.hash||'#home').slice(1)})}catch(e){}},0);
   const s=$('#stars'),b=document.createElement('span');b.className='burst';b.textContent='+'+n;s.appendChild(b);setTimeout(()=>b.remove(),950)}
 function stat(k,ok){const s=S.stats[k]||(S.stats[k]={c:0,t:0});s.t++;if(ok)s.c++;save()}
 const boxOf=k=>S.box[k]||0;
@@ -1869,7 +1870,7 @@ function viewFluency(m){
   function reader(p){
     stopAll();
     let wi=0;
-    const html=p.text.split(/\s+/).filter(Boolean).map(tok=>tok.split(/(?<=־)/).map(t=>{const mm=t.match(TOKRE);
+    const html=p.text.split(/\s+/).filter(Boolean).map(tok=>tok.match(/[^־]*־|[^־]+$/g).map(t=>{const mm=t.match(TOKRE);
       if(!mm||!mm[2])return `<span>${t.replace(/</g,'&lt;')}</span>`;
       const ab=mm[3].startsWith('׳')?'׳':'';
       return `${mm[1]}<span class="wd" data-i="${wi++}" data-w="${mm[2]+ab}">${sylHTML(mm[2])}</span>${mm[3]}`}).join('')).join(' ');
@@ -1958,7 +1959,7 @@ function viewFluency(m){
     /* Reading along with the narrator: listen and follow, read together, then read alone and see the difference.
        A model of fluent reading before repeated reading is one of the better supported ways to build fluency. */
     let al=1,narrating=false,withNarrator=false;const sents=[];
-    {let cur=null;$('.measure',box).textContent.trim().split(/(?<=[.!?:׃])\s+|(?<=[,;])\s+(?=(?:\S+\s+){3})/).forEach(t=>{const n=(t.match(/[^\s־]*[א-ת][^\s־]*/g)||[]).length;if(!n)return;
+    {let cur=null;$('.measure',box).textContent.trim().replace(/([,;])\s+(?=(?:\S+\s+){3})/g,'$1\u0001').replace(/([.!?:׃])\s+/g,'$1\u0001').split('\u0001').forEach(t=>{const n=(t.match(/[^\s־]*[א-ת][^\s־]*/g)||[]).length;if(!n)return;
       if(cur&&cur.n<3){cur.text+=' '+t;cur.n+=n}else sents.push(cur={text:t,first:cur?cur.first+cur.n:0,n})})}
     function alStep(n){al=n;$$('#alS button').forEach(b=>{const k=Number(b.dataset.s);b.classList.toggle('did',k<n);if(k===n)b.setAttribute('aria-current','step');else b.removeAttribute('aria-current')});
       const go=$('#go');go.textContent=['⟦play_arrow⟧ הקריין קורא','⟦play_arrow⟧ קוראים יחד','התחלת קריאה לבד'][n-1];
@@ -2146,7 +2147,10 @@ function viewProgress(m){
 
 /* ---------- shared: next button, comprehension questions ---------- */
 function nextBtn(after,label,fn){const nx=document.createElement('div');nx.className='row';nx.style.justifyContent='center';
-  nx.innerHTML=`<button class="btn primary lg" type="button">${label}</button>`;after.after(nx);nx.firstChild.onclick=fn;nx.firstChild.focus()}
+  nx.innerHTML=`<button class="btn primary lg" type="button">${label}</button>`;after.after(nx);nx.firstChild.onclick=fn;nx.firstChild.focus();
+  /* on the child's screen, when the step is done, going on comes first and one more is the small button */
+  if(document.documentElement.dataset.kid)later(()=>{const n=HUB&&HUB.next?HUB.next():null;if(!n||!nx.isConnected)return;const b=document.createElement('button');b.type='button';b.className='btn primary lg';b.id='kidNext';b.textContent=n.b;b.onclick=n.go;
+    nx.firstChild.className='btn small';nx.prepend(b);b.focus()},40)}
 function questions(p,host,done){
   if(!p.q||!p.q.length){if(done)done(null);return}
   let i=0,correct=0;
@@ -2213,6 +2217,7 @@ function viewSpell(m){
     $('#peek').onclick=()=>{if(done)return;peeks++;const pb=$('#peekBox');pb.innerHTML=sylHTML(word);later(()=>{if(!done)pb.innerHTML=''},2500)};
     const caret=()=>kb&&document.activeElement===kb?Math.min(kb.selectionStart,N-1):slots.indexOf(null);
     function draw(){
+      if(!$('#slots'))return; /* the page was left */
       const nextI=done?-1:caret();
       $('#slots').innerHTML=slots.map((t,i)=>`<button type="button" class="slot${t!=null?' filled':''}${i===nextI?' next':''}${wrongShown&&wrongShown[i]&&slots[i]===wrongShown[i]?' wrongs':''}" data-i="${i}" aria-label="מקום ${i+1}${t?': '+t:''}">${t||''}</button>`).join('');
       if(!typing){
@@ -2346,7 +2351,7 @@ function viewRan(m){
       ${hist.length?`<div class="stack" style="gap:6px"><h3>התוצאות הקודמות${best?` · השיא: ${best} שניות`:''}</h3>${ranChart(hist.slice(-12))}</div>`:''}`;
     let t0=0,on=false;const rg=$('#rg');rg.classList.add('hid');
     $('#rs').onclick=()=>{if(!on){on=true;rg.classList.remove('hid');t0=performance.now();$('#rs').textContent='⟦stop⟧ סיום';
-        const tick=()=>{if(!on)return;$('#rc').textContent=((performance.now()-t0)/1000).toFixed(1);requestAnimationFrame(tick)};tick();return}
+        const tick=()=>{if(!on||!rg.isConnected)return;$('#rc').textContent=((performance.now()-t0)/1000).toFixed(1);requestAnimationFrame(tick)};tick();return}
       on=false;const sec=Math.round((performance.now()-t0)/100)/10;$('#rs').hidden=true;let e=0;
       const r=$('#rres');r.innerHTML=`<div class="stack" style="gap:10px;border-top:1px solid var(--line);padding-top:14px"><div class="res"><div class="tile"><b>${sec}</b><span>שניות</span></div><div class="tile"><b>${(40/sec).toFixed(1)}</b><span>פריטים לשנייה</span></div></div>
         <div class="row"><span>כמה טעויות?</span><button class="btn" id="em" type="button">−</button><b id="en" style="min-width:2ch;text-align:center">0</b><button class="btn" id="ep" type="button">+</button><button class="btn primary" id="rsave" type="button">שמירה</button></div></div>`;
@@ -2869,7 +2874,7 @@ function viewAramaic(m){
     const draw=()=>{
       $$('#apass .chip').forEach(c=>c.setAttribute('aria-pressed',c.dataset.p===cur.id));
       const toks=[];
-      const html=cur.text.split(/\s+/).filter(Boolean).map(tok=>tok.split(/(?<=־)/).map(t=>{const mm=t.match(TOKRE);
+      const html=cur.text.split(/\s+/).filter(Boolean).map(tok=>tok.match(/[^־]*־|[^־]+$/g).map(t=>{const mm=t.match(TOKRE);
         if(!mm||!mm[2])return `<span>${t}</span>`;const i=toks.push(mm[2])-1;
         return `${mm[1]}<span class="aw" data-i="${i}">${sylHTML(mm[2])}</span>${mm[3]}`}).join('')).join(' ');
       $('#atext').innerHTML=`<div class="measure">${html}</div>`;
@@ -2979,10 +2984,11 @@ function viewLanguage(m){
     function ask(){
       const host=$('#lsQ');
       if(qi>=T.q.length){
+        const alone=document.documentElement.dataset.kid==='solo',END='נִגְמַר הַסִּפּוּר. עֲבוֹדָה טוֹבָה!';if(alone)speak(END);
         host.innerHTML=`<div class="stack" style="gap:12px;border-top:1px solid var(--line);padding-top:16px">
-          <p class="feedback ok">${good} מתוך ${T.q.length} תשובות נכונות בניסיון הראשון.</p>
-          <p class="note">עכשיו בקשו מהילד לספר את הסיפור במילים שלו: מי היה בסיפור, מה קרה קודם, מה קרה אחר כך ואיך זה נגמר.</p></div>`;
-        award(good===T.q.length?3:1);nextBtn($('.note',host),'סיפור אחר',story);return}
+          ${alone?`<p class="feedback ok read note" style="background:none;text-align:center">${END}</p>`:`<p class="feedback ok">${good} מתוך ${T.q.length} תשובות נכונות בניסיון הראשון.</p>
+          <p class="note">עכשיו בקשו מהילד לספר את הסיפור במילים שלו: מי היה בסיפור, מה קרה קודם, מה קרה אחר כך ואיך זה נגמר.</p>`}</div>`;
+        award(good===T.q.length?3:1,T.q.length);nextBtn($('.note',host),alone?'עוֹד סִפּוּר':'סיפור אחר',story);return}
       const [q,os]=T.q[qi],opts=shuffle(os.map((o,j)=>({o,ok:j===0})));let first=true;
       host.innerHTML=`<div class="stack" style="gap:12px;border-top:1px solid var(--line);padding-top:16px">
         <div class="row" style="justify-content:space-between"><span class="label">שאלה ${qi+1} מתוך ${T.q.length}</span><button class="btn small" id="lsQs" type="button">שמיעת השאלה</button></div>

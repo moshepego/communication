@@ -23,6 +23,7 @@
 | `src/shell/shell7.js` | "מה כדאי לחזק" (`ASKS`, `needSteps`): ההיכרות הראשונה והתוכנית שנבנית לפיה. גם ההתקנה בטלפון |
 | `src/shell/shell8.js` | הגדרות התצוגה (`UI`, `setUI`), החיפוש (`findList`, `findFor`), מסך נקי בזמן תרגיל (`playing`), מקשים (`hubKey`), מחיקת ילד עם ביטול (`deleteKid`) |
 | `src/shell/shell9.js` | מסך לילד (`UI.kid`: ריק, `'with'` עם מבוגר, `'solo'` הילד לבד), התרגילים שילד יכול לעשות לבד (`SOLO`, `KIDT`, `KIDHOW`), המעבר לשלב הבא מסוף תרגיל (`planNext`), והמקום לפס שבתחתית (`barRoom`) |
+| `src/shell/keep.js` | שמירה על ההתקדמות: כל שמירה עוברת ב־`keep()` (מהעולמות: `HUB.keep`), אזהרה כשהאחסון מלא, תזכורת לגיבוי, ושני חלונות פתוחים |
 | `src/shared.js` | עזרים קטנים למעטפת ולשני העולמות, למשל קיפול של הסבר ארוך בטלפון. נכנס במקום `/*SHARED*/` |
 | `src/m3.css` | הצבעים, הכפתורים והשדות של כל התוכנה. נכנס לכל עמוד במקום `/*M3*/` |
 | `src/icons/` | הסמלים. `names.txt` היא הרשימה, ו־`make.py` בונה ממנה את הגופן |
@@ -39,10 +40,12 @@
 | `tests/content.js` | התוכן עצמו (ניקוד, תשובות, כפילויות), הסדר שבו הילד פוגש אותו, ומסך התרגול בטלפון |
 | `tests/look.js` | הסמלים, החיפוש, ההגדרות, המקשים, "מה היה קשה", ביטול מחיקה, והפסים בטלפון ובמחשב |
 | `tests/kid.js` | מסך לילד: הכניסה, הנעילה והיציאה, שכל תרגיל שם נגמר בלי מבוגר, הניקוד של כל מה שהילד קורא, והמעבר לשלב הבא |
+| `tests/keep.js` | אחסון מלא, תזכורת לגיבוי, שני חלונות, יום חדש, וסוף סיפור אצל ילד לבד |
+| `tests/taps.js` | לחיצות אמיתיות על כל קישור בשני העולמות ובמעטפת, ואחר כך הקשות אקראיות על הכול. כשהיא נכשלת מודפס `seed`, ואפשר לחזור עליה: `node tests/taps.js 14 <seed>` |
 | `tests/practice.js` | קריאה עם הקריין, משפחות מילים, "איך זה נשמע לך?" והדף לקלינאי |
 
 קבצי ה־JS של המעטפת מחוברים לסקריפט אחד: פונקציה מקובץ אחד זמינה באחרים, ושם כפול דורס.
-המעטפת מציגה כל עולם ב־iframe. עולם נרשם עם `HUB.register(world, api)`, והמעטפת קוראת לו דרך `W.speak.api` ו־`W.read.api`.
+המעטפת מציגה כל עולם ב־iframe. לעולם אין כתובת משלו, ולכן קישור כמו `#words` היה טוען את כל התוכנה מחדש בתוכו: הטיפול בזה נמצא ב־`src/shared.js`. עולם נרשם עם `HUB.register(world, api)`, והמעטפת קוראת לו דרך `W.speak.api` ו־`W.read.api`.
 
 - `W.speak.api`: `start(act,opt,hw)`, `say(text)` (Promise), `catalog()`, `summary(id)`, `series(id)`, `addHomework(id,item)`, `homeworkDue(id)`, `open(view)`, `sound(id)`, `settings()`, `takeOut(id)`, `putBack(id,data)`, `stickers(id)`, `voiced()` (יש קול עברי במכשיר)
 - `W.read.api`: `openText({title,text,q,hard})`, `passages()`, `addReading(id,{w,a,s,text})`, `addSpell([{w,g}])`, `learned()`, `summary(id)`, `series(id)`, `open(view)`, `passage(id)`, `settings()`, `takeOut(id)`, `putBack(id,data)`
@@ -97,6 +100,14 @@ node tests/look.js
 
 ```bash
 node tests/kid.js
+```
+
+```bash
+node tests/keep.js
+```
+
+```bash
+node tests/taps.js
 ```
 
 את ההקשבה בודקים בתוכנה עצמה, עם הקלטה בעברית (WAV) ומילה שנאמרת בה:

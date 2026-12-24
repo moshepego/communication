@@ -9,7 +9,7 @@ try{const v=JSON.parse(localStorage.getItem(XKEY));if(v&&v.kids)X=v}catch(e){}
 function xk(id){id=id||R.cur;return X.kids[id]||(X.kids[id]={goal:0,today:null,dis:{},free:[],seen:{},news:[],me:{},upd:0})}
 const XC={t:{},db:null,uid:null};
 function saveX(id){
-  id=id||R.cur;const x=xk(id);x.upd=Date.now();try{localStorage.setItem(XKEY,JSON.stringify(X))}catch(e){}
+  id=id||R.cur;const x=xk(id);x.upd=Date.now();keep(XKEY,JSON.stringify(X));
   if(!XC.db)return;clearTimeout(XC.t[id]);
   XC.t[id]=setTimeout(()=>{try{XC.db.doc('data/users/'+XC.uid+'/hubk/kids/'+id).set(JSON.parse(JSON.stringify(X.kids[id]))).catch(()=>{})}catch(e){}},1200);
 }
@@ -19,7 +19,7 @@ async function loadXCloud(db,uid){
     try{const s=await db.doc('data/users/'+uid+'/hubk/kids/'+id).get();const c=s&&s.exists!==false&&typeof s.data==='function'?s.data():null;
       if(c&&(c.upd||0)>(xk(id).upd||0))X.kids[id]=Object.assign(xk(id),c)}catch(e){}
   }
-  try{localStorage.setItem(XKEY,JSON.stringify(X))}catch(e){}
+  keep(XKEY,JSON.stringify(X));
   paint();renderBar();
 }
 

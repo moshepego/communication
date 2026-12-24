@@ -14,7 +14,7 @@ SRC = ROOT / 'src'
 rd = lambda p: (SRC / p).read_text(encoding='utf-8')
 
 SPEECH_PARTS = ['a.html', 'b.js', 'c.js', 'd.js', 'e.js', 'd3.js', 'd4.js', 'more.js', 'start.js']
-SHELL_CODE = ['shell.js', 'ear.js', 'voice.js', 'shell2.js', 'shell3.js', 'shell4.js', 'shell5.js', 'shell6.js', 'shell7.js', 'shell8.js', 'shell9.js', 'start.js']
+SHELL_CODE = ['shell.js', 'ear.js', 'voice.js', 'shell2.js', 'shell3.js', 'shell4.js', 'shell5.js', 'shell6.js', 'shell7.js', 'shell8.js', 'shell9.js', 'keep.js', 'start.js']
 
 ICON = json.loads(rd('icons/names.json'))
 
@@ -33,6 +33,12 @@ def split2(s):
         if c == ',' and not d:
             return s[:i].strip(), s[i + 1:].strip()
     sys.exit('light-dark() needs two colours: ' + s)
+
+def safe_for_old(js):
+    """A look-behind in a pattern stops the whole page on an iPhone or iPad before iOS 16.4, so it does not enter the program."""
+    bad = re.findall(r'.{0,40}\(\?<[=!].{0,20}', js)
+    assert not bad, 'look-behind in a pattern: ' + ' | '.join(bad)
+    return js
 
 def old_browsers(css):
     """Browsers that do not know light-dark() get the same colours written out, so an older tablet does not lose them all."""
@@ -62,6 +68,9 @@ speak = icons(style(shared(''.join(rd('speech/' + f) for f in SPEECH_PARTS) + '\
 read = icons(style(shared(rd('reading/index.html'))))
 shell = icons(style(rd('shell/shell.html')))
 code = icons(shared(''.join(rd('shell/' + f) for f in SHELL_CODE)))
+
+for part in (speak, read, code):
+    safe_for_old(part)
 
 def js_json(x):
     s = json.dumps(x, ensure_ascii=False)

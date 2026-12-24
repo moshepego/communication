@@ -91,7 +91,7 @@ function devSpeak(text,o){
   if(!TTS.voice)loadVoices();if(!TTS.voice)warnVoice();
   return new Promise(res=>{try{
     if(!o.queue)speechSynthesis.cancel();
-    const parts=text.length>140?text.split(/(?<=[.!?:;])\s+/).filter(Boolean):[text];
+    const parts=text.length>140?text.replace(/([.!?:;])\s+/g,'$1\u0001').split('\u0001').filter(Boolean):[text];
     let left=parts.length,done=false;const fin=()=>{if(!done){done=true;res()}};
     parts.forEach(p=>{const u=new SpeechSynthesisUtterance(p);u.lang=TTS.voice?TTS.voice.lang:'he-IL';if(TTS.voice)u.voice=TTS.voice;
       u.rate=o.rate||(S?S.set.rate:.85);u.onend=u.onerror=()=>{if(--left<=0)fin()};speechSynthesis.speak(u)});
@@ -158,7 +158,7 @@ function hubSync(){
   saveLocal();
   if(SYNC.mode==='cloud'&&dirty.size){dirty.forEach(id=>SYNC.dirty.add(id));clearTimeout(SYNC.timer);SYNC.timer=setTimeout(flush,1200)}
 }
-function saveLocal(){try{localStorage.setItem(LKEY,JSON.stringify(STORE))}catch(e){}}
+function saveLocal(){const v=JSON.stringify(STORE);if(HUB&&HUB.keep)HUB.keep(LKEY,v);else try{localStorage.setItem(LKEY,v)}catch(e){}}
 function save(id){id=id||STORE.cur;const k=STORE.kids[id];if(k)k.upd=Date.now();saveLocal();
   if(SYNC.mode==='cloud'){SYNC.dirty.add(id);clearTimeout(SYNC.timer);SYNC.timer=setTimeout(flush,1200)}}
 /* its own shelf in the person's private area, apart from the reading world's */
@@ -227,9 +227,17 @@ const doneDays=id=>{const w=weekDays();return new Set(S.hw.log.filter(l=>l.id===
 /* ---------- routing ---------- */
 const timers=new Set();
 const later=(f,ms)=>{const id=setTimeout(()=>{timers.delete(id);f()},ms);timers.add(id);return id};
-let MEDIA=null;
+const MEDIA=new Set();
+/* The microphone or the camera, for this page only: leaving the page closes it (stopAll). If the page was left while the browser
+   was still asking for permission, it is closed at once and the page that asked never hears of it. */
+async function openMedia(c){
+  const me=RUN.tok,never=()=>new Promise(()=>{});let st;
+  try{if(!navigator.mediaDevices)throw 0;st=await navigator.mediaDevices.getUserMedia(c)}catch(e){if(RUN.tok!==me)return never();throw e}
+  if(RUN.tok!==me){st.getTracks().forEach(t=>t.stop());return never()}
+  MEDIA.add(st);return st;
+}
 function stopAll(){timers.forEach(clearTimeout);timers.clear();hush();RUN.tok++;
-  if(MEDIA){try{MEDIA.getTracks().forEach(t=>t.stop())}catch(e){}MEDIA=null}}
+  MEDIA.forEach(m=>{try{m.getTracks().forEach(t=>t.stop())}catch(e){}});MEDIA.clear()}
 const RUN={tok:0};
 const VIEWS={};
 function route(){

@@ -140,7 +140,11 @@ app.whenReady().then(() => {
   ses.setPermissionRequestHandler((wc, perm, cb) => cb(['media', 'clipboard-sanitized-write', 'speaker-selection'].includes(perm)));
   ses.setPermissionCheckHandler((wc, perm) => ['media', 'clipboard-sanitized-write', 'speaker-selection'].includes(perm));
   ses.webRequest.onBeforeRequest((d, cb) => cb({ cancel: !ALLOWED.some(r => r.test(d.url)) }));
-  ses.on('will-download', (e, item) => item.setSaveDialogOptions({ title: 'שמירת גיבוי', defaultPath: path.join(app.getPath('documents'), item.getFilename()) }));
+  ses.on('will-download', (e, item) => {
+    item.setSaveDialogOptions({ title: 'שמירת גיבוי', defaultPath: path.join(app.getPath('documents'), item.getFilename()) });
+    /* the page tells the person, and remembers the day of the last backup */
+    item.once('done', (ev, state) => { if (win) win.webContents.executeJavaScript(`bkDone(${state === 'completed'})`).catch(() => {}); });
+  });
   buildMenu();
   createWindow();
   setTimeout(() => checkUpdates(false), 8000);

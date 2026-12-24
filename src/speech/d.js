@@ -6,16 +6,16 @@ async function sayAll(texts,btns,me){
   btns&&btns.forEach(b=>b.classList.remove('hl'));
 }
 async function mirrorOn(host){
-  try{if(!navigator.mediaDevices)throw 0;MEDIA=await navigator.mediaDevices.getUserMedia({video:{facingMode:'user'},audio:false});
-    host.innerHTML='<video class="mirror" autoplay playsinline muted></video>';$('video',host).srcObject=MEDIA}
+  try{const st=await openMedia({video:{facingMode:'user'},audio:false});
+    host.innerHTML='<video class="mirror" autoplay playsinline muted></video>';$('video',host).srcObject=st}
   catch(e){toast(IN_CLAUDE?'המראה עובדת כשפותחים את התוכנה בדפדפן רגיל. כאן אפשר להיעזר במראה אמיתית.':'אין גישה למצלמה. אפשר לאשר אותה בהגדרות הדפדפן, או להיעזר במראה אמיתית.',4200)}
 }
 async function recordOnce(btn){
-  let st;try{if(!window.MediaRecorder)throw 0;st=await navigator.mediaDevices.getUserMedia({audio:true})}
+  const me=RUN.tok;let st;try{if(!window.MediaRecorder)throw 0;st=await openMedia({audio:true})}
   catch(e){toast(IN_CLAUDE?'ההקלטה עובדת כשפותחים את התוכנה בדפדפן רגיל.':'אין גישה למיקרופון. אפשר לאשר אותה בהגדרות הדפדפן.',4200);return}
   const rec=new MediaRecorder(st),ch=[];rec.ondataavailable=e=>ch.push(e.data);
   btn.disabled=true;btn.textContent='⟦fiber_manual_record⟧ מקליט…';
-  rec.onstop=()=>{st.getTracks().forEach(t=>t.stop());const a=new Audio(URL.createObjectURL(new Blob(ch)));btn.textContent='⟦play_arrow⟧ שומעים את עצמנו…';
+  rec.onstop=()=>{st.getTracks().forEach(t=>t.stop());if(RUN.tok!==me)return;const a=new Audio(URL.createObjectURL(new Blob(ch)));btn.textContent='⟦play_arrow⟧ שומעים את עצמנו…';
     a.onended=()=>{btn.disabled=false;btn.textContent='⟦mic⟧ הקלטה ושמיעה'};a.play().catch(()=>{btn.disabled=false;btn.textContent='⟦mic⟧ הקלטה ושמיעה'})};
   rec.start();setTimeout(()=>{try{rec.stop()}catch(e){}},3000);
 }

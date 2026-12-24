@@ -29,3 +29,5 @@ jobs:
       - run: node tests/content.js
       - run: node tests/look.js
       - run: node tests/kid.js
+      - run: node tests/keep.js
+      - run: node tests/taps.js

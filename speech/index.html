@@ -424,7 +424,7 @@ function devSpeak(text,o){
   if(!TTS.voice)loadVoices();if(!TTS.voice)warnVoice();
   return new Promise(res=>{try{
     if(!o.queue)speechSynthesis.cancel();
-    const parts=text.length>140?text.split(/(?<=[.!?:;])\s+/).filter(Boolean):[text];
+    const parts=text.length>140?text.replace(/([.!?:;])\s+/g,'$1\u0001').split('\u0001').filter(Boolean):[text];
     let left=parts.length,done=false;const fin=()=>{if(!done){done=true;res()}};
     parts.forEach(p=>{const u=new SpeechSynthesisUtterance(p);u.lang=TTS.voice?TTS.voice.lang:'he-IL';if(TTS.voice)u.voice=TTS.voice;
       u.rate=o.rate||(S?S.set.rate:.85);u.onend=u.onerror=()=>{if(--left<=0)fin()};speechSynthesis.speak(u)});
@@ -491,7 +491,7 @@ function hubSync(){
   saveLocal();
   if(SYNC.mode==='cloud'&&dirty.size){dirty.forEach(id=>SYNC.dirty.add(id));clearTimeout(SYNC.timer);SYNC.timer=setTimeout(flush,1200)}
 }
-function saveLocal(){try{localStorage.setItem(LKEY,JSON.stringify(STORE))}catch(e){}}
+function saveLocal(){const v=JSON.stringify(STORE);if(HUB&&HUB.keep)HUB.keep(LKEY,v);else try{localStorage.setItem(LKEY,v)}catch(e){}}
 function save(id){id=id||STORE.cur;const k=STORE.kids[id];if(k)k.upd=Date.now();saveLocal();
   if(SYNC.mode==='cloud'){SYNC.dirty.add(id);clearTimeout(SYNC.timer);SYNC.timer=setTimeout(flush,1200)}}
 /* its own shelf in the person's private area, apart from the reading world's */
@@ -560,9 +560,17 @@ const doneDays=id=>{const w=weekDays();return new Set(S.hw.log.filter(l=>l.id===
 /* ---------- routing ---------- */
 const timers=new Set();
 const later=(f,ms)=>{const id=setTimeout(()=>{timers.delete(id);f()},ms);timers.add(id);return id};
-let MEDIA=null;
+const MEDIA=new Set();
+/* The microphone or the camera, for this page only: leaving the page closes it (stopAll). If the page was left while the browser
+   was still asking for permission, it is closed at once and the page that asked never hears of it. */
+async function openMedia(c){
+  const me=RUN.tok,never=()=>new Promise(()=>{});let st;
+  try{if(!navigator.mediaDevices)throw 0;st=await navigator.mediaDevices.getUserMedia(c)}catch(e){if(RUN.tok!==me)return never();throw e}
+  if(RUN.tok!==me){st.getTracks().forEach(t=>t.stop());return never()}
+  MEDIA.add(st);return st;
+}
 function stopAll(){timers.forEach(clearTimeout);timers.clear();hush();RUN.tok++;
-  if(MEDIA){try{MEDIA.getTracks().forEach(t=>t.stop())}catch(e){}MEDIA=null}}
+  MEDIA.forEach(m=>{try{m.getTracks().forEach(t=>t.stop())}catch(e){}});MEDIA.clear()}
 const RUN={tok:0};
 const VIEWS={};
 function route(){
@@ -842,16 +850,16 @@ async function sayAll(texts,btns,me){
   btns&&btns.forEach(b=>b.classList.remove('hl'));
 }
 async function mirrorOn(host){
-  try{if(!navigator.mediaDevices)throw 0;MEDIA=await navigator.mediaDevices.getUserMedia({video:{facingMode:'user'},audio:false});
-    host.innerHTML='<video class="mirror" autoplay playsinline muted></video>';$('video',host).srcObject=MEDIA}
+  try{const st=await openMedia({video:{facingMode:'user'},audio:false});
+    host.innerHTML='<video class="mirror" autoplay playsinline muted></video>';$('video',host).srcObject=st}
   catch(e){toast(IN_CLAUDE?'המראה עובדת כשפותחים את התוכנה בדפדפן רגיל. כאן אפשר להיעזר במראה אמיתית.':'אין גישה למצלמה. אפשר לאשר אותה בהגדרות הדפדפן, או להיעזר במראה אמיתית.',4200)}
 }
 async function recordOnce(btn){
-  let st;try{if(!window.MediaRecorder)throw 0;st=await navigator.mediaDevices.getUserMedia({audio:true})}
+  const me=RUN.tok;let st;try{if(!window.MediaRecorder)throw 0;st=await openMedia({audio:true})}
   catch(e){toast(IN_CLAUDE?'ההקלטה עובדת כשפותחים את התוכנה בדפדפן רגיל.':'אין גישה למיקרופון. אפשר לאשר אותה בהגדרות הדפדפן.',4200);return}
   const rec=new MediaRecorder(st),ch=[];rec.ondataavailable=e=>ch.push(e.data);
   btn.disabled=true;btn.textContent=' מקליט…';
-  rec.onstop=()=>{st.getTracks().forEach(t=>t.stop());const a=new Audio(URL.createObjectURL(new Blob(ch)));btn.textContent=' שומעים את עצמנו…';
+  rec.onstop=()=>{st.getTracks().forEach(t=>t.stop());if(RUN.tok!==me)return;const a=new Audio(URL.createObjectURL(new Blob(ch)));btn.textContent=' שומעים את עצמנו…';
     a.onended=()=>{btn.disabled=false;btn.textContent=' הקלטה ושמיעה'};a.play().catch(()=>{btn.disabled=false;btn.textContent=' הקלטה ושמיעה'})};
   rec.start();setTimeout(()=>{try{rec.stop()}catch(e){}},3000);
 }
@@ -1814,7 +1822,7 @@ function meterRun(stage,o,api){
   const N=Math.min(o.n,8);let i=0,an=null,ctx=null;
   stage.innerHTML=`<div class="card center stack" style="justify-items:center"><div class="pic" style="font-size:64px">🎚️</div><h3>מד הקול</h3><p class="muted">הפס מראה כמה חזק הקול. משחקים עם הקול: שקט, רגיל, חזק, וצליל ארוך אחד.</p><button class="btn pri lg" id="mtGo" type="button"> להפעיל מיקרופון</button><p class="fb no" id="mtE"></p></div>`;
   $('#mtGo').onclick=async()=>{
-    try{const st=await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:false,noiseSuppression:false,autoGainControl:false}});MEDIA=st;
+    try{const st=await openMedia({audio:{echoCancellation:false,noiseSuppression:false,autoGainControl:false}});
       ctx=new (window.AudioContext||window.webkitAudioContext)();const src=ctx.createMediaStreamSource(st);an=ctx.createAnalyser();an.fftSize=1024;src.connect(an);next()}
     catch(e){$('#mtE').textContent='המיקרופון לא נפתח כאן. אפשר לתרגל בלי המד: המבוגר מקשיב ומסמן.';later(()=>{an=null;next()},1500)}};
   const buf=new Float32Array(1024);
@@ -1866,7 +1874,7 @@ function melodyRun(stage,o,api){
   const N=Math.min(o.n,MELODY.length);let i=0,ctx=null,an=null;
   stage.innerHTML=`<div class="card center stack" style="justify-items:center"><div class="pic" style="font-size:64px">🎶</div><h3>נגינת הקול</h3><p class="muted">כששואלים, הקול עולה בסוף. כשמספרים, הוא יורד. הקו על המסך מצייר את הקול שלכם.</p><button class="btn pri lg" id="mlGo" type="button"> להפעיל מיקרופון</button><p class="fb no" id="mlE"></p></div>`;
   $('#mlGo').onclick=async()=>{
-    try{const st=await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:false,noiseSuppression:false,autoGainControl:false}});MEDIA=st;
+    try{const st=await openMedia({audio:{echoCancellation:false,noiseSuppression:false,autoGainControl:false}});
       ctx=new (window.AudioContext||window.webkitAudioContext)();an=ctx.createAnalyser();an.fftSize=2048;ctx.createMediaStreamSource(st).connect(an);next()}
     catch(e){$('#mlE').textContent='המיקרופון לא נפתח כאן. אפשר לתרגל בלי הציור: המבוגר מקשיב ומסמן.';later(()=>{an=null;next()},1500)}};
   /* a humming example that glides the right way */
@@ -1959,7 +1967,7 @@ ACTS.drill={t:'אימון חזק',label:o=>`${SND[o.snd].name} · ${LEVELS[o.lvl
         else{if(p===0)toast('שומעים שוב את הדוגמה, ואומרים לאט.',2500);go()}},['רובן נכונות','חלק נכונות','עוד לא'])}
     $('#dS').onclick=say;$('#dT').onclick=hit;show();paint();later(say,300);
     $('#dM').onclick=async e=>{const b=e.currentTarget;if(AC){return}b.disabled=true;
-      try{const st=await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:true,noiseSuppression:true,autoGainControl:false}});MEDIA=st;AC=new (window.AudioContext||window.webkitAudioContext)();
+      try{const st=await openMedia({audio:{echoCancellation:true,noiseSuppression:true,autoGainControl:false}});AC=new (window.AudioContext||window.webkitAudioContext)();
         const an=AC.createAnalyser();an.fftSize=1024;AC.createMediaStreamSource(st).connect(an);const buf=new Float32Array(1024),B=burstCounter();let last=performance.now();
         b.setAttribute('aria-pressed','true');b.textContent=' סופר לבד';$('#dL').textContent='אומרים, והתוכנה סופרת';
         (function loop(){if(RUN.tok!==me){try{AC.close()}catch(_){}return}const now=performance.now(),dt=(now-last)/1000;last=now;an.getFloatTimeDomainData(buf);let q=0;for(const v of buf)q+=v*v;
@@ -2007,11 +2015,11 @@ addModes('words',[['keep','מילים שנשארות','לומדים מילים �
    The recording lives in memory for a moment only. The adult judges after the child, and the program keeps how often they heard the same. */
 /* records until the voice stops (or max ms); resolves with the address of the clip, '' when nothing was heard, null without a microphone */
 async function recordClip(max,onLevel){
-  let st;try{if(!window.MediaRecorder)throw 0;st=await navigator.mediaDevices.getUserMedia({audio:true})}catch(e){return null}
-  MEDIA=st;const rec=new MediaRecorder(st),ch=[];rec.ondataavailable=e=>ch.push(e.data);let AC=null;
+  const me=RUN.tok;let st;try{if(!window.MediaRecorder)throw 0;st=await openMedia({audio:true})}catch(e){return null}
+  const rec=new MediaRecorder(st),ch=[];rec.ondataavailable=e=>ch.push(e.data);let AC=null;
   return new Promise(res=>{let heard=false,quiet=0,last=performance.now(),over=false;const t0=last;
     const stop=()=>{if(over)return;over=true;try{rec.stop()}catch(e){res(null)}};
-    rec.onstop=()=>{over=true;st.getTracks().forEach(t=>t.stop());if(AC)AC.close().catch(()=>{});res(heard||!AC?URL.createObjectURL(new Blob(ch,{type:rec.mimeType})):'')};
+    rec.onstop=()=>{over=true;st.getTracks().forEach(t=>t.stop());if(AC)AC.close().catch(()=>{});if(RUN.tok!==me)return;res(heard||!AC?URL.createObjectURL(new Blob(ch,{type:rec.mimeType})):'')};
     try{AC=new (window.AudioContext||window.webkitAudioContext)();const an=AC.createAnalyser();an.fftSize=1024;AC.createMediaStreamSource(st).connect(an);const buf=new Float32Array(1024),B=burstCounter();let floor=.004;
       (function loop(){if(over)return;const now=performance.now(),dt=(now-last)/1000;last=now;an.getFloatTimeDomainData(buf);let q=0;for(const v of buf)q+=v*v;const e=Math.sqrt(q/buf.length);onLevel&&onLevel(Math.min(1,e*8));
         if(B(e,dt))heard=true;const loud=e>Math.max(.012,floor*3.2);if(!loud)floor=floor*.97+Math.min(e,.03)*.03;quiet=loud?0:quiet+dt;if(heard&&quiet>.7&&now-t0>900)return stop();setTimeout(loop,30)})()}catch(e){AC=null}
@@ -2181,6 +2189,12 @@ function tidyPhone(){
   b.onclick=()=>{p.classList.remove('fold');b.remove()};
 }
 new MutationObserver(tidyPhone).observe(document.querySelector('#view')||document.querySelector('#main'),{childList:true,subtree:true});
+/* A world lives in a frame without an address of its own, so the browser reads a link such as "#words" as the address of the
+   whole program, and loads all of it again inside the frame. Here such a link only changes the page, as it should. */
+document.addEventListener('click',e=>{
+  const a=e.target.closest&&e.target.closest('a[href^="#"]');if(!a||e.defaultPrevented||e.button||e.ctrlKey||e.metaKey||e.shiftKey||e.altKey)return;
+  e.preventDefault();const h=a.getAttribute('href');if(location.hash===h)dispatchEvent(new HashChangeEvent('hashchange'));else location.hash=h;
+});
 
 
 /* ---------- start: always last. The shell asks for the child's data as soon as this world registers ---------- */

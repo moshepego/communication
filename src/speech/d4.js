@@ -23,7 +23,7 @@ ACTS.drill={t:'אימון חזק',label:o=>`${SND[o.snd].name} · ${LEVELS[o.lvl
         else{if(p===0)toast('שומעים שוב את הדוגמה, ואומרים לאט.',2500);go()}},['רובן נכונות','חלק נכונות','עוד לא'])}
     $('#dS').onclick=say;$('#dT').onclick=hit;show();paint();later(say,300);
     $('#dM').onclick=async e=>{const b=e.currentTarget;if(AC){return}b.disabled=true;
-      try{const st=await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:true,noiseSuppression:true,autoGainControl:false}});MEDIA=st;AC=new (window.AudioContext||window.webkitAudioContext)();
+      try{const st=await openMedia({audio:{echoCancellation:true,noiseSuppression:true,autoGainControl:false}});AC=new (window.AudioContext||window.webkitAudioContext)();
         const an=AC.createAnalyser();an.fftSize=1024;AC.createMediaStreamSource(st).connect(an);const buf=new Float32Array(1024),B=burstCounter();let last=performance.now();
         b.setAttribute('aria-pressed','true');b.textContent='⟦mic⟧ סופר לבד';$('#dL').textContent='אומרים, והתוכנה סופרת';
         (function loop(){if(RUN.tok!==me){try{AC.close()}catch(_){}return}const now=performance.now(),dt=(now-last)/1000;last=now;an.getFloatTimeDomainData(buf);let q=0;for(const v of buf)q+=v*v;
@@ -71,11 +71,11 @@ addModes('words',[['keep','מילים שנשארות','לומדים מילים �
    The recording lives in memory for a moment only. The adult judges after the child, and the program keeps how often they heard the same. */
 /* records until the voice stops (or max ms); resolves with the address of the clip, '' when nothing was heard, null without a microphone */
 async function recordClip(max,onLevel){
-  let st;try{if(!window.MediaRecorder)throw 0;st=await navigator.mediaDevices.getUserMedia({audio:true})}catch(e){return null}
-  MEDIA=st;const rec=new MediaRecorder(st),ch=[];rec.ondataavailable=e=>ch.push(e.data);let AC=null;
+  const me=RUN.tok;let st;try{if(!window.MediaRecorder)throw 0;st=await openMedia({audio:true})}catch(e){return null}
+  const rec=new MediaRecorder(st),ch=[];rec.ondataavailable=e=>ch.push(e.data);let AC=null;
   return new Promise(res=>{let heard=false,quiet=0,last=performance.now(),over=false;const t0=last;
     const stop=()=>{if(over)return;over=true;try{rec.stop()}catch(e){res(null)}};
-    rec.onstop=()=>{over=true;st.getTracks().forEach(t=>t.stop());if(AC)AC.close().catch(()=>{});res(heard||!AC?URL.createObjectURL(new Blob(ch,{type:rec.mimeType})):'')};
+    rec.onstop=()=>{over=true;st.getTracks().forEach(t=>t.stop());if(AC)AC.close().catch(()=>{});if(RUN.tok!==me)return;res(heard||!AC?URL.createObjectURL(new Blob(ch,{type:rec.mimeType})):'')};
     try{AC=new (window.AudioContext||window.webkitAudioContext)();const an=AC.createAnalyser();an.fftSize=1024;AC.createMediaStreamSource(st).connect(an);const buf=new Float32Array(1024),B=burstCounter();let floor=.004;
       (function loop(){if(over)return;const now=performance.now(),dt=(now-last)/1000;last=now;an.getFloatTimeDomainData(buf);let q=0;for(const v of buf)q+=v*v;const e=Math.sqrt(q/buf.length);onLevel&&onLevel(Math.min(1,e*8));
         if(B(e,dt))heard=true;const loud=e>Math.max(.012,floor*3.2);if(!loud)floor=floor*.97+Math.min(e,.03)*.03;quiet=loud?0:quiet+dt;if(heard&&quiet>.7&&now-t0>900)return stop();setTimeout(loop,30)})()}catch(e){AC=null}

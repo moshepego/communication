@@ -120,8 +120,7 @@ function initSite(){
   link('manifest','manifest.webmanifest');link('apple-touch-icon','icons/icon-192.png');
   addEventListener('beforeinstallprompt',e=>{e.preventDefault();INST.ev=e;paint()});
   addEventListener('appinstalled',()=>{INST.ev=null;INST.app=true;paint();toast('התוכנה הותקנה. היא נמצאת עכשיו בין היישומים.',3500)});
-  /* ask the browser not to clear the progress when the device is short of room */
-  if(INST.app&&navigator.storage&&navigator.storage.persist)navigator.storage.persist().catch(()=>{});
+  if(INST.app)keepAsk(true);
   navigator.serviceWorker.register('sw.js').then(()=>navigator.serviceWorker.ready).then(reg=>later(()=>{
     /* the fonts were loaded before the helper woke up: tell it which ones, so the first visit is already enough */
     const urls=new Set();[window,...Object.values(W).map(w=>w.frame&&w.frame.contentWindow)].forEach(w=>{try{w.performance.getEntriesByType('resource').forEach(e=>{if(/^https:\/\/fonts\.(googleapis|gstatic)\.com\//.test(e.name))urls.add(e.name)})}catch(e){}});
