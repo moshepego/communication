@@ -30,7 +30,7 @@ function soloMenu(id){
   const can=a=>(SOLO[a]||[]).filter(m=>reads||!m.endsWith('*')).map(m=>m.replace('*','')),areas=Object.keys(SOLO).filter(a=>can(a).length);
   const weak=((D.sumS&&D.sumS.accuracyByArea)||[]).filter(a=>a.items>=5&&a.pct<85).sort((a,b)=>a.pct-b.pct).map(a=>(cat.areas.find(x=>x.t===a.area)||{}).id);
   const order=[...new Set([...turns(N.map(n=>n.a).filter(Boolean),day),...weak,...turns(areas,day)])].filter(a=>areas.includes(a));
-  const step=(a,r)=>{const ms=can(a),m=ms[(day+r)%ms.length],opt={mode:m,n:8};if(a==='understand')opt.lv=reads?2:1;
+  const step=(a,r)=>{const ms=can(a),m=ms[(day+r)%ms.length],opt={mode:m,n:8};
     return {w:'speak',ic:'⟦record_voice_over⟧',t:(cat.areas.find(x=>x.id===a)||{}).t+': '+(cat.modes[a].find(x=>x.id===m)||{}).t,why:'התוכנה בודקת לבד',act:a,opt}};
   const speak=[0,1,2].flatMap(r=>order.filter(a=>r<can(a).length).map(a=>step(a,r)));
   const byNeed={mix:'words',slow:'words',spell:'spelling'},hard=((D.sumR&&D.sumR.accuracy)||[]).filter(a=>a.items>=5&&a.pct<85).sort((a,b)=>a.pct-b.pct).map(a=>RVIEW[a.area]);

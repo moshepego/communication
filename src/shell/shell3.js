@@ -691,13 +691,13 @@ function tabCompanion(t){
   if(src&&src.id==='custom'){sel.value='__src';load()}
 }
 function cmSetup(p){
-  hush2();const words=p.text.split(/\s+/).filter(Boolean);const P=words.map(plainW);
+  hush2();if(COMP.st&&COMP.st.on){COMP.st.on=false;listen.drop()}const words=p.text.split(/\s+/).filter(Boolean);const P=words.map(plainW);
   const S=COMP.st={p,words,P,st:words.map(()=>-1),t0:0,sec:0,timer:null,on:false,end:null,auto:listen.ok()};
   $('#cmT').textContent=p.title;const box=$('#cmW');box.innerHTML='';
   words.forEach((w,i)=>{const s=el('span','cw',w);s.dataset.i=i;s.onclick=()=>cmTap(i);box.appendChild(s);box.appendChild(document.createTextNode(' '))});
   $('#cmC').textContent='0:00';$('#cmS').textContent='';$('#cmGo').hidden=false;$('#cmStop').hidden=true;
   $('#cmGo').onclick=()=>{S.on=true;S.t0=Date.now();S.st=words.map(()=>-1);S.end=null;cmPaint();$('#cmGo').hidden=true;$('#cmStop').hidden=false;
-    S.timer=setInterval(()=>{S.sec=(Date.now()-S.t0)/1000;$('#cmC').textContent=Math.floor(S.sec/60)+':'+String(Math.floor(S.sec%60)).padStart(2,'0')},250);
+    S.timer=setInterval(()=>{if(COMP.st!==S||!box.isConnected){S.on=false;clearInterval(S.timer);return}S.sec=(Date.now()-S.t0)/1000;$('#cmC').textContent=Math.floor(S.sec/60)+':'+String(Math.floor(S.sec%60)).padStart(2,'0')},250);
     if(S.auto){const ok=listen.start({onText:h=>{if(!S.on)return;S.heard=h;const st=alignRead(P,h.split(/\s+/).map(plainW).filter(Boolean));S.st=st;cmPaint()},onEnd:()=>{}});
       if(!ok){S.auto=false;$('#cmS').textContent='המיקרופון לא נפתח: מסמנים ביד.'}else $('#cmS').textContent='מקשיב…'}
     else $('#cmS').textContent='מקישים על מילה שנקראה לא נכון.'};

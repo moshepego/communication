@@ -27,7 +27,7 @@ const PHONE={width:390,height:844},DESKTOP={width:1280,height:800};
   const shell=async()=>{
     const p=await open(DESKTOP,'program'),out=[];for(const [s,h] of [['.wt.speak','#/speak'],['.wt.read','#/read'],['.wt.home','#/']]){await p.click(s);await p.waitForTimeout(80);if(!p.url().endsWith(h))out.push(s+' '+p.url())}
     for(const r of ['#/','#/ai/gen','#/kids','#/progress','#/settings','#/today']){await p.evaluate(r=>{location.hash=r},r);await p.waitForTimeout(100);const l=[...new Set(await p.$$eval('#view a[href^="#/"]',l=>l.filter(x=>x.offsetParent).map(a=>a.getAttribute('href'))))];
-      for(const h of l){await p.click(`#view a[href="${h}"] >> visible=true >> nth=0`,{timeout:2000}).catch(e=>out.push(r+' > '+h));await p.waitForTimeout(50);if(!p.url().endsWith(h.replace('/backup','')))out.push(r+' > '+h+' '+p.url());await p.evaluate(r=>{location.hash=r},r);await p.waitForTimeout(60)}}
+      for(const h of l){await p.click(`#view a[href="${h}"] >> visible=true >> nth=0`,{timeout:2000}).catch(e=>out.push(r+' > '+h));await p.waitForURL(u=>String(u).endsWith(h.replace('/backup','')),{timeout:1500}).catch(()=>{});if(!p.url().endsWith(h.replace('/backup','')))out.push(r+' > '+h+' '+p.url());await p.evaluate(r=>{location.hash=r},r);await p.waitForTimeout(60)}}
     ok(!out.length,'program: every link goes where it says '+out);await p.context().close();
   };
 
@@ -43,7 +43,7 @@ const PHONE={width:390,height:844},DESKTOP={width:1280,height:800};
       if(!await inPlace(p,'speak')||!await inPlace(p,'read'))lost=p.last}
     ok(!lost,name+': '+k+' random taps, both worlds still in place '+lost);await p.context().close();
   };
-  const E=(a,l)=>l.map(m=>['speak',a,{mode:m,n:3,lv:2}]);
+  const E=(a,l)=>l.flatMap(m=>[1,2,3,4].map(fix=>['speak',a,{mode:m,n:3,fix}]));
   const talk=[...E('listen',['pick','same','say','memory']),...E('words',['point','name','cat','riddle','describe','opp','syn','keep']),...[1,3,5,7].map(l=>['speak','artic',{snd:'s',lvl:l,n:4}]),...E('fluency',['breath','onset','turtle','talk','meter','melody'])],
     lang=[...E('understand',['concepts','dir','story','wh']),...E('grammar',['plural','gender','order','tense','prep','poss']),...E('story',['seq','retell']),...E('social',['feel','say','role'])],
     reading=['home','teach','sounds','language','letters','syllables','words','spelling','fluency','roots','grammar','aramaic','ran','progress'].map(v=>['read',v]),

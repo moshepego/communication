@@ -27,6 +27,7 @@ jobs:
       - run: node tests/practice.js
       - run: node tests/start.js
       - run: node tests/content.js
+      - run: node tests/levels.js
       - run: node tests/look.js
       - run: node tests/kid.js
       - run: node tests/keep.js

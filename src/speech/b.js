@@ -213,7 +213,7 @@ function logMiss(want,got){hard(want&&(want.hard||want.label||want.text));try{co
   S.errs.push({d:today(),a:CUR.act,m:(CUR.opt&&CUR.opt.mode)||(CUR.opt&&CUR.opt.kind)||'',t:(want&&want.hard?want.hard+': ':'')+L(want),g:L(got)});if(S.errs.length>300)S.errs=S.errs.slice(-300);save()}catch(e){}}
 function logSession(act,tgtKey,label,c,t,hwId){
   const pct=t?Math.round(100*c/t):100;
-  S.sess.push({d:today(),ts:Date.now(),a:act,k:tgtKey||'',l:label||'',c:Math.round(c*10)/10,t,p:pct,hw:hwId||''});
+  S.sess.push({d:today(),ts:Date.now(),a:act,k:tgtKey||'',l:label||'',c:Math.round(c*10)/10,t,p:pct,hw:hwId||'',...(RUN.lv?{v:RUN.lv.to}:{})});
   if(S.sess.length>600)S.sess=S.sess.slice(-600);
   stat(act,c,t);if(tgtKey)stat(act+':'+tgtKey,c,t);
   if(hwId)S.hw.log.push({d:today(),id:hwId,p:pct});
@@ -270,9 +270,9 @@ document.addEventListener('keydown',e=>{
    An exercise is run(stage, opt, api). It calls api.round(i, n) to show progress, api.score(points)
    for each item (1 right, 0.5 close or with help, 0 not yet), and api.end() when the items are over. */
 function startSession(act,opt,hwId){
-  stopAll();const A=ACTS[act];const m=$('#main');const me=RUN.tok;CUR={act,opt:opt||{}};RUN.hard=[];document.body.classList.add('playing');if(HUB&&HUB.playing)HUB.playing();window.scrollTo(0,0);
+  stopAll();const A=ACTS[act];const m=$('#main');const me=RUN.tok;CUR={act,opt:opt||{}};RUN.hard=[];RUN.lv=null;document.body.classList.add('playing');if(HUB&&HUB.playing)HUB.playing();window.scrollTo(0,0);
   opt=Object.assign({n:S.set.n},opt||{});
-  const label=A.label?A.label(opt):'';
+  const label=(A.label?A.label(opt):'')+lvLabel(act,opt);
   m.innerHTML=`<div class="prog ptop noprint"><button class="icb" id="sBack" type="button" aria-label="חזרה" title="חזרה">⟦close⟧</button><div class="meter"><i id="pBar" style="width:0"></i></div><span class="small muted" id="pTxt"></span></div>
     <p class="muted small pname">${hwId?'שיעורי בית · ':''}${esc(A.t)}${label?' · '+esc(label):''}</p>
     <section class="stack" id="stage"></section>`;
@@ -292,7 +292,7 @@ function startSession(act,opt,hwId){
     st.innerHTML=`<div class="card center stack" style="justify-items:center">
       <div class="stkpop" aria-hidden="true">${r.st}</div><h2 class="${solo?'hw':''}">${solo?KID_END:(good?pick(PRAISE):'עבודה טובה!')+' קיבלת מדבקה'}</h2>
       ${t&&!solo?`<p class="muted">${Math.round(c*10)/10} מתוך ${t} · ${r.pct}%</p>`:''}
-      ${solo?'':extra}
+      ${solo?'':extra+lvNote()}
       ${H.length&&!solo?`<div class="hardl"><b>${H.length===1?'זה היה קשה, כדאי לחזור עליו:':'אלה היו קשים, כדאי לחזור עליהם:'}</b><div class="chips">${H.map((h,j)=>`<button type="button" class="hc" data-h="${j}" aria-label="${esc(h.t)}, לשמיעה">${esc(h.t)}</button>`).join('')}</div>
         ${only.length?'<button class="btn sm" id="onlyH" type="button" style="color:inherit;border-color:currentColor">⟦refresh⟧ סבב קצר רק עם אלה</button>':''}</div>`:''}
       <div class="row center" id="nx"><button class="btn pri lg" id="again" type="button">${solo?'עוֹד פַּעַם':'עוד סבב'}</button><button class="btn lg" id="home2" type="button">${solo?'חֲזָרָה':hwId?'לשיעורי הבית':'חזרה'}</button></div></div>`;

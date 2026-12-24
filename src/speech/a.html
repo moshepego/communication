@@ -102,6 +102,9 @@ textarea{min-height:90px;resize:vertical}
 .stk span.empty{background:transparent;border:2px dashed color-mix(in srgb,currentColor 30%,transparent)}
 .area{display:grid;gap:8px;align-content:start;text-decoration:none;color:var(--ink);background:var(--card);border:0;border-radius:var(--r);padding:20px;transition:border-radius .2s}
 .area:hover{background:color-mix(in srgb,var(--p) 8%,var(--card));border-radius:16px}
+.aw{display:grid;grid-template-rows:1fr auto;background:var(--card);border-radius:var(--r)}.aw .area{background:transparent}.aw .area:hover{background:color-mix(in srgb,var(--p) 8%,transparent)}
+.lvr{display:flex;flex-wrap:wrap;align-items:center;gap:6px;padding:0 20px 16px}.lvn{width:40px;height:40px;border-radius:50%;border:1px solid var(--olv);background:transparent;color:var(--on-sv);font-weight:500;cursor:pointer}.lvn[aria-pressed=true]{background:var(--sc);color:var(--on-sc);border-color:transparent}.lvr [data-ln]{flex:1 1 130px}
+body .pcard .pic.trio{display:flex;justify-content:center;gap:.25em;font-size:clamp(44px,min(17vw,11vh),96px)}.many{max-width:min(100%,33vw);display:flex;flex-wrap:wrap;justify-content:center;gap:4px;font-size:30px}
 .area .ai{width:50px;height:50px;border-radius:16px;background:var(--blue-soft);color:var(--on-pc);display:grid;place-items:center;font-size:23px;line-height:1}
 .area p{color:var(--muted);font-size:.93rem}
 .meter{height:8px;border-radius:99px;background:var(--s3);overflow:hidden}.meter i{display:block;height:100%;background:var(--blue);border-radius:99px}

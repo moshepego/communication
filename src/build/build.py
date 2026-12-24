@@ -13,7 +13,7 @@ ROOT = Path(__file__).resolve().parents[2]
 SRC = ROOT / 'src'
 rd = lambda p: (SRC / p).read_text(encoding='utf-8')
 
-SPEECH_PARTS = ['a.html', 'b.js', 'c.js', 'd.js', 'e.js', 'd3.js', 'd4.js', 'more.js', 'start.js']
+SPEECH_PARTS = ['a.html', 'b.js', 'c.js', 'lv.js', 'd.js', 'e.js', 'd3.js', 'd4.js', 'more.js', 'start.js']
 SHELL_CODE = ['shell.js', 'ear.js', 'voice.js', 'shell2.js', 'shell3.js', 'shell4.js', 'shell5.js', 'shell6.js', 'shell7.js', 'shell8.js', 'shell9.js', 'keep.js', 'start.js']
 
 ICON = json.loads(rd('icons/names.json'))
@@ -64,8 +64,13 @@ def shared(h):
     assert h.count('/*SHARED*/') == 1, 'a page needs one /*SHARED*/ mark'
     return h.replace('/*SHARED*/', rd('shared.js'))
 
-speak = icons(style(shared(''.join(rd('speech/' + f) for f in SPEECH_PARTS) + '\n}\n</script>\n</body>\n</html>\n')))
-read = icons(style(shared(rd('reading/index.html'))))
+def lang(h):
+    """The stories and word groups that both worlds use."""
+    assert h.count('/*LANG*/') == 1, 'a world needs one /*LANG*/ mark'
+    return h.replace('/*LANG*/', rd('lang.js'))
+
+speak = icons(style(shared(lang(''.join(rd('speech/' + f) for f in SPEECH_PARTS)) + '\n}\n</script>\n</body>\n</html>\n')))
+read = icons(style(shared(lang(rd('reading/index.html')))))
 shell = icons(style(rd('shell/shell.html')))
 code = icons(shared(''.join(rd('shell/' + f) for f in SHELL_CODE)))
 

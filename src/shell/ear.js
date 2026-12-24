@@ -45,7 +45,7 @@ const ear={
       ctx=new AudioContext({sampleRate:R16});const src=ctx.createMediaStreamSource(st);node=ctx.createScriptProcessor(1024,1,1);
       node.onaudioprocess=ev=>{if(closed)return;const c=new Float32Array(ev.inputBuffer.getChannelData(0));total+=c.length;const done=F.push(c);if(done)final(done);else partial()};
       src.connect(node);node.connect(ctx.destination);s.onOpen&&s.onOpen()})();
-    earWorker();
+    earWorker();s.cut=close;
     s.finish=async()=>{await Promise.race([opening,new Promise(r=>setTimeout(r,1500))]);const last=F.flush();close();if(last)final(last);
       const slow=setTimeout(()=>toast('מעבדים את מה שנאמר…',6000),500);await Promise.race([chain,new Promise(r=>setTimeout(r,25000))]);clearTimeout(slow);$('#toast').classList.remove('show');return heard(s)};
     return true;

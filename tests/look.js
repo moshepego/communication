@@ -93,7 +93,15 @@ const PHONE={width:390,height:844},DESKTOP={width:1280,height:800};
       Object.defineProperty(window,'HUB',{get:()=>h,set:v=>{const r=v.register;v.register=(w,a)=>{let e='';try{a.series();a.summary();if(a.catalog)a.catalog();if(a.homeworkDue)a.homeworkDue()}catch(x){e=x.message}window.__reg.push([w,e]);return r.call(v,w,a)};h=v}})});
     await p.goto(`http://localhost:${PORT}/`);await p.waitForFunction(()=>window.__reg.length===2,null,{timeout:15000});const r=await p.evaluate(()=>__reg);ok(r.every(x=>!x[1]),'each world is ready when it reports: '+JSON.stringify(r));await c.close();
   };
-  const all=await Promise.allSettled([search(),settings(),bars(),keys(),undo(),early()]);all.forEach(r=>{if(r.status==='rejected')ok(false,'stopped: '+String(r.reason).slice(0,300))});
+  /* leaving a page that listens closes the microphone, and nothing of it goes on in the background */
+  const leave=async()=>{
+    const c=await b.newContext({viewport:PHONE,serviceWorkers:'block'}),p=await c.newPage();p.on('pageerror',e=>errs.push('leaving: '+e.message));await p.addInitScript(VOICE);
+    await p.addInitScript(()=>{window.__mic=0;window.SpeechRecognition=function(){this.start=()=>{window.__mic++};this.stop=()=>{window.__mic--;setTimeout(()=>this.onend&&this.onend(),20)}}});
+    await p.goto(`http://localhost:${PORT}/`);await ready(p);const start=async()=>{await p.evaluate(()=>go('#/ai/companion'));await p.waitForSelector('#cmP');await p.selectOption('#cmP',{index:1});await p.click('#cmGo');return p.evaluate(()=>__mic)};
+    const on=await start();await p.selectOption('#cmP',{index:2});const other=await p.evaluate(()=>[__mic,document.querySelector('#cmC').textContent]);await p.click('#cmGo');await p.evaluate(()=>go('#/progress'));await p.waitForTimeout(700);
+    const off=await p.evaluate(()=>[__mic,LISTEN.s.on,COMP.st.on]);ok(on===1&&other[0]===0&&other[1]==='0:00'&&off[0]===0&&!off[1]&&!off[2],'the microphone closes when the text or the page changes '+JSON.stringify([on,other,off]));await c.close();
+  };
+  const all=await Promise.allSettled([search(),settings(),bars(),keys(),undo(),early(),leave()]);all.forEach(r=>{if(r.status==='rejected')ok(false,'stopped: '+String(r.reason).slice(0,300))});
   ok(!errs.length,'no errors on the page '+errs.slice(0,3));
   await b.close();srv.close();console.log(bad?'FAILED '+bad:'PASSED');process.exit(bad?1:0);
 })();

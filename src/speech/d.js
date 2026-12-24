@@ -68,11 +68,12 @@ const ACTS={
 
  listen:{t:'שמיעה והבחנה',label:o=>({pick:'איזו תמונה?',same:'אותו דבר או שונה?',say:'אני אומר, המבוגר בוחר'})[o.mode],key:o=>o.mode,
   run(stage,o,api){
-   const pairs=o.pair!=null&&o.pair!=='all'?[PAIRS[o.pair]]:PAIRS,N=o.n;let i=0;next();
+   const pairs=o.pair!=null&&o.pair!=='all'?[PAIRS[o.pair]]:PAIRS,N=o.n,LV=o.mode==='pick'?ladder('listen',o):null;let i=0;next();
    function next(){
     if(i>=N)return api.end();api.round(i,N);const P=pick(pairs),ab=shuffle([P.a,P.b]),tg=ab[0];
     if(o.mode==='pick'){
-      choice(stage,{q:'מקשיבים טוב: איזו תמונה?',say:()=>speak(tg[0],slow()),opts:shuffle([P.a,P.b]).map(x=>({e:x[1],label:x[0],ok:x===tg}))},f=>{api.score(f?1:0);i++;next()});
+      const Q=LV.n%2?null:pick(PAIRS.filter(p=>[p.a,p.b].every(x=>!ab.some(y=>y[1]===x[1]||y[0]===x[0])))),line=LV.n>2?pick(CARRY).replace('_',tg[0]):tg[0];
+      choice(stage,{q:'מקשיבים טוב: איזו תמונה?',say:()=>speak(line,slow()),opts:shuffle([P.a,P.b,...(Q?[Q.a,Q.b]:[])]).map(x=>({e:x[1],label:x[0],ok:x===tg}))},f=>{LV.mark(f);api.score(f?1:0);i++;next()});
     } else if(o.mode==='same'){
       const same=Math.random()<.4,w2=same?tg:ab[1];
       const say=async()=>{hush();await speak(tg[0],{queue:true,rate:slow().rate});await sleep(600);await speak(w2[0],{queue:true,rate:slow().rate})};
@@ -91,12 +92,17 @@ const ACTS={
 
  words:{t:'אוצר מילים',label:o=>({point:'הראו לי',name:'מה זה?',cat:'קבוצות'})[o.mode],key:o=>o.mode,
   run(stage,o,api){
-   const N=o.n;let i=0,lastC=null;const V=o.mode==='cat'?[]:freshList('voc',VOCAB);next();
+   const N=o.n,LV=o.mode==='name'?null:ladder('words',o);let i=0,lastC=null;const V=o.mode==='cat'?[]:freshList('voc',VOCAB);
+   const grp=e=>CATS.find(c=>c.i.some(x=>x[0]===e)),as=ok=>x=>({e:x[0],label:x[1],ok});
+   next();
    function next(){
     if(i>=N)return api.end();api.round(i,N);
     if(o.mode==='point'){
-      const tg=V[i%V.length],opts=[tg,...shuffle(VOCAB.filter(x=>x!==tg)).slice(0,3)];
-      choice(stage,{q:'הַרְאוּ לִי: '+tg[0],say:()=>speak('הַרְאוּ לִי: '+tg[0]),showLabels:false,opts:shuffle(opts).map(x=>({e:x[1],label:x[0],ok:x===tg})),after:()=>speak(tg[0])},f=>{used('voc',tg,f);api.score(f?1:0);i++;next()});
+      /* 1: three pictures far from each other, 2: four, 3: six of one group, 4: only what it is, without the word */
+      const n=LV.n,at=n===3?V.findIndex(v=>grp(v[1])):0,tg=V.splice(Math.max(0,at),1)[0],G=grp(tg[1]);V.push(tg);
+      const far=shuffle(VOCAB.filter(x=>x!==tg&&(!G||grp(x[1])!==G))),kin=n===3&&G?shuffle(G.i.filter(x=>x[0]!==tg[1])).map(x=>[x[1],x[0]]):[];
+      const opts=[tg,...[...kin,...far].slice(0,n===1?2:n===3?5:3)],q=n===4?'מָה זֶה? '+tg[2]+'.':'הַרְאוּ לִי: '+tg[0];
+      choice(stage,{q,say:()=>speak(q),showLabels:false,opts:shuffle(opts).map(x=>({e:x[1],label:x[0],ok:x===tg})),after:()=>{$('#cFb',stage).textContent+=' '+tg[0];speak(tg[0])}},f=>{LV.mark(f);used('voc',tg,f);api.score(f?1:0);i++;next()});
     } else if(o.mode==='name'){
       const v=V[i%V.length];let help=0;
       stage.innerHTML=`<div class="pcard"><div class="pic">${v[1]}</div><p class="q">מָה זֶה?</p><div class="word" id="nW" hidden>${v[0]}</div></div>
@@ -111,50 +117,72 @@ const ACTS={
       $('#nY').onclick=()=>{used('voc',v,!help);api.score(help?.5:1);$('#nW').hidden=false;speak(v[0]);i++;later(next,900)};
       $('#nN').onclick=()=>{used('voc',v,false);api.score(0);$('#nW').hidden=false;speak(v[0]);i++;later(next,1500)};
     } else {
-      const C=pick(CATS.filter(x=>x!==lastC));lastC=C;const others=shuffle(CATS.filter(x=>x!==C)),odd=Math.random()<.5;
-      const opts=odd?shuffle([...shuffle(C.i).slice(0,3).map(x=>({e:x[0],label:x[1],ok:false})),(x=>({e:x[0],label:x[1],ok:true}))(pick(others[0].i))])
-                    :shuffle([(x=>({e:x[0],label:x[1],ok:true}))(pick(C.i)),...others.slice(0,3).map(g=>(x=>({e:x[0],label:x[1],ok:false}))(pick(g.i)))]);
+      /* 1: what belongs, 2: what does not, 3: the same with things that are close to the group, 4: what they all are */
+      const n=LV.n,C=pick(CATS.filter(x=>x!==lastC&&(n!==3||x.near)));lastC=C;const done=f=>{LV.mark(f);api.score(f?1:0);i++;later(next,700)};
+      const away=shuffle(CATS.filter(x=>x!==C&&!(C.mix||[]).includes(x.n)));
+      if(n===4){
+        const os=shuffle([C,...away.filter(x=>!(x.mix||[]).includes(C.n)).slice(0,2)]).map(x=>({text:x.n,label:x.n,ok:x===C})),q='מָה מְשֻׁתָּף לְכֻלָּם?',ps=shuffle(C.i).slice(0,3);
+        choice(stage,{q,cls:'txt',opts:os,say:()=>{const me=RUN.tok;(async()=>{await sayAll([q],null,me);await sleep(300);await sayAll(os.map(x=>x.text),$$('.opt',stage),me)})()},after:()=>speak('כֻּלָּם: '+C.n)},done);
+        const p=document.createElement('div');p.className='pcard';p.innerHTML=`<div class="pic trio">${ps.map(x=>`<span>${x[0]}</span>`).join('')}</div>`;stage.prepend(p);return}
+      const near=n===3?shuffle(C.near):null,odd=n===2||(n===3&&Math.random()<.5);
+      const opts=shuffle(odd?[...shuffle(C.i).slice(0,3).map(as(false)),as(true)(near?near[0]:pick(away[0].i))]
+                            :[as(true)(pick(C.i)),...(near?near.slice(0,3):away.slice(0,2).map(g=>pick(g.i))).map(as(false))]);
       const q=odd?'אֵיזוֹ תְּמוּנָה לֹא שַׁיֶּכֶת לַקְּבוּצָה?':C.q;
-      choice(stage,{q,say:()=>speak(q),opts,showLabels:false,after:x=>{const w=odd?`כָּל הָאֲחֵרִים הֵם ${C.n}.`:`${x.label} שַׁיָּךְ לַ${C.n}.`;
-        $('#cFb',stage).textContent=w;speak(w)}},f=>{api.score(f?1:0);i++;later(next,700)});
+      choice(stage,{q,say:()=>speak(q),opts,showLabels:false,after:x=>{const w=odd?`כָּל הָאֲחֵרִים הֵם ${C.n}.`:`${x.label}. הַקְּבוּצָה: ${C.n}.`;
+        $('#cFb',stage).textContent=w;speak(w)}},done);
     }
    }
   }},
 
- understand:{t:'הבנה',label:o=>({concepts:'מושגים',dir:'הוראות',story:'סיפור ושאלות'})[o.mode]+(o.mode==='dir'?` · ${['','צעד אחד','שני צעדים','שלושה צעדים','לפני ואחרי'][o.lv||1]}`:''),key:o=>o.mode,
+ understand:{t:'הבנה',label:o=>({concepts:'מושגים',dir:'הוראות',story:'סיפור ושאלות'})[o.mode],key:o=>o.mode,
   run(stage,o,api){
    if(o.mode==='story')return storyQ(stage,o,api);
-   const N=o.n;let i=0;next();
-   function next(){if(i>=N)return api.end();api.round(i,N);(o.mode==='dir'?dir:concept)(f=>{api.score(f?1:0);i++;later(next,300)})}
+   const N=o.n,LV=ladder('understand',o);let i=0,lastK='';next();
+   function next(){if(i>=N)return api.end();api.round(i,N);(o.mode==='dir'?dir:concept)(f=>{LV.mark(f);api.score(f?1:0);i++;later(next,300)})}
+   /* the word with "the": "in the dog" is kept as one word, so only its first letter changes */
    function concept(cb){
-    const k=pick(['size','color','row','shelf','many']);
-    if(k==='size'){const t=pick(THINGS),big=Math.random()<.5,f=t[3]==='f';const word=big?(f?'הַגְּדוֹלָה':'הַגָּדוֹל'):(f?'הַקְּטַנָּה':'הַקָּטָן');const q=`גְּעוּ ${t[1]} ${word}`;
+    const the=t=>t[1].replace(/^ב/,'ה').replace(/^(ה[\u05B0-\u05BB]*)\u05BC/,'$1'),f=t=>t[3]==='f',ts=shuffle(THINGS),t=ts[0];
+    const big=(t,b)=>b?(f(t)?'הַגְּדוֹלָה':'הַגָּדוֹל'):(f(t)?'הַקְּטַנָּה':'הַקָּטָן'),pic=(e,s,w=s)=>`<span style="font-size:min(${s}px,${w}vw);line-height:1.1">${e}</span>`;
+    const board=(q,opts,css,isOk,note='')=>{
+      stage.innerHTML=`<p class="q">${q}</p>${note}<div class="row center"><button class="btn" id="cs" type="button">⟦volume_up⟧ שמיעה שוב</button></div>
+       <div class="opts" style="${css}">${opts.map(([v,h,l])=>`<button class="opt" type="button" data-v="${v}"${l?` aria-label="${l}"`:''}>${h}</button>`).join('')}</div><p class="fb" id="cFb"></p>`;
+      tapLogic(q,b=>isOk(b.dataset.v),cb)};
+    const dot=(c,s=0,z=0)=>`<span class="dot" style="background:${c}${z?`;width:${z}px;height:${z}px`:''}${s===1?';border-radius:16%':s===2?';border-radius:0;clip-path:polygon(50% 4%,100% 96%,0 96%)':''}"></span>`;
+    const RTL='<p class="center muted small">קוראים את השורה מימין לשמאל, כמו בספר.</p>',line=(q,n,ok)=>board(q,ts.slice(0,n).map((x,j)=>[j,pic(x[0],84,Math.round(56/n))]),`grid-template-columns:repeat(${n},minmax(0,1fr));max-width:${n*150}px`,v=>Number(v)===ok,RTL);
+    const count=(q,a,b,more)=>board(q,shuffle([a,b]).map(n=>[n,`<span class="many">${`<span>${t[0]}</span>`.repeat(n)}</span>`]),'max-width:520px',v=>(Number(v)===Math.max(a,b))===more);
+    const K={
+     /* 1 */
+     size(){const b=Math.random()<.5;board(`גְּעוּ ${t[1]} ${big(t,b)}`,[[1,pic(t[0],96)],[0,pic(t[0],40)]],'max-width:420px',v=>(v==='1')===b)},
+     color(){const cs=shuffle(COLORS).slice(0,4),c=cs[0];board(`גְּעוּ בָּעִגּוּל ${c[2]}`,shuffle(cs).map(x=>[bare(x[1]),dot(x[0]),x[1]]),'max-width:520px',v=>v===bare(c[1]))},
+     many(){const m=Math.random()<.5;count(m?'אֵיפֹה יֵשׁ הַרְבֵּה?':'אֵיפֹה יֵשׁ מְעַט?',1+rnd(2),5+rnd(3),m)},
+     /* 2 */
+     row(){const w=pick([['רִאשׁוֹן',0],['אַחֲרוֹן',2],['',1]]);line(w[0]?`מָה ${w[0]} בַּשּׁוּרָה?`:'מָה יֵשׁ בָּאֶמְצַע?',3,w[1])},
+     shelf(){const up=Math.random()<.5,q=up?'מָה יֵשׁ לְמַעְלָה?':'מָה יֵשׁ לְמַטָּה?';
       stage.innerHTML=`<p class="q">${q}</p><div class="row center"><button class="btn" id="cs" type="button">⟦volume_up⟧ שמיעה שוב</button></div>
-       <div class="opts" style="max-width:420px"><button class="opt" data-b="1" type="button"><span style="font-size:96px">${t[0]}</span></button><button class="opt" data-b="0" type="button"><span style="font-size:40px">${t[0]}</span></button></div><p class="fb" id="cFb"></p>`;
-      tapLogic(q,b=>(b.dataset.b==='1')===big,cb);return}
-    if(k==='color'){const cs=shuffle(COLORS),tg=cs[0],q=`גְּעוּ בָּעִגּוּל ${tg[2]}`.replace('בָּעִגּוּל הַ','בָּעִגּוּל הַ');
-      stage.innerHTML=`<p class="q">${q}</p><div class="row center"><button class="btn" id="cs" type="button">⟦volume_up⟧ שמיעה שוב</button></div>
-       <div class="opts" style="max-width:520px">${shuffle(cs).map(c=>`<button class="opt" type="button" data-c="${c[1]}" aria-label="${c[1]}"><span class="dot" style="background:${c[0]}"></span></button>`).join('')}</div><p class="fb" id="cFb"></p>`;
-      tapLogic(q,b=>b.dataset.c===tg[1],cb);return}
-    if(k==='row'){const ts=shuffle(THINGS).slice(0,3),w=pick([['רִאשׁוֹן',0],['אַחֲרוֹן',2],['בָּאֶמְצַע',1]]);
-      const q=w[1]===1?'מָה יֵשׁ בָּאֶמְצַע?':`מָה ${w[0]} בַּשּׁוּרָה?`;
-      stage.innerHTML=`<p class="q">${q}</p><p class="center muted small">קוראים את השורה מימין לשמאל, כמו בספר.</p><div class="row center"><button class="btn" id="cs" type="button">⟦volume_up⟧ שמיעה שוב</button></div>
-       <div class="opts" style="grid-template-columns:repeat(3,minmax(0,1fr));max-width:480px">${ts.map((t,j)=>`<button class="opt" type="button" data-j="${j}"><span class="e">${t[0]}</span></button>`).join('')}</div><p class="fb" id="cFb"></p>`;
-      tapLogic(q,b=>Number(b.dataset.j)===w[1],cb);return}
-    if(k==='shelf'){const ts=shuffle(THINGS).slice(0,2),up=Math.random()<.5,q=up?'מָה יֵשׁ לְמַעְלָה?':'מָה יֵשׁ לְמַטָּה?';
-      stage.innerHTML=`<p class="q">${q}</p><div class="row center"><button class="btn" id="cs" type="button">⟦volume_up⟧ שמיעה שוב</button></div>
-       <div class="shelf"><div class="sh"><button class="opt" type="button" data-u="1" style="min-height:100px"><span class="e">${ts[0][0]}</span></button></div><div class="sh"><button class="opt" type="button" data-u="0" style="min-height:100px"><span class="e">${ts[1][0]}</span></button></div></div><p class="fb" id="cFb"></p>`;
-      tapLogic(q,b=>(b.dataset.u==='1')===up,cb);return}
-    const t=pick(THINGS),many=Math.random()<.5,a=1+rnd(2),b=5+rnd(3),q=many?'אֵיפֹה יֵשׁ הַרְבֵּה?':'אֵיפֹה יֵשׁ מְעַט?',sides=shuffle([a,b]);
-    stage.innerHTML=`<p class="q">${q}</p><div class="row center"><button class="btn" id="cs" type="button">⟦volume_up⟧ שמיעה שוב</button></div>
-     <div class="opts" style="max-width:520px">${sides.map(n=>`<button class="opt box" type="button" data-n="${n}">${t[0].repeat(n)}</button>`).join('')}</div><p class="fb" id="cFb"></p>`;
-    tapLogic(q,x=>(Number(x.dataset.n)>4)===many,cb);
+       <div class="shelf">${[1,0].map((u,j)=>`<div class="sh"><button class="opt" type="button" data-u="${u}" style="min-height:100px"><span class="e">${ts[j][0]}</span></button></div>`).join('')}</div><p class="fb" id="cFb"></p>`;
+      tapLogic(q,b=>(b.dataset.u==='1')===up,cb)},
+     most(){const b=Math.random()<.5;board(f(t)?`אֵיזוֹ ${t[2]} הֲכִי ${b?'גְּדוֹלָה':'קְטַנָּה'}?`:`אֵיזֶה ${t[2]} הֲכִי ${b?'גָּדוֹל':'קָטָן'}?`,shuffle([[2,pic(t[0],92,19)],[1,pic(t[0],62,13)],[0,pic(t[0],36,8)]]),'grid-template-columns:repeat(3,minmax(0,1fr));max-width:520px',v=>v===(b?'2':'0'))},
+     more(){const m=Math.random()<.5,a=3+rnd(2);count(m?'אֵיפֹה יֵשׁ יוֹתֵר?':'אֵיפֹה יֵשׁ פָּחוֹת?',a,a+2,m)},
+     /* 3 */
+     two(){const b=Math.random()<.5;board(`גְּעוּ ${t[1]} ${big(t,b)}`,four(),'max-width:460px',v=>v==='0'+(b?1:0))},
+     ord(){const j=1+rnd(3);line(`מָה ${['','שֵׁנִי','שְׁלִישִׁי','רְבִיעִי'][j]} בַּשּׁוּרָה?`,5,j)},
+     next(){const a=Math.random()<.5,j=a?rnd(3):1+rnd(3);line(`מָה בָּא ${a?'אַחֲרֵי':'לִפְנֵי'} ${the(ts[j])}?`,4,a?j+1:j-1)},
+     tint(){const cs=shuffle(COLORS).slice(0,2),s=rnd(3),s2=(s+1)%3,c=cs[0];board(`גְּעוּ ${SHAPES[s][0]} ${c[2]}`,shuffle([s,s2].flatMap(x=>cs.map(y=>[x+bare(y[1]),dot(y[0],x),SHAPES[x][1]+' '+y[1]]))),'max-width:460px',v=>v===s+bare(c[1]))},
+     /* 4 */
+     not(){const b=Math.random()<.5;board(`גְּעוּ ${t[1]} ${f(t)?'שֶׁהִיא לֹא':'שֶׁהוּא לֹא'} ${(f(t)?(b?'גְּדוֹלָה':'קְטַנָּה'):(b?'גָּדוֹל':'קָטָן'))}`,four(),'max-width:460px',v=>v==='0'+(b?0:1))},
+     neither(){const cs=shuffle(COLORS).slice(0,3);board(`גְּעוּ בָּעִגּוּל שֶׁהוּא לֹא ${cs[1][1]} וְלֹא ${cs[2][1]}`,shuffle(cs).map(x=>[bare(x[1]),dot(x[0]),x[1]]),'grid-template-columns:repeat(3,minmax(0,1fr));max-width:480px',v=>v===bare(cs[0][1]))},
+     between(){const j=1+rnd(3);line(`מָה נִמְצָא בֵּין ${the(ts[j-1])} וּבֵין ${the(ts[j+1])}?`,5,j)},
+     three(){const cs=shuffle(COLORS).slice(0,2),s=rnd(3),s2=(s+1+rnd(2))%3,b=rnd(2),S1=[[s,0,b],[s2,0,b],[s,1,b],[s,0,1-b],[s2,1,b],[s2,0,1-b]];
+      board(`גְּעוּ ${SHAPES[s][0]} ${cs[0][2]} ${b?'הַגָּדוֹל':'הַקָּטָן'}`,shuffle(S1.map((x,j)=>[j,dot(cs[x[1]][0],x[0],x[2]?84:40),SHAPES[x[0]][1]+' '+cs[x[1]][1]+' '+(x[2]?'גָּדוֹל':'קָטָן')])),'grid-template-columns:repeat(3,minmax(0,1fr));max-width:480px',v=>v==='0')}
+    };
+    const four=()=>shuffle([0,1].flatMap(j=>[1,0].map(b=>[j+''+b,pic(ts[j][0],b?86:38)])));
+    const k=pick([['size','color','many'],['row','shelf','most','more'],['two','ord','next','tint'],['not','neither','between','three']][LV.n-1].filter(x=>x!==lastK));lastK=k;K[k]();
    }
    function tapLogic(q,isOk,cb){let first=true;const say=()=>speak(q,slow());$('#cs',stage).onclick=say;later(say,250);
     $$('.opt',stage).forEach(b=>b.onclick=()=>{const fb=$('#cFb',stage);if(isOk(b)){b.classList.add('right');$$('.opt',stage).forEach(x=>x.disabled=true);fb.className='fb ok';fb.textContent=pick(PRAISE);later(()=>cb(first),1100)}
       else{first=false;b.classList.add('wrong','shake');later(()=>b.classList.remove('wrong','shake'),600);fb.className='fb no';fb.textContent=pick(RETRY)}})}
    function dir(cb){
-    const lv=o.lv||1,items=shuffle(THINGS).slice(0,6),n=lv===4?2:lv,tg=items.slice(0,n);let text;
+    const lv=LV.n,items=shuffle(THINGS).slice(0,6),n=lv===4?2:lv,tg=items.slice(0,n);let text;
     if(lv===4){const [a,b]=tg;text=pick([`גְּעוּ ${b[1]}, אֲבָל קֹדֶם ${a[1]}.`,`לִפְנֵי שֶׁנּוֹגְעִים ${b[1]}, גְּעוּ ${a[1]}.`,`גְּעוּ ${b[1]} אַחֲרֵי שֶׁתִּגְּעוּ ${a[1]}.`])}
     else text='גְּעוּ '+tg.map(x=>x[1]).join(n===2?', וְאַחַר כָּךְ ':', אַחַר כָּךְ ').replace(/, אַחַר כָּךְ ([^,]+)$/,', וּבַסּוֹף $1')+'.';
     let step=0,first=true;
@@ -171,10 +199,10 @@ const ACTS={
 
  grammar:{t:'דקדוק',label:o=>({plural:'יחיד ורבים',gender:'זכר ונקבה'})[o.mode],key:o=>o.mode,
   run(stage,o,api){
-   const N=o.n,PL=freshList('plural',PLURAL);let i=0,p=null;next();
+   const N=o.n,PL=lvPool('plural',n=>PLURAL.filter(p=>n===1?!p[4]:p[4])),LV=o.mode==='plural'?ladder('grammar',o):null;let i=0,p=null;next();
    function next(){
     if(i>=N)return api.end();api.round(i,N);let html,prompt,ans;p=null;
-    if(o.mode==='plural'){p=PL[i%PL.length];
+    if(o.mode==='plural'){p=PL(LV.n);
       prompt=`כָּאן יֵשׁ ${p[0]} ${p[3]==='f'?'אַחַת':'אֶחָד'}. וְכָאן יֵשׁ הַרְבֵּה…`;ans=p[1];
       html=`<div class="opts" style="max-width:560px"><div class="box" style="cursor:default;font-size:64px">${p[2]}</div><div class="box" style="cursor:default;font-size:30px">${p[2].repeat(5)}</div></div>
         ${p[4]?'<p class="center muted small">שימו לב: מילה שהרבים שלה לא לפי הכלל הרגיל.</p>':''}`}
@@ -188,19 +216,19 @@ const ACTS={
       <p class="center muted small">הילד משלים את המשפט בקול, והמבוגר מסמן:</p><div id="gM"></div>`;
     const say=()=>speak(prompt,slow());$('#gS').onclick=say;later(say,250);
     $('#gA').onclick=()=>{$('#gAns').hidden=false;speak(ans)};
-    marker($('#gM'),r=>{if(p)used('plural',p,r===1);api.score(r);$('#gAns').hidden=false;if(r<1)speak(ans);i++;later(next,r===1?600:1600)});
+    marker($('#gM'),r=>{if(p){used('plural',p,r===1);LV.mark(r===1)}api.score(r);$('#gAns').hidden=false;if(r<1)speak(ans);i++;later(next,r===1?600:1600)});
    }
   }},
 
  story:{t:'סיפור',label:o=>({seq:'סדר וסיפור',retell:'שמיעה וסיפור מחדש'})[o.mode],key:o=>o.mode,
   run(stage,o,api){
    if(o.mode==='retell')return retellRun(stage,api,nextStory('retell'));
-   const N=Math.min(o.n,4),Q=freshList('seq',SEQS);let i=0;next();
+   const N=Math.min(o.n,5),Q=lvPool('seq',n=>SEQS.filter(T=>T.s.length===n+2)),LV=ladder('story',o,2);let i=0;next();
    function next(){
-    if(i>=N)return api.end();api.round(i,N);const T=Q[i%Q.length];const K=T.s.length;
+    if(i>=N)return api.end();api.round(i,N);const T=Q(LV.n);const K=T.s.length;
     const cards=shuffle(T.s.map((s,j)=>({s,j})));const slots=new Array(K).fill(null);let first=true,done=false;
     stage.innerHTML=`<p class="q">${T.t}: מה קרה קודם, ומה אחר כך?</p><p class="center muted small">נוגעים בתמונות לפי הסדר. כל תמונה משמיעה את המשפט שלה.</p>
-      <div class="slots" id="qS"></div><div class="opts" id="qC" style="grid-template-columns:repeat(${Math.min(4,K)},minmax(0,1fr))"></div>
+      <div class="slots" id="qS"></div><div class="opts" id="qC" style="grid-template-columns:repeat(${K>4?3:K},minmax(0,1fr))"></div>
       <div class="row center"><button class="btn good" id="qK" type="button" disabled>בדיקה</button></div><p class="fb" id="qF"></p><div id="qE"></div>`;
     draw();
     function draw(){
@@ -215,7 +243,7 @@ const ACTS={
      done=true;draw();$$('#qS .slot').forEach(b=>b.classList.add('r'));$('#qF').className='fb ok';$('#qF').textContent=pick(PRAISE);
      $('#qE').innerHTML=`<ol class="hw" style="font-size:1.2rem;display:grid;gap:4px">${T.s.map(s=>`<li>${s[0]} ${s[1]}</li>`).join('')}</ol>
        ${soloKid()?'':'<p class="note">עכשיו הילד מספר לבד, לפי התמונות: קֹדֶם… אַחַר כָּךְ… בַּסּוֹף…</p>'}<div class="row center"><button class="btn pri lg" id="qN" type="button">${soloKid()?'<span class="hw">הָלְאָה</span> ⟦arrow_back⟧':'הילד סיפר. הלאה'}</button></div>`;
-     $('#qN').onclick=()=>{used('seq',T,first);api.score(first?1:.5);i++;next()};
+     $('#qN').onclick=()=>{used('seq',T,first);LV.mark(first);api.score(first?1:.5);i++;next()};
      const me=RUN.tok;for(const s of T.s){if(RUN.tok!==me)return;await speak(s[1],{queue:true});await sleep(250)}};
    }
   }},
@@ -394,6 +422,7 @@ function speakSummary(id){
     soundCheck:s.probe?{date:s.probe.d,missed:SOUNDS.filter(x=>(s.probe.r[x.id]||[]).some(v=>v===0)).map(x=>x.name)}:null,
     homework:s.hw.items.map(it=>({task:hwLabel(it),perWeek:it.freq||3,doneThisWeek:done(it.id)})),
     recent:s.sess.slice(-8).map(x=>({date:x.d,task:(ACTS[x.a]||{}).t||x.a,detail:x.l,pct:x.t?x.p:null})),
+    levels:lvList(s).map(x=>({task:x.t,level:`${x.n} מתוך ${x.of}: ${x.name}`})),
     notes:s.hw.notes.slice(-3).map(n=>n.t)};
 }
 const HUB_API={

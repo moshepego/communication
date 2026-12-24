@@ -15,7 +15,7 @@ const BADEMOJI=/[\u{1F467}\u{1F469}\u{1F475}\u{1F470}\u{1F478}\u{1F483}\u{1F930}
   const open=async url=>{const p=await(await b.newContext({viewport:{width:390,height:844},serviceWorkers:'block'})).newPage();p.on('pageerror',e=>errs.push(e.message));await p.goto(`http://localhost:${PORT}`+url);await p.waitForTimeout(500);return p};
   const speech=async()=>{const p=await open('/speech/');
     const D=await inside(p,()=>({PAIRS,VOCAB,CATS,THINGS,STORIES,SEQS,PLURAL,SITS,SAYS,ONSET,FSENT,QUESTIONS,RIDDLES,OPP,SYN,WH,ORDER,TENSE,PREP,POSS,ROLES,KEEP}));
-    const MIN={VOCAB:45,STORIES:12,SEQS:14,PLURAL:32,SITS:20,SAYS:20,ONSET:20,FSENT:20,QUESTIONS:15,RIDDLES:30,OPP:30,SYN:22,WH:17,ORDER:24,TENSE:22,POSS:14,ROLES:9,KEEP:38};
+    const MIN={VOCAB:95,CATS:15,THINGS:28,PAIRS:21,STORIES:15,SEQS:24,PLURAL:32,SITS:20,SAYS:20,ONSET:20,FSENT:20,QUESTIONS:15,RIDDLES:30,OPP:30,SYN:22,WH:17,ORDER:40,TENSE:22,POSS:20,ROLES:9,KEEP:38};
     const few=Object.entries(MIN).filter(([k,n])=>D[k].length<n).map(([k])=>k+' '+D[k].length);ok(!few.length,'enough items in every list '+few.join(', '));
     const words=[...new Set(bare(JSON.stringify(D).replace(/"[a-z]+"/g,' ')))];ok(!words.length,'every word has its vowel signs '+words.join(' '));
     ok(!BADEMOJI.test(JSON.stringify(D)),'pictures keep to the rules');
@@ -24,7 +24,7 @@ const BADEMOJI=/[\u{1F467}\u{1F469}\u{1F475}\u{1F470}\u{1F478}\u{1F483}\u{1F930}
     D.STORIES.forEach(s=>{if(s.q.length!==4)bad.push(s.t);s.q.forEach(q=>{uniq(s.t,q[1].map(a=>a[1]));uniq(s.t+' '+q[0],q[1].map(a=>a[0]))})});D.WH.forEach(w=>{if(w[2].length<3)bad.push(w[1]);w[2].forEach(q=>{if(q.length<4)bad.push(q[0]);uniq(q[0],q.slice(1))})});
     [...D.TENSE,...D.POSS].forEach(t=>uniq(t[0],t.slice(1)));D.TENSE.forEach(t=>{if(t[0].split('___').length!==2)bad.push(t[0])});D.RIDDLES.forEach(r=>{if(r[2].length!==3)bad.push(r[1]);if(r[2].some(c=>c.includes(r[1])))bad.push('clue gives away '+r[1])});
     D.SAYS.forEach(s=>{if(s[1].length!==3)bad.push(s[0]);uniq(s[0],s[1])});D.SITS.forEach(s=>{if(!s[1].length||s[1].some(e=>!'😊😢😠😨😲'.includes(e)))bad.push(s[0])});D.PREP.forEach(x=>{if(x.length!==6||x[5].length<3)bad.push(x[0])});
-    D.SEQS.forEach(s=>{if(s.s.length<3||s.s.length>4)bad.push(s.t);uniq(s.t,s.s.map(x=>x[0]))});D.ORDER.forEach(s=>{const n=s.split(' ').length;if(n<3||n>6)bad.push(s);uniq(s,s.split(' '))});ok(!bad.length,'the items are sound '+bad.join(' | '));
+    D.SEQS.forEach(s=>{if(s.s.length<3||s.s.length>5)bad.push(s.t);uniq(s.t,s.s.map(x=>x[0]))});D.ORDER.forEach(s=>{const n=s.split(' ').length;if(n<3||n>6)bad.push(s);uniq(s,s.split(' '))});ok(!bad.length,'the items are sound '+bad.join(' | '));
     /* the order: nothing twice until all were met, and a mistake comes back at once */
     const o=await inside(p,()=>{const out=[];for(let d=0;d<3;d++)freshList('t',ORDER).slice(0,8).forEach(x=>{used('t',x);out.push(x)});const rest=ORDER.length-new Set(out).size;while(freshList('t',ORDER).some(x=>!seenOf('t')[itemId(x)]))used('t',freshList('t',ORDER)[0]);used('t',ORDER[3],false);return {n:new Set(out).size,rest,back:freshList('t',ORDER)[0]===ORDER[3],ids:[VOCAB,WH,SITS,SAYS,RIDDLES,STORIES,SEQS,ROLES,PLURAL,TENSE,POSS].every(l=>new Set(l.map(itemId)).size===l.length)}});
     ok(o.n===24&&o.back&&o.ids,'three sessions of eight bring 24 different items, and a mistake comes back first');

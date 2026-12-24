@@ -25,7 +25,7 @@ function pageData(days){
   const hear=((D.s&&D.s.hear)||[]).filter(x=>x.d>=from);
   const flu=((D.r&&D.r.flu)||[]).map(f=>({t:f.title,r:(f.recs||[]).filter(r=>r.d>=from)})).filter(f=>f.r.length).sort((a,b)=>a.r[a.r.length-1].d<b.r[b.r.length-1].d?1:-1).slice(0,3);
   const C=errCounts({s:{errs:((D.s&&D.s.errs)||[]).filter(e=>e.d>=from)},r:{errs:[]}});
-  return {list,ses,rows,moves,levels,flu,heard:hear.reduce((s,x)=>s+x.n,0),same:hear.reduce((s,x)=>s+x.same,0),errs:(C.speak||[]).filter(e=>e.n>=2).slice(0,5),
+  return {list,ses,rows,moves,levels,lv:(D.s&&D.s.lv)||[],flu,heard:hear.reduce((s,x)=>s+x.n,0),same:hear.reduce((s,x)=>s+x.same,0),errs:(C.speak||[]).filter(e=>e.n>=2).slice(0,5),
     dates:new Set(ses.map(x=>x.d)).size,probe:D.s&&D.s.probe?D.s.probe.d:null};
 }
 function pageHTML(P){
@@ -42,7 +42,7 @@ function pageHTML(P){
     ...P.flu.map(f=>{const a=f.r[0],b=f.r[f.r.length-1];return `<li>קריאת "${esc(f.t)}": ${f.r.length===1?`${b.w} מילים נכונות לדקה, דיוק ${b.a}%`:`בהתחלה ${a.w} מילים נכונות לדקה ודיוק ${a.a}%, עכשיו ${b.w} ודיוק ${b.a}%`}</li>`})];
   return `<div class="slp"><h1>דף לקלינאי התקשורת</h1><p class="muted">${who} · ${span} ${pgShow(pgAgo(0))}</p>
    <h2>מפת הצלילים</h2>${map}<h2>מה תרגלנו בדיבור</h2>${done}
-   ${moved.length?`<h2>מה השתנה בהיגוי</h2><ul>${moved.join('')}</ul>`:''}${more.length?`<h2>עוד דברים שראינו</h2><ul>${more.join('')}</ul>`:''}
+   ${moved.length?`<h2>מה השתנה בהיגוי</h2><ul>${moved.join('')}</ul>`:''}${P.lv.length?`<h2>הרמה היום בתרגילי השפה</h2><ul>${P.lv.map(l=>`<li>${esc(l.t)}: רמה ${l.n} מתוך ${l.of} (${esc(l.name)})</li>`).join('')}</ul>`:''}${more.length?`<h2>עוד דברים שראינו</h2><ul>${more.join('')}</ul>`:''}
    ${PG.note.trim()?`<h2>מה חשוב לנו לספר או לשאול</h2><p style="white-space:pre-wrap">${esc(PG.note.trim())}</p>`:''}
    <h2>הערות הקלינאי</h2><div class="lines"><i></i><i></i><i></i></div>
    <p class="small muted">לפי הסימון של המבוגר בתרגול בבית, בתוכנה "מדברים בקלות · קוראים בקלות". זה סיכום תרגול, לא אבחון.</p></div>`;

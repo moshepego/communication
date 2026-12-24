@@ -39,7 +39,7 @@ function needSpeak(n,D,cat,day){
     return {w:'speak',ic:'⟦record_voice_over⟧',t:'היגוי: '+s.name,why:s.lvl?'ממשיכים מהשלב שהגיעו אליו':why,act:'artic',opt:{snd:s.id,lvl:Math.min(7,s.lvl||1),n:10}};
   }
   const ms=cat.modes[n.a];if(!ms||!ms.length)return null;
-  const m=ms[day%ms.length],opt={mode:m.id,n:10};if(n.a==='understand')opt.lv=1;
+  const m=ms[day%ms.length],opt={mode:m.id,n:10};
   return {w:'speak',ic:'⟦record_voice_over⟧',t:((cat.areas.find(a=>a.id===n.a)||{}).t||'')+': '+m.t,why,act:n.a,opt};
 }
 /* the needs take turns: a different one leads each day, and all of them come round */

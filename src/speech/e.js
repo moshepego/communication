@@ -29,16 +29,15 @@ const INTRO={
 };
 function areaView(act){
   return m=>{
-    const A=AREAS.find(x=>x.a===act),ms=MODES[act];let lv=1;
+    const A=AREAS.find(x=>x.a===act),ms=MODES[act];
     m.innerHTML=`<header class="vh"><h2>${A.t}</h2><p class="muted">${INTRO[act]}</p></header>
-      ${act==='listen'?`<div class="field" style="margin-bottom:16px"><span class="label">אילו צלילים?</span><div class="chips" id="pairs"><button class="chip" type="button" data-p="all" aria-pressed="true">כל הזוגות</button>${PAIRS.map((p,j)=>`<button class="chip" type="button" data-p="${j}" aria-pressed="false">${p.c}</button>`).join('')}</div></div>`:''}
-      <div class="grid">${ms.map(([k,t,d])=>{const a=acc(act+':'+k);return `<button class="area" type="button" data-k="${k}" style="text-align:start;cursor:pointer"><h3>${t}</h3><p>${d}</p>
-        ${k==='dir'?`<div class="chips" data-lv>${['צעד אחד','שני צעדים','שלושה','לפני ואחרי'].map((x,j)=>`<span class="chip" role="button" tabindex="0" data-l="${j+1}" aria-pressed="${j===0}">${x}</span>`).join('')}</div>`:''}
-        <div class="meter"><i class="${a>=80?'hi':''}" style="width:${a||0}%"></i></div><span class="small muted">${a==null?'עוד לא תרגלנו':`דיוק ${a}%`}</span></button>`}).join('')}</div>`;
+      ${act==='listen'?`<div class="field" style="margin-bottom:16px"><span class="label">אילו צלילים?</span><div class="chips" id="pairs"><button class="chip" type="button" data-p="all" aria-pressed="true">כל הזוגות</button>${PAIRS.map((p,j)=>`<button class="chip" type="button" data-p="${j}" aria-pressed="false"${j>7?' hidden':''}>${p.c}</button>`).join('')}<button class="chip" type="button" data-more>עוד ${PAIRS.length-8} זוגות…</button></div></div>`:''}
+      <div class="grid">${ms.map(([k,t,d])=>{const a=acc(act+':'+k);return `<div class="aw"><button class="area" type="button" data-k="${k}" style="text-align:start;cursor:pointer"><h3>${t}</h3><p>${d}</p>
+        <div class="meter"><i class="${a>=80?'hi':''}" style="width:${a||0}%"></i></div><span class="small muted">${a==null?'עוד לא תרגלנו':`דיוק ${a}%`}</span></button>${lvChips(act+':'+k)}</div>`}).join('')}</div>`;
     let pair='all';
-    if(act==='listen')$('#pairs').onclick=e=>{const b=e.target.closest('.chip');if(!b)return;pair=b.dataset.p;$$('#pairs .chip').forEach(x=>x.setAttribute('aria-pressed',x===b))};
-    $$('[data-lv] .chip',m).forEach(c=>{const f=e=>{e.stopPropagation();lv=Number(c.dataset.l);$$('[data-lv] .chip',m).forEach(x=>x.setAttribute('aria-pressed',x===c))};c.onclick=f;c.onkeydown=e=>{if(e.key==='Enter'||e.key===' ')f(e)}});
-    $$('.area[data-k]',m).forEach(b=>b.onclick=()=>startSession(act,{mode:b.dataset.k,pair,lv}));
+    if(act==='listen')$('#pairs').onclick=e=>{const b=e.target.closest('.chip');if(!b)return;if('more' in b.dataset){$$('#pairs .chip').forEach(x=>x.hidden=x===b);$('#pairs [data-p="8"]').focus();return}pair=b.dataset.p;$$('#pairs .chip').forEach(x=>x.setAttribute('aria-pressed',x===b))};
+    lvBind(m);
+    $$('.area[data-k]',m).forEach(b=>b.onclick=()=>startSession(act,{mode:b.dataset.k,pair}));
   };
 }
 ['listen','words','understand','grammar','story','fluency','social'].forEach(a=>VIEWS[a]=areaView(a));
@@ -93,7 +92,7 @@ VIEWS.home=m=>{
 };
 
 /* ---------- homework (adult) ---------- */
-function hwLabel(it){const A=ACTS[it.act];return A.t+(A.label?' · '+A.label(it.opt):'')}
+function hwLabel(it){const A=ACTS[it.act];return A.t+(A.label?' · '+A.label(it.opt):'')+lvLabel(it.act,it.opt)}
 function hwHow(it){
   if(it.act==='artic'){const s=SND[it.opt.snd];return `הילד אומר כל מילה פעמיים או שלוש, והמבוגר מסמן. ${s.cue}`}
   if(it.act==='custom')return ({words:'הילד אומר כל מילה פעמיים או שלוש, והמבוגר מסמן.',story:'שומעים את הסיפור יחד, ועונים על השאלות.',retell:'שומעים את הסיפור, והילד מספר אותו במילים שלו: מי, איפה, מה קרה ואיך זה נגמר.'})[it.opt.kind]||'';
@@ -126,11 +125,12 @@ VIEWS.homework=m=>adultGate(m,()=>{
       ?`<label class="field" style="flex:1"><span class="label">צליל</span><select id="nS">${SOUNDS.map(s=>`<option value="${s.id}">${esc(s.name)}</option>`).join('')}</select></label>
         <label class="field" style="flex:2"><span class="label">שלב</span><select id="nL">${LEVELS.map(L=>`<option value="${L.n}">${L.n}. ${L.t}</option>`).join('')}</select></label>`
       :`<label class="field" style="flex:1"><span class="label">תרגול</span><select id="nM">${MODES[a].map(x=>`<option value="${x[0]}">${x[1]}</option>`).join('')}</select></label>
-        ${a==='understand'?'<label class="field" style="flex:1"><span class="label">רמת הוראות</span><select id="nLv"><option value="1">צעד אחד</option><option value="2">שני צעדים</option><option value="3">שלושה</option><option value="4">לפני ואחרי</option></select></label>':''}`;
-      if(a==='artic'){$('#nS').onchange=()=>{const x=S.artic[$('#nS').value];$('#nL').value=String(x?x.lvl:1)};$('#nS').onchange()}};
+        <label class="field" id="nLvB" style="flex:1"><span class="label">רמה</span><select id="nLv"></select></label>`;
+      if(a==='artic'){$('#nS').onchange=()=>{const x=S.artic[$('#nS').value];$('#nL').value=String(x?x.lvl:1)};$('#nS').onchange()}
+      else{const M=$('#nM');(M.onchange=()=>{const l=LADDER[a+':'+M.value];$('#nLvB').hidden=!l;$('#nLv').innerHTML='<option value="">משתנה לבד, לפי הילד</option>'+(l||[]).map((x,j)=>`<option value="${j+1}">תמיד ${j+1}: ${x}</option>`).join('')})()}};
     $('#nA').onchange=sub;sub();
     $('#nAdd').onclick=()=>{const a=$('#nA').value,opt={n:Number($('#nN').value)};
-      if(a==='artic'){opt.snd=$('#nS').value;opt.lvl=Number($('#nL').value)}else{opt.mode=$('#nM').value;if($('#nLv'))opt.lv=Number($('#nLv').value)}
+      if(a==='artic'){opt.snd=$('#nS').value;opt.lvl=Number($('#nL').value)}else{opt.mode=$('#nM').value;if($('#nLv').value)opt.fix=Number($('#nLv').value)}
       S.hw.items.push({id:newId('h'),act:a,opt,freq:Number($('#nF').value),note:$('#nNote').value.trim(),from:today()});save();toast('המשימה נוספה');plan(h)};
     $$('[data-del]',h).forEach(b=>b.onclick=()=>{S.hw.items=S.hw.items.filter(x=>x.id!==b.dataset.del);save();plan(h)});
     $$('[data-try]',h).forEach(b=>b.onclick=()=>{const it=S.hw.items.find(x=>x.id===b.dataset.try);startSession(it.act,Object.assign({},it.opt),it.id)});

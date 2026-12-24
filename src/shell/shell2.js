@@ -68,7 +68,7 @@ function buildToday(id){
       const byName=n=>(cat.areas.find(a=>a.t===n)||{}).id;
       const weak=((D.sumS&&D.sumS.accuracyByArea)||[]).filter(a=>a.items>=5&&a.pct<85).sort((a,b)=>a.pct-b.pct).map(a=>byName(a.area)).find(a=>areas.includes(a));
       const area=weak||areas[dayNo()%areas.length],ms=cat.modes[area],m=ms[dayNo()%ms.length],at=(cat.areas.find(a=>a.id===area)||{}).t||'';
-      const opt={mode:m.id,n:10};if(area==='understand')opt.lv=1;
+      const opt={mode:m.id,n:10};
       steps.push({w:'speak',ic:'⟦record_voice_over⟧',t:at+': '+m.t,why:weak?'כאן יש עוד מה לחזק':'תרגול מגוון',act:area,opt});
     }
   }
@@ -288,6 +288,7 @@ function viewProgress(v){
       <label class="row small" style="gap:6px">יעד: <input type="number" id="goal" min="5" max="200" step="1" style="width:90px;min-height:36px" placeholder="למשל 40"> מילים בדקה</label></div>
       <div id="wpm"></div><p id="fc" class="fcl"></p><div id="wpmT"></div></section>
     <section class="card stack"><div><h2>דיוק בתרגולי הדיבור</h2><p class="small muted">ממוצע אחוז התשובות הנכונות בכל שבוע.</p></div><div id="acc"></div><div id="accT"></div></section>
+    ${((D.s&&D.s.lv)||[]).length?`<section class="card stack"><div><h2>הרמות בתרגילי הדיבור</h2><p class="small muted">הרמה עולה ויורדת לבד, לפי התשובות. אפשר לשנות אותה בכרטיס של כל תרגיל במדברים בקלות.</p></div><ul class="lvp">${D.s.lv.map(l=>`<li><span>${esc(l.t)}<br><small class="muted">${esc(l.name)}</small></span><span class="lvd" role="img" aria-label="רמה ${l.n} מתוך ${l.of}">${Array.from({length:l.of},(_,i)=>`<i${i<l.n?' class="on"':''}></i>`).join('')}</span></li>`).join('')}</ul></section>`:''}
     <section class="card stack"><div class="row" style="justify-content:space-between"><div><h2>שיום מהיר</h2><p class="small muted">כמה שניות לקח לקרוא בשמם 40 פריטים. פחות שניות = מהר יותר.</p></div>${seg('ranS',[['letters','אותיות'],['things','תמונות'],['colors','צבעים']],PR.ran)}</div><div id="ran"></div></section>
     <section class="card stack"><div><h2>סוגי הטעויות בכתיבה</h2><p class="small muted">מתוך הטעויות בתרגול "כתיבה" בקוראים בקלות.</p></div><div id="spl"></div></section>
     <section class="card stack"><div><h2>דיבור חופשי</h2><p class="small muted">אורך משפט ממוצע (במילים) בדגימות של "ניתוח דיבור חופשי".</p></div><div id="mlu"></div></section>`;

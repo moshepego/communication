@@ -173,6 +173,8 @@ const listen={
       r.onend=()=>{const w=s.on;s.on=false;if(r._done)r._done(heard(s));if(w)s.onEnd&&s.onEnd()};
       r.start();return true}catch(e){return false}
   },
+  /* the page that listened is gone: close the microphone, and tell nobody */
+  drop(){const s=LISTEN.s;if(!s||!s.on)return;s.onText=s.onEnd=s.onPartial=s.onFinal=s.onOpen=null;if(s.cut){s.on=false;s.cut()}else listen.stop().catch(()=>{})},
   async stop(){
     const s=LISTEN.s;if(!s)return '';
     if(s.finish){s.on=false;return await s.finish()}
@@ -303,7 +305,7 @@ const ROUTE={r:'home',sub:''};
 function go(h){if(location.hash===h)route();else location.hash=h}
 function route(){
   const h=(location.hash||'#/').replace(/^#\/?/,'');const [r,sub]=h.split('/');
-  VOICE.stop();const prev=ROUTE.r;ROUTE.r=['speak','read','kids','ai','today','progress','settings','hand','kid'].includes(r)?r:'home';ROUTE.sub=sub||'';
+  VOICE.stop();listen.drop();const prev=ROUTE.r;ROUTE.r=['speak','read','kids','ai','today','progress','settings','hand','kid'].includes(r)?r:'home';ROUTE.sub=sub||'';
   /* the child's screen: only it, and the exercise it opened */
   if(UI.kid?!(W[ROUTE.r]&&kidMay()):ROUTE.r==='kid'){ROUTE.r=UI.kid?'kid':'home';ROUTE.sub='';try{history.replaceState(null,'',UI.kid?'#/kid':'#/')}catch(e){}}
   if(prev!==ROUTE.r&&W[prev]&&W[prev].api)try{W[prev].api.onHide()}catch(e){}
@@ -766,7 +768,7 @@ function planTask(p,cat){
   if(p.world!=='speak'||!cat)return null;
   if(p.area==='artic'){if(!cat.sounds.some(s=>s.id===p.sound))return null;const lvl=Math.max(1,Math.min(7,Number(p.level)||1));return {act:'artic',opt:{snd:p.sound,lvl,n:10}}}
   const ms=cat.modes[p.area];if(!ms||!ms.some(m=>m.id===p.mode))return null;
-  const opt={mode:p.mode,n:10};if(p.area==='understand')opt.lv=1;return {act:p.area,opt};
+  const opt={mode:p.mode,n:10};return {act:p.area,opt};
 }
 function showPlan(P){
   const out=$('#pOut');if(!out)return;const sp=W.speak.api,rd=W.read.api,cat=sp?sp.catalog():null,views=rd?rd.views:{};
